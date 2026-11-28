@@ -169,6 +169,7 @@ details.ses summary::-webkit-details-marker{display:none}
 .rs-blk{display:grid;gap:6px}.rs-top{position:sticky;top:-18px;z-index:1;background:var(--surface);margin:-18px -18px 0;padding:18px 18px 8px}.rs-h{display:flex;align-items:center;gap:8px;margin-top:4px}.rs-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg);font:inherit}
 .rs-it.on{border-color:#d71f30;background:rgba(215,31,48,.1)}.rs-it.ok .rs-ck{background:var(--ok);color:#0b0b0d;border-color:var(--ok)}.rs-ck{flex:none;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}
 .rs-tx{flex:1;min-width:0;display:grid;gap:2px}.rs-tx b{font-weight:700}.rs-aqui{flex:none;font-size:11px;font-weight:700;text-transform:uppercase;color:#d71f30;letter-spacing:.06em}
+#vidov{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center}#vidov video{width:100%;height:100%;object-fit:contain;background:#000}#vidov .vo-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 24px;background:linear-gradient(rgba(0,0,0,.7),transparent);color:#fff;font:700 20px 'Barlow Condensed',sans-serif;letter-spacing:.02em}#vidov .vo-x{flex:none;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.15);color:#fff;font-size:20px;font-weight:700}
 #sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #sheet .in{background:var(--surface);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:520px;max-height:85vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 .brand{height:30px;width:auto;display:block}
@@ -1394,7 +1395,13 @@ const normEj = n => String(n || '').toLowerCase().replace(/^(min(uto)?\s*\d+|\d+
 const tecDe = n => { const x = normEj(n); return (S.tec || []).find(t => { try { return t.re.test(x); } catch (_) { return false; } }) || null; };
 const ytBuscar = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q + ' técnica ejercicio');
 // modo clase: botón de video siempre a mano; tu video si está grabado, si no ejemplos en YouTube
-const vidBtn = (e, tc) => tc && tc.video ? `<a class="vid-b own" href="${esc(tc.video)}" target="_blank" rel="noopener" aria-label="Ver video: ${esc(e.nombre)}">▶ Video</a>` : `<a class="vid-b" href="${esc(ytBuscar(tc ? tc.nombre : normEj(e.nombre)))}" target="_blank" rel="noopener" aria-label="Ver video: ${esc(e.nombre)}">▶ Video</a>`;
+// video propio (archivo .mp4 subido a la app): se ve dentro de la app, vertical, en loop y sin sonido
+const esVidPropio = u => /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(String(u || ''));
+function verVideo(url, nombre) { document.getElementById('vidov')?.remove(); const ov = document.createElement('div'); ov.id = 'vidov';
+  ov.innerHTML = `<video src="${esc(url)}" autoplay loop muted playsinline preload="auto"></video><div class="vo-top"><span>${esc(nombre || '')}</span><button class="vo-x" aria-label="Cerrar video">✕</button></div>`;
+  ov.addEventListener('click', ev => { if (ev.target.closest('.vo-x')) ov.remove(); }); document.body.appendChild(ov); const v = ov.querySelector('video'); v.play?.().catch(() => {}); }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-vid]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); verVideo(b.dataset.vid, b.dataset.vn); }, true);
+const vidBtn = (e, tc) => tc && tc.video ? (esVidPropio(tc.video) ? `<button class="vid-b own" data-vid="${esc(tc.video)}" data-vn="${esc(tc.nombre)}" aria-label="Ver video: ${esc(e.nombre)}">▶ Video</button>` : `<a class="vid-b own" href="${esc(tc.video)}" target="_blank" rel="noopener" aria-label="Ver video: ${esc(e.nombre)}">▶ Video</a>`) : `<a class="vid-b" href="${esc(ytBuscar(tc ? tc.nombre : normEj(e.nombre)))}" target="_blank" rel="noopener" aria-label="Ver video: ${esc(e.nombre)}">▶ Video</a>`;
 const fmtKg = v => String(Math.round(v * 10) / 10).replace('.', ',');
 // alumno online: pedir corrección de técnica por WhatsApp (máx. 2 por semana, queda registrado para el profe)
 const lunesDeHoy = () => addDays(today(), -((parseISO(today()).getDay() + 6) % 7));
@@ -1484,7 +1491,7 @@ function abrirTec(id) { const t = (S.tec || []).find(x => x.id === id); if (!t) 
   const sh = document.createElement('div'); sh.id = 'sheet';
   sh.innerHTML = `<div class="in" role="dialog" aria-modal="true" aria-label="${esc(t.nombre)}"><div class="row"><span class="eyebrow red">Técnica</span><button class="btn" data-close="1" style="width:auto;min-height:36px" aria-label="Cerrar">✕</button></div>
     <h2 style="font-size:26px;margin:0">${esc(t.nombre)}</h2><ol class="tec-ol">${(t.claves || []).map(k => `<li>${esc(k)}</li>`).join('')}</ol>
-    ${t.video ? `<a class="btn pri" href="${esc(t.video)}" target="_blank" rel="noopener">▶ Ver video</a>` : `<a class="btn" href="${esc(ytBuscar(t.nombre))}" target="_blank" rel="noopener">▶ Ver video</a>`}<button class="btn" data-close="1">Listo</button></div>`;
+    ${t.video ? (esVidPropio(t.video) ? `<button class="btn pri" data-vid="${esc(t.video)}" data-vn="${esc(t.nombre)}">▶ Ver video</button>` : `<a class="btn pri" href="${esc(t.video)}" target="_blank" rel="noopener">▶ Ver video</a>`) : `<a class="btn" href="${esc(ytBuscar(t.nombre))}" target="_blank" rel="noopener">▶ Ver video</a>`}<button class="btn" data-close="1">Listo</button></div>`;
   sh.addEventListener('click', ev => { if (ev.target === sh || ev.target.closest('[data-close]')) sh.remove(); }); document.body.appendChild(sh); }
 // junta lo anotado: lo guardado + el borrador + lo que está en pantalla
 function colectarEj() { const rd = rutinaDeHoy(); const by = {}, apBy = {};
