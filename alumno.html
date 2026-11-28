@@ -1326,7 +1326,8 @@ let TM = null, TMTX = '', TMAT = 0;
 const avisarTmr = (x, forzar) => { try { const tx = JSON.stringify(x); if (!forzar && (tx === TMTX || Date.now() - TMAT < 900)) return; TMTX = tx; TMAT = Date.now(); const rd = rutinaDeHoy();
   vivoCh().send({ type: 'broadcast', event: 'tmr', payload: Object.assign({ a: codigo, f: rd.fecha || today(), h: rd.hora || '' }, x) }); } catch (_) {} };
 function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (o.vueltas && c.modo === 'crono' && !c.vueltas) { c.vueltas = o.vueltas; if (c.nombre === 'Cronómetro') c.nombre = 'Circuito'; } const el = document.createElement('div'); el.id = 'tmr';
-  const st = { c, fase: 'cfg', t0: 0, pausa: 0, pausedAt: 0, vuelta: 0, last: -1 }; let wake = null;
+  const st = { c, fase: 'cfg', t0: 0, pausa: 0, pausedAt: 0, vuelta: 0, last: -1, marcas: [] };
+  const parciales = () => st.marcas.map((m, i) => 'V' + (i + 1) + ' ' + mmss(m - (st.marcas[i - 1] || 0))); let wake = null;
   const campos = () => c.modo === 'emom' ? [['n', 'Rondas', 1], ['w', 'Cada (seg)', 15]] : c.modo === 'int' ? [['n', c.est > 1 ? 'Vueltas' : 'Rondas', 1], ['w', 'Trabajo (seg)', 5], ['r', 'Descanso (seg)', 5], ...(c.est > 1 ? [['rv', 'Descanso entre vueltas (seg)', 5]] : [])] : c.modo === 'amrap' ? [['total', 'Minutos', 1]] : [['tope', 'Tope (min, 0 = sin tope)', 1]];
   const val = (k) => k === 'total' || k === 'tope' ? Math.round(c[k] / 60) : c[k];
   const total = () => c.modo === 'emom' ? c.n * c.w : c.modo === 'int' ? tramosInt(c).reduce((a, x) => a + x.d, 0) : c.modo === 'amrap' ? c.total : c.tope;
@@ -1356,13 +1357,13 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
     avisarTmr({ n: c.nombre, fase: (st.fase === 'pausa' ? '⏸ ' : '') + fase, big, sub, sig, ronda, modo: c.modo, t0: st.t0 + st.pausa, T: T || 0, e: Math.floor(e), pz: st.fase === 'pausa' ? 1 : 0 });
     el.innerHTML = `<div class="tin ${cls}"><div class="trow"><button data-tsnd="1" aria-label="Sonidos y volumen">🔊</button><b class="tname">${esc(c.nombre)}</b><button data-tx="1" aria-label="Cerrar">✕</button></div>
       ${st.fase === 'run' && window.SND && SND.activo && !SND.activo() ? '<div class="tmute">🔇 Toca la pantalla para reactivar el sonido</div>' : ''}${ronda ? `<div class="tronda">RONDA <b>${ronda.split('/')[0]}</b> / ${ronda.split('/')[1]}</div>` : ''}<div class="tfase">${esc(fase)}</div><div class="tbig" aria-live="off">${big}</div><div class="tsub">${esc(sub)}</div>${lista ? `<div class="tlist">${lista.map(esc).join('<br>')}</div>` : ''}${sig ? `<div class="tsig">${esc(sig)}</div>` : ''}
-      <div class="tbar"><i style="width:${T ? Math.min(100, e / T * 100) : 0}%"></i></div>
+      ${st.marcas.length ? `<div class="tlist" style="font-size:15px;opacity:.85">${esc(parciales().join(' · '))}</div>` : ''}<div class="tbar"><i style="width:${T ? Math.min(100, e / T * 100) : 0}%"></i></div>
       <div class="tbtns">${c.modo === 'amrap' ? '<button class="btn" data-tv="1">✓ Ronda hecha</button>' : ''}${c.modo === 'crono' ? '<button class="btn" data-tv="1">✓ Vuelta hecha</button>' : ''}<button class="btn" data-tp="1">${st.fase === 'pausa' ? '▶ Seguir' : '⏸ Pausa'}</button><button class="btn pri" data-tf="1">${c.modo === 'crono' ? '■ Terminé' : '■ Terminar'}</button></div></div>`; };
   const auto = x => !String(x || '').trim() || /rondas?\b|^\d{1,2}:\d\d(\s·.*)?$/i.test(String(x).trim());
   const ponerRes = v => { if (!v) return; const inp = document.getElementById('carga'); if (inp) { if (!auto(inp.value) && !confirm(`¿Reemplazar «${inp.value}» por «${v}»?`)) return; inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } else { const d = getDraft(); if (!auto(d.carga ?? rutinaDeHoy().rec?.carga)) return; d.carga = v; putDraft(d); autoGuardar(800); } };
   const terminar = () => { const e = Math.max(0, transcurrido()); clearInterval(TM); TM = null; st.fase = 'fin'; snd('final');
     let res = '';
-    if (c.modo === 'crono') res = mmss(Math.floor(e)) + (st.vuelta ? ' · ' + st.vuelta + ' vueltas' : '');
+    if (c.modo === 'crono') res = mmss(Math.floor(e)) + (st.vuelta ? ' · ' + st.vuelta + (st.vuelta === 1 ? ' vuelta' : ' vueltas') + ' · ' + parciales().join(' · ') : '');
     else if (c.modo === 'emom') { const r = Math.min(c.n, Math.floor(e / c.w)); res = r >= c.n ? `${c.nombre} completo · ${c.n} rondas` : `${c.nombre} · ${r} de ${c.n} rondas`; }
     else if (c.modo === 'int') { const tr = tramosInt(c); let acc = 0, v = 0; for (const x of tr) { if (acc > e) break; v = x.v; acc += x.d; } const pal = c.est > 1 ? 'vueltas' : 'rondas', una = c.est > 1 ? 'vuelta' : 'ronda'; res = e >= total() - 0.5 ? `${c.nombre} completo · ${c.n} ${pal}` : `${c.nombre} · hasta la ${una} ${v + 1} de ${c.n}`; }
     if (e < 5) res = ''; // lo detuvo al tiro: no se anota nada
@@ -1370,7 +1371,7 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
     const pide = c.modo === 'amrap' && e >= 5 && !o.sinRes;
     if (!pide && !o.sinRes) ponerRes(res);
     el.innerHTML = `<div class="tin"><div class="trow"><b class="tname">${esc(c.nombre)}</b><button data-tx="1" aria-label="Cerrar">✕</button></div><div class="tbig">✓</div>
-      ${pide ? `<div class="tsub">¿Cuántas rondas hiciste?</div><input id="tm-res" class="tm-res" inputmode="text" placeholder="Ej: 5 rondas + 8" autocomplete="off" value="${st.vuelta ? esc(st.vuelta + (st.vuelta === 1 ? ' ronda' : ' rondas')) : ''}"><button class="btn pri" data-tok="1">Anotar y cerrar</button>`
+      ${pide ? `<div class="tsub">¿Cuántas rondas hiciste?</div><input id="tm-res" class="tm-res" inputmode="text" placeholder="Ej: 5 rondas + 8" autocomplete="off" value="${st.vuelta ? esc(st.vuelta + (st.vuelta === 1 ? ' ronda' : ' rondas') + ' · ' + parciales().join(' · ').replace(/V(\d)/g, 'R$1')) : ''}"><button class="btn pri" data-tok="1">Anotar y cerrar</button>`
         : `<div class="tsub">${res ? 'Resultado: <b>' + esc(res) + '</b> · quedó anotado' : '¡Bloque terminado!'}</div><button class="btn pri" data-tx="1">Listo</button>`}</div>`;
     if (pide) { const ti = el.querySelector('#tm-res'); ti.addEventListener('keydown', k => { if (k.key === 'Enter') el.querySelector('[data-tok]').click(); }); setTimeout(() => ti.focus(), 200); }
     try { wake && wake.release(); } catch (_) {} };
@@ -1383,7 +1384,7 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
       const cd = () => { if (k > 0) { el.innerHTML = `<div class="tin w"><div class="tfase">Prepárate</div><div class="tbig">${k}</div></div>`; snd('prep', k); k--; setTimeout(cd, 1000); } else { pintar(); TM = setInterval(pintar, 200); } }; st.fase = 'pre'; cd(); setTimeout(() => { st.fase = 'run'; }, 3000);
       try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {} return; }
     if (b.dataset.tp) { if (st.fase === 'run') { st.fase = 'pausa'; st.pausedAt = Date.now(); } else if (st.fase === 'pausa') { st.pausa += Date.now() - st.pausedAt; st.fase = 'run'; } return pintar(); }
-    if (b.dataset.tv) { st.vuelta++; beep(880, 80); if (c.modo === 'crono' && c.vueltas && st.vuelta >= c.vueltas) return terminar(); return pintar(); }
+    if (b.dataset.tv) { st.marcas.push(Math.floor(Math.max(0, transcurrido()))); st.vuelta++; beep(880, 80); if (c.modo === 'crono' && c.vueltas && st.vuelta >= c.vueltas) return terminar(); return pintar(); }
     if (b.dataset.tf) return terminar(); });
   document.body.appendChild(el); pintar(); }
 function cerrarTimer() { const habia = !!document.getElementById('tmr'); clearInterval(TM); TM = null; document.getElementById('tmr')?.remove(); if (habia) avisarTmr({ off: 1 }, true); try { window.SND && SND.cerrarPanel(); } catch (_) {} }
@@ -1594,13 +1595,14 @@ V.rutina = () => {
   const bloques = r.bloques || [];
   const cuandoTxt = rd.fecha === today() ? 'Sesión de hoy' : 'Sesión del ' + longD(rd.fecha).toLowerCase();
   const otro = S.ses && !S.ses.auto ? `<section class="card" style="border-color:var(--ev);background:rgba(77,163,255,.08)"><div class="row" style="align-items:center"><b>📅 ${esc(cuandoTxt)}${rd.hora && rd.hora !== 'libre' ? ' · ' + esc(horaTxt(rd.hora)) : ''}</b><button class="chip" data-sesx="1">‹ Agenda</button></div>${rd.futuro ? '<div class="small muted">Vista previa: podrás anotarla ese día.</div>' : rd.otroDia ? '<div class="small muted">Lo que anotes se guarda en ese día.</div>' : ''}</section>` : '';
-  const cIdx = (() => { let k = -1; bloques.forEach((b, bi) => { if (!/bloque b/i.test(b.titulo || '') && (/bloque c/i.test(b.titulo || '') || bi >= 2)) k = bi; }); return k; })();
+  const cIdx = (() => { const x = bloques.findIndex(b => /^\s*bloque\s+c\b/i.test(b.titulo || '')); if (x >= 0) return x; if (bloques.some(b => /^\s*bloque\s+[a-z]\b/i.test(b.titulo || ''))) return -1;
+    let k = -1; bloques.forEach((b, bi) => { if (!/bloque b/i.test(b.titulo || '') && bi >= 2) k = bi; }); return k; })();
   const cNom = cIdx >= 0 ? (String(bloques[cIdx].titulo || '').replace(/^bloque\s+[a-z]\s*[·:-]?\s*/i, '').split('·')[0].trim() || 'bloque final') : '';
   const guardada = rd.rec && rd.rec.rpe != null; // terminada: el RPE se marca al final
   const okCard = guardada ? `<section class="card" style="border-color:var(--ok);background:rgba(111,211,154,.08)"><b class="ok" style="font-size:18px">✅ Sesión guardada</b><div class="small muted">${[(rd.rec.ej || []).length ? rd.rec.ej.length + ' ejercicio' + (rd.rec.ej.length === 1 ? '' : 's') + ' anotados' : '', rd.rec.carga ? 'Resultado: ' + rd.rec.carga : '', rd.rec.rpe != null ? 'RPE ' + rd.rec.rpe : '', rd.rec.duracion_seg ? '🕒 ' + durMin(rd.rec.duracion_seg) : ''].filter(Boolean).map(esc).join(' · ')}</div><div class="small muted">Si cambias algo, toca «Actualizar mi entrenamiento».</div></section>${stravaBox('s', rd.rec.fecha, rd.rec.hora, rd.rec.strava)}` : '';
   const tambien = (!S.ses || S.ses.auto) && claseHoy && evsHoy.length ? `<div class="chips">${evsHoy.map(x => `<button class="chip" data-evid="${esc(x.id)}">También hoy: ${EVI[x.tipo] || '📌'} ${esc(x.titulo)} ›</button>`).join('')}</div>` : '';
   const info = b => { const m = String(b.titulo || '').match(/^bloque\s+([a-z])\s*[·:-]?\s*(.*)$/i); const bi = bloques.indexOf(b); const letra = m ? m[1].toUpperCase() : String.fromCharCode(65 + bi);
-    const isB = /bloque b/i.test(b.titulo || ''); return { letra, nomB: (m ? m[2] : b.titulo) || 'Bloque ' + letra, isB, isC: !isB && (/bloque c/i.test(b.titulo || '') || bi >= 2) }; };
+    const isB = /bloque b/i.test(b.titulo || ''); return { letra, nomB: (m ? m[2] : b.titulo) || 'Bloque ' + letra, isB, isC: !isB && (m ? letra === 'C' : bi >= 2) }; };
   const items = []; bloques.forEach((b, bi) => (b.ejercicios || []).forEach((e, ei) => items.push({ b, bi, e, ei })));
   const finalDe = foco => rd.futuro ? '<section class="card"><div class="small muted">Esta sesión es de un día que aún no llega. Ábrela desde la Agenda ese día para anotar tus series.</div></section>' : `<section class="card">
     ${cIdx >= 0 && !foco ? `<label class="field">Resultado · ${esc(cNom)}<input id="carga" placeholder="Ej: 5 rondas + 8 · 14:32" value="${esc(rd.rec?.carga || '')}"></label>` : ''}
@@ -1618,7 +1620,8 @@ V.rutina = () => {
     <div class="bar foco-bar"><i style="width:${Math.round(k / pasos.length * 100)}%"></i></div>`;
     const nav = `<div class="grid2"><button class="btn" data-fnav="-1" ${k === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn pri" data-fnav="1">${k === pasos.length - 1 ? 'Terminar ›' : 'Siguiente ›'}</button></div>`;
     if (fin) { const res = rd.rec?.carga || getDraft().carga; const rl = relojFin(true);
-      return `${head.replace(/<b class="reloj num" data-t0="\d+"/, '<b class="reloj num"')}<h1 style="font-size:30px;line-height:1.05">¡Terminaste! 💪</h1>${rl ? `<div class="demora">🕒 Te demoraste <b>${esc(demoraTxt(relojMs(rl)))}</b> en la sesión</div>` : ''}${res ? `<div class="small muted">Resultado · <b style="color:var(--fg)">${esc(res)}</b></div>` : ''}${finalDe(true)}<button class="btn" data-fnav="-1">‹ Anterior</button>`; }
+      return `${head.replace(/<b class="reloj num" data-t0="\d+"/, '<b class="reloj num"')}<h1 style="font-size:30px;line-height:1.05">¡Terminaste! 💪</h1>${rl ? `<div class="demora">🕒 Te demoraste <b>${esc(demoraTxt(relojMs(rl)))}</b> en la sesión</div>` : ''}${res ? (() => { const pz = String(res).split(' · '), vs = pz.filter(x => /^[VR]\d+\s/.test(x)), cab = pz.filter(x => !/^[VR]\d+\s/.test(x));
+        return `<section class="card"><div class="eyebrow">Resumen · ${esc(cNom || 'circuito')}</div>${vs.length ? vs.map(x => { const [k, t] = x.split(' '); return `<div class="row" style="justify-content:space-between"><span>${k[0] === 'R' ? 'Ronda' : 'Vuelta'} ${esc(k.slice(1))}</span><b class="num">${esc(t)}</b></div>`; }).join('') : ''}<div class="row" style="justify-content:space-between;border-top:1px solid #333;padding-top:6px;margin-top:4px"><span>Total</span><b class="num" style="font-size:20px">${esc(cab.join(' · '))}</b></div></section>`; })() : ''}${finalDe(true)}<button class="btn" data-fnav="-1">‹ Anterior</button>`; }
     const ojo = `<button class="chip res-b" data-resumen="1" aria-label="Ver la rutina completa">☰ Ver rutina</button>`;
     if (st.t === 'ej') return `${head}<div class="eb-row"><div class="eyebrow">Bloque ${esc(st.inf.letra)} · ${esc(st.inf.nomB)}</div>${ojo}</div>
     <section class="card foco">${st.ei === 0 && st.b.nota ? `<div class="small muted">${esc(st.b.nota)}</div>` : ''}${ejHTML(st.e, true, cur, true)}</section>${nav}`;
@@ -1637,6 +1640,7 @@ V.rutina = () => {
       ${!st.inf.isC && esCirc ? (() => { const c = detectarTimer(b); if (c.modo === 'crono' && !c.vueltas && nV > 1) { if (c.nombre === 'Cronómetro') c.nombre = 'Circuito'; c.vueltas = nV; }
         // sin vueltas, tope ni intervalos (ej: 1 vuelta con series por ejercicio) un cronómetro suelto no aporta: no se muestra
         if (c.modo === 'crono' && !c.vueltas && !c.tope) return '';
+        if (c.nombre === 'Cuenta regresiva' && nV > 1) return '';
         return `<button class="btn" data-timer="${bi}" data-sinres="1" data-vtas="${nV > 1 ? nV : 0}">⏱ ${esc(timerTxt(c))}</button>`; })() : ''}
       ${st.inf.isC ? `<button class="btn pri" data-timer="${bi}">⏱ Iniciar · ${esc(timerTxt(detectarTimer(b)))}</button>
       ${cIdx === bi ? `<label class="field">Resultado · ${esc(cNom)}<input id="carga" placeholder="Ej: 5 rondas + 8 · 14:32" value="${esc(rd.rec?.carga || '')}"></label>` : ''}` : ''}
