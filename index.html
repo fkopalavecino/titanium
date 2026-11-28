@@ -863,6 +863,10 @@ function logrosDe(a) {
   return L;
 }
 function volumenMes(code, mes) { let v = 0; cargasDe(code).forEach(x => { if (x.f.slice(0, 7) !== mes) return; if (x.sets?.length) x.sets.forEach(s => { if (s.kg && s.r) v += s.kg * s.r; }); else if (x.kg && x.r) v += x.kg * x.r * (x.s || 1); }); return Math.round(v); }
+// reloj del modo clase: minutos de una sesión y promedio del alumno (últimos 60 días)
+const durMin = seg => Math.max(1, Math.round(seg / 60));
+function durProm(code) { const t = today(), d0 = addDays(t, -60); const v = []; for (const [f, d] of S.dias) { if (f < d0 || f > t) continue; for (const h in d.bloques || {}) { const r = d.bloques[h][code]; if (r?.dur) v.push(Number(r.dur)); } } return v.length ? durMin(v.reduce((a, b) => a + b, 0) / v.length) : null; }
+const durTxt = (r, code) => { if (!r?.dur) return ''; const p = durProm(code); return ` · ⏱ ${durMin(r.dur)} min${p ? ' <span class="muted">(prom. ' + p + ')</span>' : ''}`; };
 function rpeMedio(code, desde, hasta) { const v = []; for (const [f, d] of S.dias) { if (f < desde || f > hasta) continue; for (const h in d.bloques || {}) { const r = d.bloques[h][code]; if (r?.rpe) v.push(Number(r.rpe)); } } return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : null; }
 function spark(vals, w = 120, h = 28) {
   const v = vals.filter(x => x != null && !isNaN(x)); if (v.length < 2) return '';
@@ -1306,7 +1310,7 @@ function vivoInfo(f, hora, code, rut, r) {
   if (r.rpe != null && Number(r.rpe) >= 9) al.push('RPE ' + r.rpe);
   cur.forEach(x => { const pv = prev.find(c => c.n === x.n); if (pv && pv.kg > 0 && x.kg > pv.kg * 1.15) al.push(`${ejCorto(x.n)} +${Math.round((x.kg / pv.kg - 1) * 100)}%`); });
   const terminado = r.rpe != null; const vivo = f === today() && !terminado;
-  const txt = (terminado ? `<span class="ok-t">✓ Terminó</span> · ${hechas}${plan ? '/' + plan : ''} series · RPE ${esc(r.rpe)}${r.strava ? ' ' + stvA(r.strava) : ''}`
+  const txt = (terminado ? `<span class="ok-t">✓ Terminó</span> · ${hechas}${plan ? '/' + plan : ''} series · RPE ${esc(r.rpe)}${durTxt(r, code)}${r.strava ? ' ' + stvA(r.strava) : ''}`
     : (() => { const ty = (S.typ || {})[f + '|' + hora + '|' + code]; const tyOk = ty && Date.now() - ty.at < 60000;
         const actN = pa ? pa.ej : tyOk ? ty.n : ciOk && !hechas && blqNom(rut, ci0.bi) ? blqNom(rut, ci0.bi) : ult ? ult.n : ''; const act = actN ? cur.find(x => x.n === actN) : null; const usaTy = tyOk && ty.n === actN;
         const lleno = z => z && (z.kg != null || z.r != null || z.t != null);
@@ -1828,7 +1832,7 @@ function verSesionOnline(code, f) {
     <div class="chips" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px">${chips}</div>
     <div style="display:grid;gap:4px"><div style="font:700 19px/1.2 inherit">${esc(rt?.tipo || s.r.rutina || 'Sesión')}</div>
       <div class="small muted">${esc(longDate(s.f))} · ${anot}/${ejs.length} ejercicios anotados${rt?.minutos ? ' · ~' + esc(rt.minutos) + ' min' : ''}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${s.r.rpe != null ? `<span class="pill ${Number(s.r.rpe) >= 9 ? 'crit' : Number(s.r.rpe) >= 7 ? 'warn' : 'ok'}">RPE ${esc(s.r.rpe)}</span>` : '<span class="pill">Sin terminar</span>'}${s.r.carga ? `<span class="pill">⏱ ${esc(s.r.carga)}</span>` : ''}${stvA(s.r.strava)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${s.r.rpe != null ? `<span class="pill ${Number(s.r.rpe) >= 9 ? 'crit' : Number(s.r.rpe) >= 7 ? 'warn' : 'ok'}">RPE ${esc(s.r.rpe)}</span>` : '<span class="pill">Sin terminar</span>'}${s.r.carga ? `<span class="pill">⏱ ${esc(s.r.carga)}</span>` : ''}${s.r.dur ? `<span class="pill">🕒 ${durMin(s.r.dur)} min</span>` : ''}${stvA(s.r.strava)}</div>
       ${s.r.notas || s.r.nota ? `<div style="background:var(--red-soft);border-radius:8px;padding:8px 10px;margin-top:4px"><b class="small">💬 Nota del alumno</b><div>${esc(s.r.notas || s.r.nota)}</div></div>` : ''}</div>
     <div>${filas || '<div class="small muted">No anotó ejercicios en esta sesión.</div>'}</div></div>`;
   openModal('🌐 ' + nombre(code), body, { wide: true, cancel: 'Cerrar', extra: `<button type="button" class="btn" data-act="ficha" data-id="${esc(code)}" data-tab="progreso">Ver su progreso</button><button type="button" class="btn" data-act="msg" data-id="${esc(code)}">💬 Mensaje</button>` });
