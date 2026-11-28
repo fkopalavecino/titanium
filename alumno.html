@@ -557,7 +557,7 @@ const clearT0 = () => { try { localStorage.removeItem(TKEY()); } catch (_) {} };
 const relojTxt = ms => { const s = Math.floor(Math.min(Math.max(ms, 0), RELOJ_MAX) / 1000); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
 const relojMs = r => Math.min((r.tf || Date.now()) - r.t0, RELOJ_MAX);
 const putReloj = r => { try { localStorage.setItem(TKEY(), JSON.stringify(r)); } catch (_) {} };
-const relojHTML = () => { const r = relojDeEsta(rutinaDeHoy()); return r ? `<b class="reloj num"${r.tf ? '' : ` data-t0="${r.t0}"`} aria-label="Tiempo de la clase">⏱ ${relojTxt(relojMs(r))}</b>` : ''; };
+const relojHTML = () => { const r = relojDeEsta(rutinaDeHoy()); return r ? `<b class="reloj num"${r.tf ? '' : ` data-t0="${r.t0}"`} aria-label="Tiempo de la clase">🕒 ${relojTxt(relojMs(r))}</b>` : ''; };
 const demoraTxt = ms => { const m = Math.max(1, Math.round(ms / 60000)); const h = Math.floor(m / 60); return h ? (h + ' h ' + (m % 60 ? m % 60 + ' min' : '')).trim() : m + ' min'; };
 // al llegar a «¡Terminaste!» el reloj se detiene; si vuelve atrás, sigue corriendo
 const relojFin = on => { const r = relojDeEsta(rutinaDeHoy()); if (!r) return null; if (on && !r.tf) { r.tf = Date.now(); putReloj(r); } else if (!on && r.tf) { delete r.tf; putReloj(r); } return r; };
@@ -566,8 +566,8 @@ function relojFlota() { const r = getReloj(); let el = document.getElementById('
   const ver = r && !$('#tabs').hidden && !(S.v === 'rutina' && S.foco != null && !S.evSel);
   if (!ver) { el?.remove(); return; }
   if (!el) { el = document.createElement('button'); el.id = 'reloj-f'; el.dataset.relojgo = '1'; document.body.appendChild(el); }
-  el.innerHTML = `<span class="reloj num"${r.tf ? '' : ` data-t0="${r.t0}"`}>⏱ ${relojTxt(relojMs(r))}</span><span class="small">Volver a la clase ›</span>`; }
-setInterval(() => { document.querySelectorAll('.reloj[data-t0]').forEach(el => { el.textContent = '⏱ ' + relojTxt(Date.now() - Number(el.dataset.t0)); }); if (!getReloj()) document.getElementById('reloj-f')?.remove(); }, 1000);
+  el.innerHTML = `<span class="reloj num"${r.tf ? '' : ` data-t0="${r.t0}"`}>🕒 ${relojTxt(relojMs(r))}</span><span class="small">Volver a la clase ›</span>`; }
+setInterval(() => { document.querySelectorAll('.reloj[data-t0]').forEach(el => { el.textContent = '🕒 ' + relojTxt(Date.now() - Number(el.dataset.t0)); }); if (!getReloj()) document.getElementById('reloj-f')?.remove(); }, 1000);
 const durMin = seg => seg ? Math.max(1, Math.round(seg / 60)) + ' min' : '';
 // serie marcada con ✓ (se recuerda en el borrador para que un repintado no la desmarque)
 const okKey = i => (i.dataset.ap ? 'A|' : '') + i.dataset.n + '|' + i.dataset.i;
@@ -1593,7 +1593,7 @@ V.rutina = () => {
   const cIdx = (() => { let k = -1; bloques.forEach((b, bi) => { if (!/bloque b/i.test(b.titulo || '') && (/bloque c/i.test(b.titulo || '') || bi >= 2)) k = bi; }); return k; })();
   const cNom = cIdx >= 0 ? (String(bloques[cIdx].titulo || '').replace(/^bloque\s+[a-z]\s*[·:-]?\s*/i, '').split('·')[0].trim() || 'bloque final') : '';
   const guardada = rd.rec && rd.rec.rpe != null; // terminada: el RPE se marca al final
-  const okCard = guardada ? `<section class="card" style="border-color:var(--ok);background:rgba(111,211,154,.08)"><b class="ok" style="font-size:18px">✅ Sesión guardada</b><div class="small muted">${[(rd.rec.ej || []).length ? rd.rec.ej.length + ' ejercicio' + (rd.rec.ej.length === 1 ? '' : 's') + ' anotados' : '', rd.rec.carga ? 'Resultado: ' + rd.rec.carga : '', rd.rec.rpe != null ? 'RPE ' + rd.rec.rpe : '', rd.rec.duracion_seg ? '⏱ ' + durMin(rd.rec.duracion_seg) : ''].filter(Boolean).map(esc).join(' · ')}</div><div class="small muted">Si cambias algo, toca «Actualizar mi entrenamiento».</div></section>${stravaBox('s', rd.rec.fecha, rd.rec.hora, rd.rec.strava)}` : '';
+  const okCard = guardada ? `<section class="card" style="border-color:var(--ok);background:rgba(111,211,154,.08)"><b class="ok" style="font-size:18px">✅ Sesión guardada</b><div class="small muted">${[(rd.rec.ej || []).length ? rd.rec.ej.length + ' ejercicio' + (rd.rec.ej.length === 1 ? '' : 's') + ' anotados' : '', rd.rec.carga ? 'Resultado: ' + rd.rec.carga : '', rd.rec.rpe != null ? 'RPE ' + rd.rec.rpe : '', rd.rec.duracion_seg ? '🕒 ' + durMin(rd.rec.duracion_seg) : ''].filter(Boolean).map(esc).join(' · ')}</div><div class="small muted">Si cambias algo, toca «Actualizar mi entrenamiento».</div></section>${stravaBox('s', rd.rec.fecha, rd.rec.hora, rd.rec.strava)}` : '';
   const tambien = (!S.ses || S.ses.auto) && claseHoy && evsHoy.length ? `<div class="chips">${evsHoy.map(x => `<button class="chip" data-evid="${esc(x.id)}">También hoy: ${EVI[x.tipo] || '📌'} ${esc(x.titulo)} ›</button>`).join('')}</div>` : '';
   const info = b => { const m = String(b.titulo || '').match(/^bloque\s+([a-z])\s*[·:-]?\s*(.*)$/i); const bi = bloques.indexOf(b); const letra = m ? m[1].toUpperCase() : String.fromCharCode(65 + bi);
     const isB = /bloque b/i.test(b.titulo || ''); return { letra, nomB: (m ? m[2] : b.titulo) || 'Bloque ' + letra, isB, isC: !isB && (/bloque c/i.test(b.titulo || '') || bi >= 2) }; };
@@ -1614,7 +1614,7 @@ V.rutina = () => {
     <div class="bar foco-bar"><i style="width:${Math.round(k / pasos.length * 100)}%"></i></div>`;
     const nav = `<div class="grid2"><button class="btn" data-fnav="-1" ${k === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn pri" data-fnav="1">${k === pasos.length - 1 ? 'Terminar ›' : 'Siguiente ›'}</button></div>`;
     if (fin) { const res = rd.rec?.carga || getDraft().carga; const rl = relojFin(true);
-      return `${head.replace(/<b class="reloj num" data-t0="\d+"/, '<b class="reloj num"')}<h1 style="font-size:30px;line-height:1.05">¡Terminaste! 💪</h1>${rl ? `<div class="demora">⏱ Te demoraste <b>${esc(demoraTxt(relojMs(rl)))}</b> en la sesión</div>` : ''}${res ? `<div class="small muted">Resultado · <b style="color:var(--fg)">${esc(res)}</b></div>` : ''}${finalDe(true)}<button class="btn" data-fnav="-1">‹ Anterior</button>`; }
+      return `${head.replace(/<b class="reloj num" data-t0="\d+"/, '<b class="reloj num"')}<h1 style="font-size:30px;line-height:1.05">¡Terminaste! 💪</h1>${rl ? `<div class="demora">🕒 Te demoraste <b>${esc(demoraTxt(relojMs(rl)))}</b> en la sesión</div>` : ''}${res ? `<div class="small muted">Resultado · <b style="color:var(--fg)">${esc(res)}</b></div>` : ''}${finalDe(true)}<button class="btn" data-fnav="-1">‹ Anterior</button>`; }
     const ojo = `<button class="chip res-b" data-resumen="1" aria-label="Ver la rutina completa">☰ Ver rutina</button>`;
     if (st.t === 'ej') return `${head}<div class="eb-row"><div class="eyebrow">Bloque ${esc(st.inf.letra)} · ${esc(st.inf.nomB)}</div>${ojo}</div>
     <section class="card foco">${st.ei === 0 && st.b.nota ? `<div class="small muted">${esc(st.b.nota)}</div>` : ''}${ejHTML(st.e, true, cur, true)}</section>${nav}`;

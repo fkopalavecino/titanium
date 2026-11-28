@@ -866,7 +866,7 @@ function volumenMes(code, mes) { let v = 0; cargasDe(code).forEach(x => { if (x.
 // reloj del modo clase: minutos de una sesión y promedio del alumno (últimos 60 días)
 const durMin = seg => Math.max(1, Math.round(seg / 60));
 function durProm(code) { const t = today(), d0 = addDays(t, -60); const v = []; for (const [f, d] of S.dias) { if (f < d0 || f > t) continue; for (const h in d.bloques || {}) { const r = d.bloques[h][code]; if (r?.dur) v.push(Number(r.dur)); } } return v.length ? durMin(v.reduce((a, b) => a + b, 0) / v.length) : null; }
-const durTxt = (r, code) => { if (!r?.dur) return ''; const p = durProm(code); return ` · ⏱ ${durMin(r.dur)} min${p ? ' <span class="muted">(prom. ' + p + ')</span>' : ''}`; };
+const durTxt = (r, code) => { if (!r?.dur) return ''; const p = durProm(code); return ` · 🕒 ${durMin(r.dur)} min${p ? ' <span class="muted">(prom. ' + p + ')</span>' : ''}`; };
 function rpeMedio(code, desde, hasta) { const v = []; for (const [f, d] of S.dias) { if (f < desde || f > hasta) continue; for (const h in d.bloques || {}) { const r = d.bloques[h][code]; if (r?.rpe) v.push(Number(r.rpe)); } } return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : null; }
 function spark(vals, w = 120, h = 28) {
   const v = vals.filter(x => x != null && !isNaN(x)); if (v.length < 2) return '';
