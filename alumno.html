@@ -206,6 +206,7 @@ details.ses summary::-webkit-details-marker{display:none}
 #tmr .tbig{font:800 min(34vw,150px)/1 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
 #tmr .r .tbig{color:#6fd39a}
 #tmr .tsub{font-size:20px;font-weight:700;min-height:26px}
+#tmr .tlist{font-size:18px;font-weight:600;line-height:1.5;margin:4px 0}
 #tmr .tsig{font-size:16px;font-weight:600;opacity:.75;margin-top:-4px}
 #tmr .tmute{background:#3a1d22;color:#ffb3bc;border-radius:12px;padding:10px;font-weight:700;font-size:16px}
 #tmr .tronda{font:800 30px/1 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.04em}#tmr .tronda b{font-size:44px;color:#ff5a6a}#tmr .r .tronda b{color:#6fd39a}
@@ -1337,7 +1338,7 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
       ${c.ejs.length ? `<div class="small muted">${c.ejs.map(esc).join('<br>')}</div>` : ''}
       <button class="btn tsnd" data-tsnd="1">🔊 Sonidos y volumen</button>
       <button class="btn pri tgo" data-ts="1">▶ Comenzar</button></div>`; return; }
-    const e = transcurrido(); let big = '', fase = '', sub = '', sig = '', cls = '', ronda = ''; const T = total();
+    const e = transcurrido(); let big = '', fase = '', sub = '', sig = '', cls = '', ronda = '', lista = null; const T = total();
     if (c.modo === 'emom') { const r = Math.floor(e / c.w); const q = c.w - (e % c.w); if (r >= c.n) return terminar();
       big = mmss(Math.ceil(q)); fase = `Ronda ${r + 1} de ${c.n}`; ronda = `${r + 1}/${c.n}`; sub = c.ejs.length ? c.ejs[r % c.ejs.length] : ''; sig = c.ejs.length ? (r + 1 < c.n ? 'Sigue: ' + c.ejs[(r + 1) % c.ejs.length] : 'Último minuto 💪') : ''; cls = 'w';
       if (r !== st.last) { st.last = r; snd('inicio'); } else if (q <= 3.05 && Math.ceil(q) !== st.lb) { st.lb = Math.ceil(q); snd('cuenta', st.lb); } }
@@ -1348,17 +1349,15 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
       const sg = tr.slice(k + 1).find(y => y.w); sub = trab ? ejDe(x.v, x.s) : (sg ? 'Sigue: ' + ejDe(sg.v, sg.s) : ''); if (trab && sg && c.ejs.length > 1) sig = 'Sigue: ' + ejDe(sg.v, sg.s);
       if (k !== st.last) { st.last = k; snd(trab ? 'inicio' : 'fin'); } else if (q <= 3.05 && Math.ceil(q) !== st.lb) { st.lb = Math.ceil(q); snd('cuenta', st.lb); } }
     else if (c.modo === 'amrap') { const q = T - e; if (q <= 0) return terminar(); big = mmss(Math.ceil(q)); fase = 'Tiempo restante'; cls = 'w';
-      if (c.ejs.length) { const L = c.ejs.length, j = st.ej || 0; fase = `Tiempo restante · ronda ${st.vuelta + 1}`; sub = 'AHORA: ' + c.ejs[j]; sig = j === L - 1 ? 'Sigue: nueva ronda · ' + c.ejs[0] : 'Sigue: ' + c.ejs[j + 1]; } if (st.last === -1) { st.last = 0; snd('inicio'); } else if (q <= 3.05 && Math.ceil(q) !== st.lb) { st.lb = Math.ceil(q); snd('cuenta', st.lb); } }
+      if (c.ejs.length) { fase = `Tiempo restante · ronda ${st.vuelta + 1}`; lista = c.ejs; } if (st.last === -1) { st.last = 0; snd('inicio'); } else if (q <= 3.05 && Math.ceil(q) !== st.lb) { st.lb = Math.ceil(q); snd('cuenta', st.lb); } }
     else { if (T && e >= T) return terminar(); if (st.last === -1) { st.last = 0; snd('inicio'); } else if (T && T - e <= 3.05 && Math.ceil(T - e) !== st.lb) { st.lb = Math.ceil(T - e); snd('cuenta', st.lb); } big = mmss(Math.floor(e)); fase = T ? `Tope ${mmss(T)}` : 'Cronómetro'; cls = 'w';
-      if (c.ejs.length) { const L = c.ejs.length, j = st.ej || 0, ult = j === L - 1, finVueltas = c.vueltas && st.vuelta + 1 >= c.vueltas;
-        if (c.vueltas) ronda = `${Math.min(st.vuelta + 1, c.vueltas)}/${c.vueltas}`;
-        sub = 'AHORA: ' + c.ejs[j]; sig = ult ? (finVueltas ? 'Último ejercicio 💪' : 'Sigue: nueva vuelta · ' + c.ejs[0]) : 'Sigue: ' + c.ejs[j + 1]; }
+      if (c.ejs.length) { if (c.vueltas) ronda = `${Math.min(st.vuelta + 1, c.vueltas)}/${c.vueltas}`; else if (st.vuelta) sub = `Vueltas hechas: ${st.vuelta}`; lista = c.ejs; }
       else sub = c.vueltas || st.vuelta ? `Vueltas hechas: ${st.vuelta}${c.vueltas ? ' de ' + c.vueltas : ''}` : ''; }
     avisarTmr({ n: c.nombre, fase: (st.fase === 'pausa' ? '⏸ ' : '') + fase, big, sub, sig, ronda, modo: c.modo, t0: st.t0 + st.pausa, T: T || 0, e: Math.floor(e), pz: st.fase === 'pausa' ? 1 : 0 });
     el.innerHTML = `<div class="tin ${cls}"><div class="trow"><button data-tsnd="1" aria-label="Sonidos y volumen">🔊</button><b class="tname">${esc(c.nombre)}</b><button data-tx="1" aria-label="Cerrar">✕</button></div>
-      ${st.fase === 'run' && window.SND && SND.activo && !SND.activo() ? '<div class="tmute">🔇 Toca la pantalla para reactivar el sonido</div>' : ''}${ronda ? `<div class="tronda">RONDA <b>${ronda.split('/')[0]}</b> / ${ronda.split('/')[1]}</div>` : ''}<div class="tfase">${esc(fase)}</div><div class="tbig" aria-live="off">${big}</div><div class="tsub">${esc(sub)}</div>${sig ? `<div class="tsig">${esc(sig)}</div>` : ''}
+      ${st.fase === 'run' && window.SND && SND.activo && !SND.activo() ? '<div class="tmute">🔇 Toca la pantalla para reactivar el sonido</div>' : ''}${ronda ? `<div class="tronda">RONDA <b>${ronda.split('/')[0]}</b> / ${ronda.split('/')[1]}</div>` : ''}<div class="tfase">${esc(fase)}</div><div class="tbig" aria-live="off">${big}</div><div class="tsub">${esc(sub)}</div>${lista ? `<div class="tlist">${lista.map(esc).join('<br>')}</div>` : ''}${sig ? `<div class="tsig">${esc(sig)}</div>` : ''}
       <div class="tbar"><i style="width:${T ? Math.min(100, e / T * 100) : 0}%"></i></div>
-      <div class="tbtns">${c.modo === 'amrap' && c.ejs.length ? '<button class="btn" data-tn="1">✓ Hecho · siguiente</button>' : ''}${c.modo === 'crono' ? (c.ejs.length ? '<button class="btn" data-tn="1">✓ Hecho · siguiente</button>' : '<button class="btn" data-tv="1">+1 vuelta</button>') : ''}<button class="btn" data-tp="1">${st.fase === 'pausa' ? '▶ Seguir' : '⏸ Pausa'}</button><button class="btn pri" data-tf="1">${c.modo === 'crono' ? '■ Terminé' : '■ Terminar'}</button></div></div>`; };
+      <div class="tbtns">${c.modo === 'amrap' ? '<button class="btn" data-tv="1">✓ Ronda hecha</button>' : ''}${c.modo === 'crono' ? '<button class="btn" data-tv="1">✓ Vuelta hecha</button>' : ''}<button class="btn" data-tp="1">${st.fase === 'pausa' ? '▶ Seguir' : '⏸ Pausa'}</button><button class="btn pri" data-tf="1">${c.modo === 'crono' ? '■ Terminé' : '■ Terminar'}</button></div></div>`; };
   const auto = x => !String(x || '').trim() || /rondas?\b|^\d{1,2}:\d\d(\s·.*)?$/i.test(String(x).trim());
   const ponerRes = v => { if (!v) return; const inp = document.getElementById('carga'); if (inp) { if (!auto(inp.value) && !confirm(`¿Reemplazar «${inp.value}» por «${v}»?`)) return; inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } else { const d = getDraft(); if (!auto(d.carga ?? rutinaDeHoy().rec?.carga)) return; d.carga = v; putDraft(d); autoGuardar(800); } };
   const terminar = () => { const e = Math.max(0, transcurrido()); clearInterval(TM); TM = null; st.fase = 'fin'; snd('final');
@@ -1371,7 +1370,7 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
     const pide = c.modo === 'amrap' && e >= 5 && !o.sinRes;
     if (!pide && !o.sinRes) ponerRes(res);
     el.innerHTML = `<div class="tin"><div class="trow"><b class="tname">${esc(c.nombre)}</b><button data-tx="1" aria-label="Cerrar">✕</button></div><div class="tbig">✓</div>
-      ${pide ? `<div class="tsub">¿Cuántas rondas hiciste?</div><input id="tm-res" class="tm-res" inputmode="text" placeholder="Ej: 5 rondas + 8" autocomplete="off" value="${st.vuelta || st.ej ? esc(st.vuelta + (st.vuelta === 1 ? ' ronda' : ' rondas') + (st.ej ? ' + ' + st.ej + ' ej.' : '')) : ''}"><button class="btn pri" data-tok="1">Anotar y cerrar</button>`
+      ${pide ? `<div class="tsub">¿Cuántas rondas hiciste?</div><input id="tm-res" class="tm-res" inputmode="text" placeholder="Ej: 5 rondas + 8" autocomplete="off" value="${st.vuelta ? esc(st.vuelta + (st.vuelta === 1 ? ' ronda' : ' rondas')) : ''}"><button class="btn pri" data-tok="1">Anotar y cerrar</button>`
         : `<div class="tsub">${res ? 'Resultado: <b>' + esc(res) + '</b> · quedó anotado' : '¡Bloque terminado!'}</div><button class="btn pri" data-tx="1">Listo</button>`}</div>`;
     if (pide) { const ti = el.querySelector('#tm-res'); ti.addEventListener('keydown', k => { if (k.key === 'Enter') el.querySelector('[data-tok]').click(); }); setTimeout(() => ti.focus(), 200); }
     try { wake && wake.release(); } catch (_) {} };
@@ -1384,8 +1383,7 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
       const cd = () => { if (k > 0) { el.innerHTML = `<div class="tin w"><div class="tfase">Prepárate</div><div class="tbig">${k}</div></div>`; snd('prep', k); k--; setTimeout(cd, 1000); } else { pintar(); TM = setInterval(pintar, 200); } }; st.fase = 'pre'; cd(); setTimeout(() => { st.fase = 'run'; }, 3000);
       try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {} return; }
     if (b.dataset.tp) { if (st.fase === 'run') { st.fase = 'pausa'; st.pausedAt = Date.now(); } else if (st.fase === 'pausa') { st.pausa += Date.now() - st.pausedAt; st.fase = 'run'; } return pintar(); }
-    if (b.dataset.tn) { st.ej = (st.ej || 0) + 1; beep(880, 80); if (st.ej >= c.ejs.length) { st.ej = 0; st.vuelta++; if (c.modo === 'crono' && c.vueltas && st.vuelta >= c.vueltas) return terminar(); } return pintar(); }
-    if (b.dataset.tv) { st.vuelta++; beep(880, 80); if (c.vueltas && st.vuelta >= c.vueltas) return terminar(); return pintar(); }
+    if (b.dataset.tv) { st.vuelta++; beep(880, 80); if (c.modo === 'crono' && c.vueltas && st.vuelta >= c.vueltas) return terminar(); return pintar(); }
     if (b.dataset.tf) return terminar(); });
   document.body.appendChild(el); pintar(); }
 function cerrarTimer() { const habia = !!document.getElementById('tmr'); clearInterval(TM); TM = null; document.getElementById('tmr')?.remove(); if (habia) avisarTmr({ off: 1 }, true); try { window.SND && SND.cerrarPanel(); } catch (_) {} }
