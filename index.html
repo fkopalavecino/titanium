@@ -2343,7 +2343,7 @@ async function tecnicaModal() {
   openModal('Técnica y videos', `
     <div style="display:grid;gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🎬 Grabados ${conVideo} de ${TEC.length}</b><span class="small muted num">${pct}%</span></div>
       <div style="height:6px;border-radius:4px;background:var(--line)"><i style="display:block;height:6px;width:${pct}%;border-radius:4px;background:var(--red)"></i></div>
-      <p class="small muted" style="margin:0">Ordenados por prioridad: arriba los que más se repiten en tus workouts y aún no tienen video. Pega el link y queda marcado solo. Tus alumnos lo ven al tocar <b>?</b> o «¿Cómo se hace?».</p></div>
+      <p class="small muted" style="margin:0">Ordenados por prioridad: arriba los que más se repiten en tus workouts y aún no tienen video. Pega el link y queda marcado solo. Tus alumnos lo ven con el botón rojo <b>▶ Video</b> al lado del ejercicio.</p></div>
     <input type="search" class="search" id="tec-q" placeholder="Buscar movimiento" aria-label="Buscar movimiento">
     ${onlIds.size ? `<label class="small" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="tec-onl" style="width:20px;height:20px;accent-color:var(--red)"> 🌐 Solo los de mis alumnos online · <b>${onlSin} sin video</b></label>` : ''}
     ${sin.length ? `<details class="tec-sin"><summary class="small"><b>${sin.length} ejercicio${sin.length === 1 ? '' : 's'} sin técnica</b></summary><div class="list small">${sin.map(n => `<div class="li"><span class="grow">${esc(n)}</span><button type="button" class="btn sm" data-act="tec-add" data-n="${esc(n)}">+ Agregar</button></div>`).join('')}</div></details>` : ''}
@@ -2362,10 +2362,11 @@ async function verTec(nombre) {
 const tecSum = t => `${t.video ? '<span class="tec-ck ok" aria-label="Grabado">✓</span>' : '<span class="tec-ck" aria-hidden="true"></span>'}<b class="grow">${esc(t.nombre)}</b>${t.usos ? `<span class="small muted num">${t.usos}×</span>` : ''}`;
 const tecFila = t => `<details class="tec-it" data-q="${esc(norm(t.nombre + ' ' + t.patron))}"><summary>${tecSum(t)}</summary>
   <div style="display:grid;gap:8px;padding:8px 0 4px">
+    ${t.video && /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(t.video) ? `<video src="${esc(t.video)}" autoplay loop muted playsinline preload="metadata" style="width:100%;max-width:240px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#000;justify-self:center"></video>` : ''}
     ${[0, 1, 2].map(i => `<label class="f">Clave ${i + 1}<input type="text" id="tec-${esc(t.id)}-${i}" maxlength="90" value="${esc((t.claves || [])[i] || '')}"></label>`).join('')}
     <label class="f">Video (link de YouTube, Instagram o Drive)<input type="url" id="tec-${esc(t.id)}-v" placeholder="https://…" value="${esc(t.video || '')}"></label>
     <details class="small"><summary class="muted">Avanzado · a qué ejercicios se aplica</summary><label class="f">Palabras que lo identifican (separa con |)<input type="text" id="tec-${esc(t.id)}-p" value="${esc(t.patron)}"></label></details>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-act="tec-save" data-id="${esc(t.id)}">Guardar</button><a class="btn sm ghost" href="${esc(ytBuscar(t.nombre))}" target="_blank" rel="noopener">🔎 Referencias en YouTube</a></div></div></details>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-act="tec-save" data-id="${esc(t.id)}">Guardar</button>${t.video ? `<a class="btn sm" href="${esc(t.video)}" target="_blank" rel="noopener">▶ Ver tu video</a>` : `<a class="btn sm ghost" href="${esc(ytBuscar(t.nombre))}" target="_blank" rel="noopener">🔎 Referencias en YouTube</a>`}</div></div></details>`;
 async function tecGuardar(id, btn) {
   const claves = [0, 1, 2].map(i => val(`tec-${id}-${i}`)).filter(Boolean); const video = val(`tec-${id}-v`) || null; const patron = val(`tec-${id}-p`);
   if (video && !/^https?:\/\//i.test(video)) { toast('El video debe ser un link que empiece con https://', true); return; }
