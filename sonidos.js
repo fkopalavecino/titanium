@@ -4,12 +4,14 @@
    (queda guardado solo en su teléfono). La configuración también queda guardada en el teléfono. */
 (function () {
   const KEY = 'tl-sonido';
-  const DEF = { vol: 90, inicio: 'pro', fin: 'descanso', final: 'meta', cuenta: 'pro', vib: true, efecto: {}, v: 2 };
+  const DEF = { vol: 120, inicio: 'pro', fin: 'descanso', final: 'meta', cuenta: 'pro', vib: true, efecto: {}, v: 3 };
   let cfg = Object.assign({}, DEF);
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
   // v2: sonidos nuevos tipo timer profesional; quien tenía los de fábrica pasa a los nuevos (lo que eligió a mano se respeta)
   if ((cfg.v || 1) < 2) { const VIEJO = { inicio: 'campana', fin: 'silbato', final: 'gong', cuenta: 'pitido' };
     for (const k in VIEJO) if (cfg[k] === VIEJO[k]) cfg[k] = DEF[k]; cfg.v = 2; try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {} }
+  // v3: volumen hasta 150% y más fuerte; quien lo tenía bajo 120 sube a 120
+  if ((cfg.v || 1) < 3) { if ((cfg.vol ?? 0) < 120) cfg.vol = 120; cfg.v = 3; try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {} }
   const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {} };
 
   const SONIDOS = [
@@ -37,10 +39,14 @@
       // compresor: permite subir mucho el volumen sin que el sonido se rompa
       const comp = AC.createDynamicsCompressor();
       comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 10; comp.attack.value = 0.002; comp.release.value = 0.15;
-      OUT = AC.createGain(); OUT.connect(comp); comp.connect(AC.destination);
+      OUT = AC.createGain(); OUT.connect(comp);
+      // refuerzo después del compresor + recorte suave: suena mucho más fuerte en el parlante del teléfono sin romperse
+      const mk = AC.createGain(); mk.gain.value = 2.2; const lim = AC.createWaveShaper(); const n = 2048, cv = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; cv[i] = Math.tanh(1.6 * x) / Math.tanh(1.6); } lim.curve = cv; lim.oversample = '2x';
+      comp.connect(mk); mk.connect(lim); lim.connect(AC.destination);
     }
     if (AC.state !== 'running') { try { const pr = AC.resume(); pr && pr.catch && pr.catch(() => {}); } catch (_) {} }
-    OUT.gain.value = Math.pow(Math.max(0, Math.min(100, cfg.vol)) / 100, 1.5) * 2.4; // 100% ≈ casi 10 veces lo de antes
+    OUT.gain.value = Math.pow(Math.max(0, Math.min(150, cfg.vol)) / 100, 1.5) * 2.4; // 100% ≈ casi 10 veces lo de antes
     return AC;
   }
   // un tono con envolvente; tipo: sine | square | sawtooth | triangle
@@ -235,7 +241,7 @@
         ${MIO[ev] ? `<div class="efx"><span>Efecto de voz</span><div class="ln"><select data-sfx="${ev}" aria-label="Efecto de voz">${EFECTOS.map(([id, n]) => `<option value="${id}"${efDe(ev) === id ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="play" data-st="${ev}" aria-label="Escuchar con efecto">▶</button></div></div>` : ''}</div>`; };
     const render = () => { el.innerHTML = `<div class="sp" role="dialog" aria-label="Sonidos del temporizador">
       <h3>🔊 Sonidos <button data-sx="1" aria-label="Cerrar">✕</button></h3>
-      <div class="row"><span>Volumen</span><div class="vol"><input type="range" min="0" max="100" step="5" value="${cfg.vol}" data-sv="1" aria-label="Volumen"><b id="sndp-v">${cfg.vol}%</b><button class="play" data-st="inicio" aria-label="Probar volumen">▶</button></div></div>
+      <div class="row"><span>Volumen</span><div class="vol"><input type="range" min="0" max="150" step="5" value="${cfg.vol}" data-sv="1" aria-label="Volumen"><b id="sndp-v">${cfg.vol}%</b><button class="play" data-st="inicio" aria-label="Probar volumen">▶</button></div></div>
       ${EVENTOS.map(([ev, nom]) => `<div class="row"><span>${nom}</span><div class="ln"><select data-se="${ev}" aria-label="${nom}">${opts(ev)}</select><button class="play" data-st="${ev}" aria-label="Probar">▶</button></div>${mio(ev)}</div>`).join('')}
       <div class="row"><label class="sw">📳 Vibrar con cada aviso <input type="checkbox" data-svib="1"${cfg.vib ? ' checked' : ''}></label></div>
       <div class="nota">Toca ▶ para escuchar cada sonido. Si aun así se oye bajo, sube el volumen del teléfono con los botones laterales o conéctalo a un parlante Bluetooth. Los cambios y tus audios quedan guardados en este teléfono.</div>
