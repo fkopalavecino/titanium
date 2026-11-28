@@ -74,7 +74,7 @@ h2{font-size:22px}
 .circ{display:grid;gap:8px}.circ-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
 .circ-it.ok{border-color:var(--ok);background:rgba(111,211,154,.08)}.circ-it.ok .circ-tx b{color:var(--muted);text-decoration:line-through}
 .circ-ck{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:18px;cursor:pointer}.circ-it.ok .circ-ck{background:var(--ok);border-color:var(--ok);color:#0e0c0f}
-.circ-tx{flex:1;min-width:0;display:grid;gap:2px}.circ-tx b{font:700 19px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.01em}.foco-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.foco-bar,.foco-bar>i{height:4px}.foco-go{width:100%}.as-st:empty{display:none}.tm-res{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:700 20px Barlow,sans-serif;text-align:center;margin:10px 0}.rpe-g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.rpe-g .chip{justify-content:center;min-height:44px}.as-st{font-weight:600}.reloj{color:var(--red-t);font:700 19px 'Barlow Condensed',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}.as-st.ok{color:var(--ok)}.as-st.warn{color:#f0b35a}.ej:first-of-type{border-top:0;padding-top:0}
+.circ-tx{flex:1;min-width:0;display:grid;gap:2px}.circ-tx b{font:700 19px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.01em}.foco-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.foco-bar,.foco-bar>i{height:4px}.foco-go{width:100%}.as-st:empty{display:none}.tm-res{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:700 20px Barlow,sans-serif;text-align:center;margin:10px 0}.rpe-g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.rpe-g .chip{justify-content:center;min-height:44px}.as-st{font-weight:600}#reloj-f{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:var(--ink);border:1px solid var(--red);color:var(--fg);box-shadow:0 6px 20px rgba(0,0,0,.5)}.demora{font:600 20px Barlow,sans-serif;margin:4px 0 6px}.demora b{color:var(--red-t);font:700 24px 'Barlow Condensed',sans-serif}.reloj{color:var(--red-t);font:700 19px 'Barlow Condensed',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}.as-st.ok{color:var(--ok)}.as-st.warn{color:#f0b35a}.ej:first-of-type{border-top:0;padding-top:0}
 .sets{display:grid;gap:6px;margin-top:4px}
 .set-h,.set{display:grid;grid-template-columns:30px minmax(0,1fr) 74px 64px 44px;gap:8px;align-items:center}
 .set-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:0 6px}
@@ -548,14 +548,26 @@ const avisoPos = p => { document.getElementById('sheet')?.remove(); const sh = d
   document.body.appendChild(sh);
   sh.addEventListener('click', ev => { const b = ev.target.closest('[data-pos]'); if (!b && ev.target !== sh) return; ev.stopPropagation(); sh.remove(); if (b && b.dataset.pos === 'si') volverPos(p); else try { localStorage.removeItem(PKEY()); } catch (_) {} }); };
 const clearFoco = () => { try { localStorage.removeItem(FKEY()); } catch (_) {} };
-// reloj del modo clase: parte al tocar «Modo clase» y se guarda al terminar (tope 2 h)
-const TKEY = () => DKEY() + '-t0'; const RELOJ_MAX = 7200e3;
-const getT0 = () => { try { const t = Number(localStorage.getItem(TKEY())); return t > 0 && Date.now() - t < 4 * 3600e3 ? t : 0; } catch (_) { return 0; } };
-const startT0 = () => { if (getT0()) return; try { localStorage.setItem(TKEY(), String(Date.now())); } catch (_) {} };
+// reloj del modo clase: uno por alumno, parte al tocar «Modo clase» y sigue corriendo aunque salga, vuelva atrás o cambie de pestaña; se guarda al terminar (tope 2 h)
+const TKEY = () => 'tl-reloj-' + codigo; const RELOJ_MAX = 7200e3;
+const getReloj = () => { try { const r = JSON.parse(localStorage.getItem(TKEY()) || 'null'); if (r && r.t0 > 0 && Date.now() - r.t0 < RELOJ_MAX + 600e3) return r; if (r) localStorage.removeItem(TKEY()); } catch (_) {} return null; };
+const relojDeEsta = rd => { const r = getReloj(); return r && r.f === (rd.fecha || today()) && r.h === rd.hora ? r : null; };
+const startT0 = () => { const rd = rutinaDeHoy(); if (relojDeEsta(rd)) return; try { localStorage.setItem(TKEY(), JSON.stringify({ t0: Date.now(), f: rd.fecha || today(), h: rd.hora, ses: S.ses || null, rutSel: S.rutSel || null })); } catch (_) {} };
 const clearT0 = () => { try { localStorage.removeItem(TKEY()); } catch (_) {} };
 const relojTxt = ms => { const s = Math.floor(Math.min(Math.max(ms, 0), RELOJ_MAX) / 1000); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); };
-const relojHTML = () => { const t = getT0(); return t ? `<b class="reloj num" data-t0="${t}" aria-label="Tiempo de la clase">⏱ ${relojTxt(Date.now() - t)}</b>` : ''; };
-setInterval(() => document.querySelectorAll('.reloj[data-t0]').forEach(el => { el.textContent = '⏱ ' + relojTxt(Date.now() - Number(el.dataset.t0)); }), 1000);
+const relojMs = r => Math.min((r.tf || Date.now()) - r.t0, RELOJ_MAX);
+const putReloj = r => { try { localStorage.setItem(TKEY(), JSON.stringify(r)); } catch (_) {} };
+const relojHTML = () => { const r = relojDeEsta(rutinaDeHoy()); return r ? `<b class="reloj num"${r.tf ? '' : ` data-t0="${r.t0}"`} aria-label="Tiempo de la clase">⏱ ${relojTxt(relojMs(r))}</b>` : ''; };
+const demoraTxt = ms => { const m = Math.max(1, Math.round(ms / 60000)); const h = Math.floor(m / 60); return h ? (h + ' h ' + (m % 60 ? m % 60 + ' min' : '')).trim() : m + ' min'; };
+// al llegar a «¡Terminaste!» el reloj se detiene; si vuelve atrás, sigue corriendo
+const relojFin = on => { const r = relojDeEsta(rutinaDeHoy()); if (!r) return null; if (on && !r.tf) { r.tf = Date.now(); putReloj(r); } else if (!on && r.tf) { delete r.tf; putReloj(r); } return r; };
+// fuera del modo clase: una pastilla flotante con el reloj; al tocarla vuelve a la clase
+function relojFlota() { const r = getReloj(); let el = document.getElementById('reloj-f');
+  const ver = r && !$('#tabs').hidden && !(S.v === 'rutina' && S.foco != null && !S.evSel);
+  if (!ver) { el?.remove(); return; }
+  if (!el) { el = document.createElement('button'); el.id = 'reloj-f'; el.dataset.relojgo = '1'; document.body.appendChild(el); }
+  el.innerHTML = `<span class="reloj num"${r.tf ? '' : ` data-t0="${r.t0}"`}>⏱ ${relojTxt(relojMs(r))}</span><span class="small">Volver a la clase ›</span>`; }
+setInterval(() => { document.querySelectorAll('.reloj[data-t0]').forEach(el => { el.textContent = '⏱ ' + relojTxt(Date.now() - Number(el.dataset.t0)); }); if (!getReloj()) document.getElementById('reloj-f')?.remove(); }, 1000);
 const durMin = seg => seg ? Math.max(1, Math.round(seg / 60)) + ' min' : '';
 // serie marcada con ✓ (se recuerda en el borrador para que un repintado no la desmarque)
 const okKey = i => (i.dataset.ap ? 'A|' : '') + i.dataset.n + '|' + i.dataset.i;
@@ -1601,8 +1613,8 @@ V.rutina = () => {
     const head = `<div class="foco-top"><button class="chip" data-focox="1">‹ Ver todo</button>${asHTML()}${relojHTML()}<b class="small">${fin ? 'Final' : (k + 1) + ' / ' + pasos.length}</b></div>
     <div class="bar foco-bar"><i style="width:${Math.round(k / pasos.length * 100)}%"></i></div>`;
     const nav = `<div class="grid2"><button class="btn" data-fnav="-1" ${k === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn pri" data-fnav="1">${k === pasos.length - 1 ? 'Terminar ›' : 'Siguiente ›'}</button></div>`;
-    if (fin) { const res = rd.rec?.carga || getDraft().carga;
-      return `${head}<h1 style="font-size:30px;line-height:1.05">¡Terminaste! 💪</h1>${res ? `<div class="small muted">Resultado · <b style="color:var(--fg)">${esc(res)}</b></div>` : ''}${finalDe(true)}<button class="btn" data-fnav="-1">‹ Anterior</button>`; }
+    if (fin) { const res = rd.rec?.carga || getDraft().carga; const rl = relojFin(true);
+      return `${head.replace(/<b class="reloj num" data-t0="\d+"/, '<b class="reloj num"')}<h1 style="font-size:30px;line-height:1.05">¡Terminaste! 💪</h1>${rl ? `<div class="demora">⏱ Te demoraste <b>${esc(demoraTxt(relojMs(rl)))}</b> en la sesión</div>` : ''}${res ? `<div class="small muted">Resultado · <b style="color:var(--fg)">${esc(res)}</b></div>` : ''}${finalDe(true)}<button class="btn" data-fnav="-1">‹ Anterior</button>`; }
     const ojo = `<button class="chip res-b" data-resumen="1" aria-label="Ver la rutina completa">☰ Ver rutina</button>`;
     if (st.t === 'ej') return `${head}<div class="eb-row"><div class="eyebrow">Bloque ${esc(st.inf.letra)} · ${esc(st.inf.nomB)}</div>${ojo}</div>
     <section class="card foco">${st.ei === 0 && st.b.nota ? `<div class="small muted">${esc(st.b.nota)}</div>` : ''}${ejHTML(st.e, true, cur, true)}</section>${nav}`;
@@ -1628,7 +1640,7 @@ V.rutina = () => {
   return `${otro}${tambien}${okCard}
   <div style="display:grid;gap:6px"><div class="eyebrow">${esc(r.familia || '')}${rd.pe ? ' · Semana ' + Math.min(rd.pe.semana, rd.pe.total) + ' de ' + rd.pe.total : ''}</div><h1 style="font-size:30px;line-height:1.05">${esc(r.tipo || 'Rutina')}</h1>${r.lugar ? `<div><span class="tg" style="margin:0">${r.lugar === 'titanium' ? '🏠 En Titanium' : r.lugar === 'casa' ? '🏡 En casa' : '🏋️ En tu otro gimnasio'}</span></div>` : ''}${(() => { const l = rd.pe ? progLinea(r, rd.pe.semana) : ''; return l ? `<div class="small muted">💡 ${esc(l.replace(/^Semana \d+ · /, ''))}</div>` : ''; })()}
     <div class="chips" style="margin-top:2px">${r.minutos ? `<span class="chip">⏱ ~${esc(r.minutos)} min</span>` : ''}<span class="chip">${items.length} ejercicios</span>${rd.hora && rd.hora !== 'libre' ? `<span class="chip">${rd.hora === 'online' ? '🌐' : '🕒'} ${esc(horaTxt(rd.hora))}</span>` : ''}</div>
-    ${(!rd.futuro || S.tourSes) && items.length ? `<div class="row" style="align-items:center"><button class="btn pri foco-go" data-foco="1">${(() => { const g = getFoco(); return g && g.k > 0 ? '▶ Seguir modo clase · paso ' + (g.k + 1) : '▶ Modo clase'; })()}</button></div><div class="small muted">✍️ Tus pesos, series y RPE se anotan dentro del Modo clase.</div>${asHTML()}` : ''}</div>
+    ${(!rd.futuro || S.tourSes) && items.length ? `<div class="row" style="align-items:center"><button class="btn pri foco-go" data-foco="1">${(() => { const g = getFoco(); return g && g.k > 0 ? '▶ Seguir modo clase · paso ' + (g.k + 1) : '▶ Modo clase'; })()}</button></div><div class="small muted">✍️ Tus pesos, series y RPE se anotan dentro del Modo clase.</div>${asHTML()}${relojHTML()}` : ''}</div>
   ${bloques.map((b, bi) => { const { letra, nomB, isB, isC } = info(b);
     const nEj = (b.ejercicios || []).length; const cerrado = !blkAbiertos.has(bi); const det = isB ? 'anota tus series' : isC ? '⏱ con temporizador' : '';
     return `<details class="card blk" data-blk="${bi}" ${cerrado ? '' : 'open'}><summary><span class="blk-l ${isB ? 'b' : ''}">${esc(letra)}</span><div style="flex:1;min-width:0"><div class="blk-t">${esc(nomB)}</div><div class="small muted">${nEj} ejercicio${nEj === 1 ? '' : 's'}${det ? ' · ' + esc(det) : ''}</div>${cerrado ? `<div class="blk-p">${esc((b.ejercicios || []).map(e => String(e.nombre || '').replace(/^(min(uto)?\s*\d+|\d+[ab]?)\s*·\s*/i, '')).join(' · '))}</div>` : ''}</div><span class="chev" aria-hidden="true">›</span></summary>${b.nota ? `<div class="small muted">${esc(b.nota)}</div>` : ''}${isC ? `<button class="btn tbtn" data-timer="${bi}">⏱ Abrir temporizador · ${esc(timerTxt(detectarTimer(b)))}</button>` : ''}
@@ -2174,7 +2186,7 @@ function render(mantener) {
   $('#tabs').hidden = !!(onb || lock);
   if (!lock && !onb && S.v === 'rutina' && document.querySelector('.ej,#guardar')) wakeOn(); else wakeOff();
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === S.v || (S.v === 'clases' && b.dataset.v === 'agenda') ? 'page' : 'false'));
-  applyDraft();
+  applyDraft(); relojFlota();
   if (!lock && !onb && S.v === 'hoy' && !tourHecho() && !TR && !S.tourAuto) { S.tourAuto = true; setTimeout(() => { if (S.v === 'hoy' && !TR) iniciarTour(); }, 700); }
   if (mantener) { window.scrollTo(0, y); anclar(); return; }
   window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -2247,6 +2259,7 @@ document.addEventListener('click', async ev => {
   const tcb = ev.target.closest('[data-tec]'); if (tcb) { abrirTec(tcb.dataset.tec); return; }
   const cmb = ev.target.closest('[data-com]'); if (cmb) { const w = document.querySelector(`[data-comw="${CSS.escape(cmb.dataset.com)}"]`); if (!w) return;
     cmb.hidden = true; w.hidden = false; w.querySelector('input').focus(); return; }
+  if (ev.target.closest('[data-relojgo]')) { const r = getReloj(); if (!r) { relojFlota(); return; } S.v = 'rutina'; S.evSel = null; S.ses = r.ses; S.rutSel = r.rutSel; const g = getFoco(); S.foco = g ? g.k : 0; S.cck = new Set(g ? g.cck : []); S.vta = g ? g.vta : {}; render(); window.scrollTo(0, 0); return; }
   if (ev.target.closest('[data-foco]')) { startT0(); const g = getFoco(); S.foco = g ? g.k : 0; S.cck = new Set(g ? g.cck : []); S.vta = g ? g.vta : {}; render(); window.scrollTo(0, 0); if (g && g.k > 0) toast('Seguimos donde ibas 💪'); return; }
   const tsb = ev.target.closest('[data-tset]'); if (tsb) { const rg = (tsb.dataset.rng || '').split('-').map(Number); let ult = 0; try { ult = Number(localStorage.getItem('tset:' + tsb.dataset.tset)) || 0; } catch (_) {} cuentaSerie(tsb.dataset.tset, Number(tsb.dataset.i), ult || Number(tsb.dataset.seg) || 30, rg.length === 2 && rg[1] > rg[0] ? rg : null, Number(tsb.dataset.lados) || 1); return; }
   const cck = ev.target.closest('[data-cck]'); if (cck) { S.cck = S.cck || new Set(); const k = cck.dataset.cck; const on = !S.cck.has(k); on ? S.cck.add(k) : S.cck.delete(k);
@@ -2254,7 +2267,7 @@ document.addEventListener('click', async ev => {
   const vta = ev.target.closest('[data-vuelta]'); if (vta) { const bi = vta.dataset.vuelta; S.vta = S.vta || {}; S.vta[bi] = (S.vta[bi] || 1) + 1; [...(S.cck || [])].filter(k => k.startsWith(bi + '-')).forEach(k => S.cck.delete(k)); render(); window.scrollTo(0, 0); avisarCirc(Number(bi)); return; }
   if (ev.target.closest('[data-resumen]')) { abrirResumen(); return; }
   if (ev.target.closest('[data-focox]')) { S.foco = null; render(); return; }
-  const fnv = ev.target.closest('[data-fnav]'); if (fnv) { finDescanso(); S.foco = Math.max(0, (S.foco || 0) + Number(fnv.dataset.fnav)); render(); window.scrollTo(0, 0); return; }
+  const fnv = ev.target.closest('[data-fnav]'); if (fnv) { finDescanso(); if (Number(fnv.dataset.fnav) < 0) relojFin(false); S.foco = Math.max(0, (S.foco || 0) + Number(fnv.dataset.fnav)); render(); window.scrollTo(0, 0); return; }
   const tmb = ev.target.closest('[data-timer]'); if (tmb) { const r = rutinaDeHoy().r; if (r) abrirTimer(r.bloques[Number(tmb.dataset.timer)], { sinRes: !!tmb.dataset.sinres, vueltas: Number(tmb.dataset.vtas) || 0 }); return; }
   if (ev.target.closest('[data-onbfin]')) { S.onbAvisos = false; S.v = 'hoy'; render(); toast('¡Listo! Bienvenido a tu app 💪'); return; }
   const pa = ev.target.closest('[data-push]'); if (pa) { activarPush(pa); return; }
@@ -2375,7 +2388,7 @@ document.addEventListener('click', async ev => {
     S.miEscritura = Date.now(); const { error } = await sb.rpc('registrar_mi_sesion', { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_ej: ej, p_carga: $('#carga') ? ($('#carga').value.trim() || null) : ((getDraft().carga || '').trim() || rd.rec?.carga || null), p_rpe: rpe, p_rutina: rd.id || null });
     btn.disabled = false;
     if (error) { toast('No se pudo guardar: ' + error.message); return; }
-    { const t0 = getT0(); if (t0) { const seg = Math.round(Math.min(Date.now() - t0, RELOJ_MAX) / 1000); clearT0(); await sb.rpc('mi_duracion_sesion', { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_seg: seg }); } }
+    { const rl = relojDeEsta(rd); if (rl) { const seg = Math.round(relojMs(rl) / 1000); clearT0(); await sb.rpc('mi_duracion_sesion', { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_seg: seg }); } }
     clearFoco(); clearDraft(); S.foco = null; S.rpe = null; await load(); toast('Entrenamiento guardado 💪'); render();
   }
 });
