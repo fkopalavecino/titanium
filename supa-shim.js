@@ -117,7 +117,11 @@
     estado: a.estado || 'activo', bloques: a.bloques || [], clases: a.clases == null || a.clases === '' ? null : Number(a.clases),
     nacimiento: a.nacimiento || null, notas: a.notas || null, ingreso: a.ingreso || null, programa: a.programa || null,
     programas_hechos: a.programasHechos || [], fotos: a.fotos || [], medidas: a.medidas || [], inbody: a.inbody || [], updated_at: new Date().toISOString() });
-  const R2A = (r, planes) => { const a = { codigo: r.codigo, nombre: r.nombre, telefono: r.telefono || '', estado: r.estado, bloques: r.bloques || [], clases: r.clases,
+  // fotos que el panel ya conoce por alumno: si al guardar hay en la base una que el panel nunca vio (la subió el alumno recién), se conserva
+  const ANG = ['frente', 'perfil', 'espalda'];
+  const fotoIds = arr => (Array.isArray(arr) ? arr : []).flatMap(x => ANG.map(k => x && x[k]).filter(Boolean));
+  const VISTAS = {};
+  const R2A = (r, planes) => { VISTAS[r.codigo] = new Set(fotoIds(r.fotos)); const a = { codigo: r.codigo, nombre: r.nombre, telefono: r.telefono || '', estado: r.estado, bloques: r.bloques || [], clases: r.clases,
     notas: r.notas || '', planes: planes || [] };
     if (r.email) a.email = r.email; if (r.nacimiento) a.nacimiento = r.nacimiento; if (r.ingreso) a.ingreso = r.ingreso;
     if (r.programa !== undefined) a.programa = r.programa; if (r.programas_hechos && r.programas_hechos.length) a.programasHechos = r.programas_hechos;
@@ -206,7 +210,15 @@
   async function setDoc(path, v) {
     const [col, id] = path.split('/');
     if (col === 'alumnos') {
-      must(await sb.from('alumnos').upsert(A2R(v)));
+      const row = A2R(v); row.fotos = JSON.parse(JSON.stringify(row.fotos || []));
+      try { const { data: sv } = await sb.from('alumnos').select('fotos').eq('codigo', v.codigo).maybeSingle();
+        const loc = new Set(fotoIds(row.fotos)), vis = VISTAS[v.codigo] || new Set();
+        (Array.isArray(sv && sv.fotos) ? sv.fotos : []).forEach(el => ANG.forEach(k => { const id = el && el[k];
+          if (!id || loc.has(id) || vis.has(id)) return;
+          let d = row.fotos.find(x => x && x.f === el.f); if (!d) { d = { f: el.f }; row.fotos.push(d); }
+          if (!d[k]) d[k] = id; })); } catch (_) {}
+      VISTAS[v.codigo] = new Set(fotoIds(row.fotos));
+      must(await sb.from('alumnos').upsert(row));
       const planes = (v.planes || []).map(p => P2R(v.codigo, p));
       if (planes.length) must(await sb.from('planes').upsert(planes));
       const keep = planes.map(p => p.id);
