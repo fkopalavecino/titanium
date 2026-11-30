@@ -235,6 +235,8 @@ tr.click{cursor:pointer}
 .ser-row input{width:100%;padding:9px 6px;text-align:center;font-variant-numeric:tabular-nums}
 .ser-row .sn{text-align:center;font-weight:700;color:var(--muted)}
 .ser-row .btn{justify-content:center;padding:7px 0}
+.cbp-b{gap:4px;white-space:nowrap;overflow:hidden;color:var(--muted)}.cbp-b.on{color:var(--fg);border-color:var(--red)}.cb-band{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.cb-band.b1{background:#f2d43a}.cb-band.b2{background:#e5484d}.cb-band.b3{background:#3f8cff}.cb-band.b4{background:#2b2b2b;border:1px solid #888}
+.cbsh{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.cbsh .cbp{width:100%;max-width:440px;background:var(--bg,#111);border:1px solid var(--red,#c00);border-radius:16px;padding:16px;display:grid;gap:10px}.cbsh .cbg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cbsh .btn{justify-content:center;gap:6px;min-height:44px}
 .ses-blq{display:grid;gap:6px;background:var(--sunk);border-radius:8px;padding:10px 12px}
 .ses-blq h4{margin:0;font-size:14px}
 .ses-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 34px 34px;gap:6px;align-items:center}
@@ -1322,7 +1324,7 @@ function vivoInfo(f, hora, code, rut, r) {
   return {txt, al};
 }
 const valE = x => x.kg != null ? x.kg : x.t != null ? x.t : null;
-const fmtSetC = x => x.t != null ? x.t + ' s' : (x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '') + (x.r != null ? (x.kg != null ? ' × ' : '') + x.r + (x.kg != null ? '' : ' reps') : '');
+const fmtSetC = x => x.t != null ? x.t + ' s' : x.b != null ? 'banda ' + (['', 'liviana', 'media', 'fuerte', 'extra fuerte'][x.b] || x.b) + (x.r != null ? ' × ' + x.r : '') : (x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '') + (x.r != null ? (x.kg != null ? ' × ' : '') + x.r + (x.kg != null ? '' : ' reps') : '');
 function ejsDe(rut) {
   const bs = rut?.bloques || [];
   let src = bs.filter(b => /bloque b/i.test(b.titulo || ''));
@@ -1385,6 +1387,17 @@ function sugP(code, f, hora, e, rut) { if (!window.TLSug) return null; const a =
   const tipo = esTiempo(e.n, e.d) ? 'tiempo' : esSalto(e.n) ? 'reps' : CORP_RE.test(e.n) ? 'corporal' : 'kg';
   return TLSug.calc({nombre: e.n, dosis: e.d, tipo, prev: prevRecP(code, e.n, f + '|' + hora), descarga: !!(pg && rut && TLSug.esDescarga(progLinea(rut, pg.semana)))}); }
 const sugLineP = sg => !sg ? '' : sg.primera ? `<span class="sugp">🆕 Primera vez: busca su carga base</span>` : `<span class="sugp${sg.sube ? ' up' : sg.baja ? ' down' : ''}">${esc(sg.ultima)}${sg.sug ? ` · <b>Sugerencia: ${esc(sg.sug)}</b>` : ''}</span>`;
+// peso corporal: elegir sin ayuda, banda o lastre para una serie
+function abrirCB(k, n, i) { document.getElementById('cbsh')?.remove(); const sh = document.createElement('div'); sh.id = 'cbsh'; sh.className = 'cbsh'; const fk = v => String(v).replace('.', ',');
+  sh.innerHTML = `<div class="cbp"><b>${esc(limpiarEj(n))} · serie ${i + 1}</b><button class="btn" data-cbv="libre">Sin ayuda (peso corporal)</button>
+    <div class="small muted">Con banda</div><div class="cbg">${[1, 2, 3, 4].map(b => `<button class="btn" data-cbv="b${b}"><span class="cb-band b${b}"></span>${BANDAS_P[b]}</button>`).join('')}</div>
+    <div class="small muted">Con lastre</div><div class="cbg">${[2.5, 5, 7.5, 10, 12.5, 15, 20, 25].map(x => `<button class="btn" data-cbv="k${x}">+${fk(x)}</button>`).join('')}</div>
+    <div style="display:flex;gap:8px"><input id="cb-otro" inputmode="decimal" placeholder="Otro kg" style="flex:1;text-align:center"><button class="btn" data-cbv="otro">OK</button></div><button class="btn ghost" data-cbx="1">Cerrar</button></div>`;
+  sh.addEventListener('click', ev => { ev.stopPropagation(); const o = ev.target.closest('[data-cbv],[data-cbx]'); if (ev.target === sh || o?.dataset.cbx) return sh.remove(); if (!o) return; const v = o.dataset.cbv;
+    const poner = (b, kg) => { setSerie(k, n, i, {b, kg}); sh.remove(); };
+    if (v === 'libre') return poner(null, null); if (v[0] === 'b') return poner(Number(v.slice(1)), null); if (v[0] === 'k') return poner(null, Number(v.slice(1)));
+    const x = Number((sh.querySelector('#cb-otro').value || '').trim().replace(',', '.')); if (x) poner(null, x); });
+  document.body.appendChild(sh); }
 function setSerie(k, n, i, patch) {
   const [f, h, code] = k.split('|');
   const ej = clone(rec(f, h, code).ej || []);
@@ -1392,7 +1405,7 @@ function setSerie(k, n, i, patch) {
   const sets = setsOf(x).map(s => s.t != null ? {t: s.t} : Object.assign({kg: s.kg ?? null, r: s.r ?? null}, s.b != null ? {b: s.b} : {}));
   while (sets.length <= i) sets.push({});
   for (const fld in patch) { const v = patch[fld]; if (v == null || v === '' || isNaN(v)) delete sets[i][fld]; else sets[i][fld] = Number(v); }
-  const lleno = s => s.kg != null || s.r != null || s.t != null;
+  const lleno = s => s.kg != null || s.r != null || s.t != null || s.b != null;
   while (sets.length && !lleno(sets[sets.length - 1])) sets.pop();
   const ok = sets.filter(lleno);
   delete x.kg; delete x.r; delete x.s; delete x.sets; delete x.t;
@@ -1414,7 +1427,7 @@ function cargasHTML(f, hora, code, key, rut, r) {
   const btn = `<button class="btn sm ${open ? 'on-ok' : 'car'}" data-act="ver-car" data-k="${esc(key)}">${open ? '✓ Listo' : hechos ? '✎ Corregir series' : '✎ Anotar kg y reps'}</button>`;
   if (!open) { const conD = e => { const c = cur.find(x => x.n === e.n); return c && (setsOf(c).some(z => z.kg != null || z.r != null || z.t != null) || c.c || (c.ap || []).some(z => z && (z.kg != null || z.r != null))); };
     const vac = ejs.filter(e => !conD(e));
-    return `<div class="res">${ejs.filter(conD).map(e => { const c = cur.find(x => x.n === e.n); const ss = c ? setsOf(c).filter(z => z.kg != null || z.r != null || z.t != null) : []; const ap = (c?.ap || []).filter(z => z && (z.kg != null || z.r != null));
+    return `<div class="res">${ejs.filter(conD).map(e => { const c = cur.find(x => x.n === e.n); const ss = c ? setsOf(c).filter(z => z.kg != null || z.r != null || z.t != null || z.b != null) : []; const ap = (c?.ap || []).filter(z => z && (z.kg != null || z.r != null));
       return `<div class="res-r${ss.length ? '' : ' vac'}"><span class="res-n">${esc(limpiarEj(e.n))}</span><span class="res-s num">${ap.length ? `<span class="muted">aprox ${ap.map(fmtSetC).map(esc).join(' · ')} →</span> ` : ''}${ss.length ? ss.map(fmtSetC).map(esc).join(' · ') : '—'}</span>${c?.c ? `<span class="res-c">💬 ${esc(c.c)}</span>` : ''}</div>`; }).join('')}
     ${vac.length ? `<div class="res-vac small muted">Sin anotar: ${vac.map(e => esc(limpiarEj(e.n))).join(' · ')}</div><div class="sugp-l">${vac.map(e => `<div><b>${esc(limpiarEj(e.n))}</b> ${sugLineP(sugP(code, f, hora, e, rut))}</div>`).join('')}</div>` : ''}
     <div class="st-row"><span class="small muted grow">${hechos}/${ejs.length} ejercicios anotados</span>${btn}</div></div>`; }
@@ -1433,14 +1446,14 @@ function cargasHTML(f, hora, code, key, rut, r) {
       ${esTiempo(e.n, e.d) ? `<div class="ser-row h"><span>Serie</span><span style="grid-column:span 2">segundos</span><span></span></div>${Array.from({length: nS}, (_, j) => { const s = sets[j] || {}, ls = lsets[j]; return `
       <div class="ser-row"><span class="sn num">${j + 1}</span><input type="text" inputmode="numeric" style="grid-column:span 2" id="tt-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="t" value="${s.t != null ? esc(s.t) : ''}" placeholder="${ls?.t != null ? esc(ls.t) : 'seg'}" aria-label="segundos serie ${j + 1} ${esc(e.n)}"><span></span></div>`; }).join('')}` : esSalto(e.n) ? `<div class="ser-row h"><span>Serie</span><span style="grid-column:span 2">reps</span><span></span></div>${Array.from({length: nS}, (_, j) => { const s = sets[j] || {}, ls = lsets[j]; return `
       <div class="ser-row"><span class="sn num">${j + 1}</span><input type="text" inputmode="numeric" style="grid-column:span 2" id="rp-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="r" value="${s.r != null ? esc(s.r) : ''}" placeholder="${ls?.r != null ? esc(ls.r) : 'reps'}" aria-label="reps serie ${j + 1} ${esc(e.n)}"><span></span></div>`; }).join('')}` : `
-      <div class="ser-row h"><span>Serie</span><span>kg</span><span>reps</span><span></span></div>
+      <div class="ser-row h"><span>Serie</span><span>${CORP_RE.test(e.n) ? 'Ayuda' : 'kg'}</span><span>reps</span><span></span></div>
       ${Array.from({length: nS}, (_, j) => { const s = sets[j] || {}, ls = lsets[j], prev = j ? sets[j - 1] : null;
         const src = ls || (prev && (prev.kg != null || prev.r != null) ? prev : null); return `
       <div class="ser-row">
         <span class="sn num">${j + 1}</span>
-        <input type="text" inputmode="decimal" id="kg-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="kg" value="${s.kg != null ? esc(String(s.kg).replace('.', ',')) : ''}" placeholder="${ls?.kg != null ? esc(String(ls.kg).replace('.', ',')) : 'kg'}" aria-label="kg serie ${j + 1} ${esc(e.n)}">
+        ${CORP_RE.test(e.n) ? `<button class="btn sm cbp-b${s.b != null || s.kg != null ? ' on' : ''}" data-act="cb" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}">${s.b != null ? `<span class="cb-band b${s.b}"></span>${esc(BANDAS_P[s.b] || 'banda')}` : s.kg != null ? '+' + esc(String(s.kg).replace('.', ',')) + ' kg' : ls?.b != null ? `<span class="muted">${esc(BANDAS_P[ls.b] || 'banda')}</span>` : ls?.kg != null ? `<span class="muted">+${esc(String(ls.kg).replace('.', ','))}</span>` : 'Libre ▾'}</button>` : `<input type="text" inputmode="decimal" id="kg-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="kg" value="${s.kg != null ? esc(String(s.kg).replace('.', ',')) : ''}" placeholder="${ls?.kg != null ? esc(String(ls.kg).replace('.', ',')) : 'kg'}" aria-label="kg serie ${j + 1} ${esc(e.n)}">`}
         <input type="text" inputmode="numeric" id="rp-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="r" value="${s.r != null ? esc(s.r) : ''}" placeholder="${ls?.r != null ? esc(ls.r) : 'reps'}" aria-label="reps serie ${j + 1} ${esc(e.n)}">
-        ${src ? `<button class="btn sm" data-act="ser-igual" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-kg="${src.kg ?? ''}" data-r="${src.r ?? ''}" title="${ls ? 'Repetir lo de la última vez' : 'Copiar la serie anterior'}" aria-label="${ls ? 'Repetir lo de la última vez' : 'Copiar la serie anterior'}">=</button>` : '<span></span>'}
+        ${src ? `<button class="btn sm" data-act="ser-igual" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-kg="${src.kg ?? ''}" data-b="${src.b ?? ''}" data-r="${src.r ?? ''}" title="${ls ? 'Repetir lo de la última vez' : 'Copiar la serie anterior'}" aria-label="${ls ? 'Repetir lo de la última vez' : 'Copiar la serie anterior'}">=</button>` : '<span></span>'}
       </div>`; }).join('')}`}
       <div><button class="btn sm ghost" data-act="ser-add" data-k="${esc(key)}" data-n="${esc(e.n)}" data-c="${nS}">+ Serie</button></div>
     </div>`; }).join('')}
@@ -3493,7 +3506,8 @@ document.addEventListener('click', e => {
     case 'st-edit': { const k = el.dataset.k; abrirFicha(k); S.ui.openCar[k] = true; S.ui.stTab = Object.assign(S.ui.stTab || {}, {[k]: 'series'}); render(); requestAnimationFrame(() => { const c = cardDe(k); (c?.querySelector('.car-ed, .res') || c || document.body).scrollIntoView({block: 'center', behavior: 'smooth'}); }); break; }
     case 'st-open': { const k = el.dataset.k, was = !!(S.ui.stOpen || {})[k]; if (was) delete S.ui.stOpen[k]; else abrirFicha(k); render(); if (!was) requestAnimationFrame(() => cardDe(k)?.scrollIntoView({block: 'start', behavior: 'smooth'})); break; }
     case 'ver-car': S.ui.openCar[el.dataset.k] = !S.ui.openCar[el.dataset.k]; render(); break;
-    case 'ser-igual': setSerie(el.dataset.k, el.dataset.n, +el.dataset.i, {kg: el.dataset.kg === '' ? null : Number(el.dataset.kg), r: el.dataset.r === '' ? null : Number(el.dataset.r)}); break;
+    case 'ser-igual': setSerie(el.dataset.k, el.dataset.n, +el.dataset.i, {kg: el.dataset.kg === '' ? null : Number(el.dataset.kg), b: el.dataset.b ? Number(el.dataset.b) : null, r: el.dataset.r === '' ? null : Number(el.dataset.r)}); break;
+    case 'cb': abrirCB(el.dataset.k, el.dataset.n, +el.dataset.i); break;
     case 'ser-add': S.ui.extraSer = S.ui.extraSer || {}; S.ui.extraSer[el.dataset.k + '|' + el.dataset.n] = +el.dataset.c + 1; render(); break;
     case 'ej-igual': setEj(el.dataset.k, el.dataset.n, Object.assign({kg: el.dataset.kg === '' ? null : Number(el.dataset.kg), r: el.dataset.r === '' ? null : Number(el.dataset.r)}, el.dataset.s ? {s: Number(el.dataset.s)} : {})); break;
     case 't-start': {
