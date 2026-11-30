@@ -177,6 +177,7 @@ details.ses summary::-webkit-details-marker{display:none}
 #rest b{font:800 20px 'Barlow Condensed',Barlow,sans-serif;margin-left:4px}
 #rest button{min-width:40px;height:36px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 13px Barlow,sans-serif;cursor:pointer}
 #rest.go{border-color:#17804a;background:#123322;padding-right:6px}
+body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 #rest.tsm{inset:0;left:0;bottom:0;transform:none;border:0;border-radius:0;padding:20px;background:rgba(8,6,9,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);justify-content:center;box-shadow:none;white-space:normal;z-index:60}
 #rest.tsm .tsm-c{width:min(320px,88vw);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:22px;padding:18px 18px 16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:tourIn .2s ease both}
 #rest.tsm .tsm-n{font:700 17px Barlow,sans-serif;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1238,7 +1239,9 @@ function iniciarDescanso(seg, ej, finAbs) { finDescanso(true); RESTEJ = ej || ''
     if (q <= 3.05 && q > 0 && Math.ceil(q) !== Number(el.dataset.l)) { el.dataset.l = Math.ceil(q); snd('cuenta', el.dataset.l); }
     el.innerHTML = `<span>⏱ Descanso <b>${mmss(Math.ceil(q))}</b></span><button data-rm="-15" aria-label="Quitar 15 segundos">−15</button><button data-rm="15" aria-label="Sumar 15 segundos">+15</button><button data-rx="1" aria-label="Saltar descanso">✕</button>`; };
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); if (b.dataset.rx) return finDescanso(); fin += Number(b.dataset.rm) * 1000; guardarRest(fin, RESTEJ); pintar(); avisarDescanso((fin - Date.now()) / 1000, RESTEJ); });
-  document.body.appendChild(el); pintar(); REST = setInterval(pintar, 250); }
+  document.body.appendChild(el); document.body.classList.add('con-rest'); pintar(); REST = setInterval(pintar, 250);
+  // que el reloj no tape ‹ Anterior / Siguiente ›: si quedan debajo, sube la pantalla lo justo
+  requestAnimationFrame(() => { const nv = document.querySelector('[data-fnav="1"]'); if (!nv || document.getElementById('rest') !== el) return; const r = nv.getBoundingClientRect(), q = el.getBoundingClientRect(); if (r.bottom > q.top - 10 && r.top < q.bottom) window.scrollBy({ top: r.bottom - q.top + 14, behavior: 'smooth' }); }); }
 function correrSerie(n, i, seg, lados) { finDescanso(true); const el = document.createElement('div'); el.id = 'rest'; el.className = 'tsm pre'; let fin = Date.now() + seg * 1000, pre = 3, pausa = 0, lado = 1; lados = lados === 2 ? 2 : 1; beep(660, 60);
   const sub = () => `Serie ${i + 1} · ${lados === 2 ? `Lado ${lado} de 2 · ` : ''}${seg} s`;
   const C = 2 * Math.PI * 80;
@@ -1283,7 +1286,7 @@ function serieSinCasilla(n, i) { S.tOk = S.tOk || {}; const l = S.tOk[n] = S.tOk
   const tot = Number(b?.dataset.nser) || 1;
   if (l.length >= tot) { const ck = b?.closest('.circ-it')?.querySelector('[data-cck]'); if (ck && ck.getAttribute('aria-pressed') !== 'true') ck.click(); }
   else if (b && Number(b.dataset.rest) > 0) iniciarDescanso(Number(b.dataset.rest), n); }
-function finDescanso(silencio) { const habia = !!REST; borrarRest(); clearInterval(REST); REST = null; document.getElementById('rest')?.remove(); if (habia && !silencio) avisarDescanso(0, RESTEJ); }
+function finDescanso(silencio) { const habia = !!REST; document.body.classList.remove('con-rest'); borrarRest(); clearInterval(REST); REST = null; document.getElementById('rest')?.remove(); if (habia && !silencio) avisarDescanso(0, RESTEJ); }
 
 /* ---------- temporizador del bloque C (EMOM, AMRAP, Tabata, intervalos, por tiempo…) ---------- */
 function detectarTimer0(b) { const t = (b.titulo || '') + ' ' + (b.nota || ''); const tit = b.titulo || '';
