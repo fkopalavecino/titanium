@@ -94,6 +94,6 @@
 
   const esDescarga = linea => DESCARGA.test(String(linea || ''));
   // mismo ejercicio aunque cambie el prefijo ("1a · ") o lo que va entre paréntesis
-  const norm = n => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^(min(uto)?\s*\d+|\d+[ab]?)\s*·\s*/i, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+  const norm = n => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^(min(uto)?\s*\d+|\d+[ab]?)\s*·\s*/i, '').replace(/\(.*?\)/g, '').replace(/^((?:dominadas?|fondos en paralelas).*?)\s*(?:asistid[oa]s\s+)?(?:con banda|con lastre(?: liviano)?|lastrad[oa]s)\b/, '$1').replace(/\s+/g, ' ').trim();
   window.TLSug = { calc, dosisDe, fmtUltima, esDescarga, norm };
 })();

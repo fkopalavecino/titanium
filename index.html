@@ -1367,9 +1367,10 @@ function cargasDe(code) { // [{f,h,n,kg,r}] más reciente primero
   for (const [f, d] of S.dias) for (const h in d.bloques || {}) { const r = d.bloques[h][code]; (r?.ej || []).forEach(x => { if (x.kg != null || x.r != null || x.t != null) out.push({f, h, n: x.n, kg: x.kg, r: x.r, t: x.t, s: x.s, sets: x.sets, c: x.c, ap: x.ap}); }); }
   return out.sort((a, b) => (b.f + b.h).localeCompare(a.f + a.h));
 }
-const fmtSet = x => x.t != null ? x.t + ' s' : [x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '', x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ');
+const BANDAS_P = ['', 'liviana', 'media', 'fuerte', 'extra fuerte'];
+const fmtSet = x => x.t != null ? x.t + ' s' : x.b != null ? ['banda ' + (BANDAS_P[x.b] || x.b), x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ') : [x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '', x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ');
 const setsOf = x => x?.sets?.length ? x.sets.map(s => s || {}) : (x && (x.kg != null || x.r != null) ? [{kg: x.kg ?? null, r: x.r ?? null}] : x && x.t != null ? [{t: x.t}] : []);
-const fmtSets = x => { const ss = setsOf(x).filter(s => s.kg != null || s.r != null || s.t != null); return ss.length > 1 ? ss.map(s => s.t != null ? s.t + ' s' : (s.kg != null ? String(s.kg).replace('.', ',') : '–') + '×' + (s.r ?? '–')).join(' · ') : fmtSet(x); };
+const fmtSets = x => { const ss = setsOf(x).filter(s => s.kg != null || s.r != null || s.t != null || s.b != null); return ss.length > 1 ? ss.map(s => s.t != null ? s.t + ' s' : s.b != null ? 'banda ' + (BANDAS_P[s.b] || s.b) + '×' + (s.r ?? '–') : (s.kg != null ? String(s.kg).replace('.', ',') : '–') + '×' + (s.r ?? '–')).join(' · ') : fmtSet(x); };
 // carga sugerida (misma regla que la app del alumno, en sug-carga.js): última vez que hizo ese ejercicio antes de f|hora
 const CORP_RE = /dominada|pull-?up|chin-?up|fondos|\bdips\b|flexiones|flexi[oó]n de brazos|push-?up|remo invertido|muscle-?up|copenhag|n[oó]rdico|superman|toque de hombro|elevaci[oó]n de piernas|\btrx\b|anillas?\b|anillos?\b|\brings?\b/i;
 let _dd = {n: -1, k: []}; const diasDesc = () => { if (_dd.n !== S.dias.size || _dd.m !== S.dias) _dd = {n: S.dias.size, m: S.dias, k: [...S.dias.keys()].sort().reverse()}; return _dd.k; };
@@ -1388,7 +1389,7 @@ function setSerie(k, n, i, patch) {
   const [f, h, code] = k.split('|');
   const ej = clone(rec(f, h, code).ej || []);
   let x = ej.find(o => o.n === n); if (!x) { x = {n}; ej.push(x); }
-  const sets = setsOf(x).map(s => s.t != null ? {t: s.t} : {kg: s.kg ?? null, r: s.r ?? null});
+  const sets = setsOf(x).map(s => s.t != null ? {t: s.t} : Object.assign({kg: s.kg ?? null, r: s.r ?? null}, s.b != null ? {b: s.b} : {}));
   while (sets.length <= i) sets.push({});
   for (const fld in patch) { const v = patch[fld]; if (v == null || v === '' || isNaN(v)) delete sets[i][fld]; else sets[i][fld] = Number(v); }
   const lleno = s => s.kg != null || s.r != null || s.t != null;
