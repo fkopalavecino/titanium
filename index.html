@@ -235,8 +235,8 @@ tr.click{cursor:pointer}
 .ser-row input{width:100%;padding:9px 6px;text-align:center;font-variant-numeric:tabular-nums}
 .ser-row .sn{text-align:center;font-weight:700;color:var(--muted)}
 .ser-row .btn{justify-content:center;padding:7px 0}
-.cbp-b{gap:4px;white-space:nowrap;overflow:hidden;color:var(--muted)}.cbp-b.on{color:var(--fg);border-color:var(--red)}.cb-band{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.cb-band.b1{background:#f2d43a}.cb-band.b2{background:#e5484d}.cb-band.b3{background:#3f8cff}.cb-band.b4{background:#2b2b2b;border:1px solid #888}
-.cbsh{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.cbsh .cbp{width:100%;max-width:440px;background:var(--bg,#111);border:1px solid var(--red,#c00);border-radius:16px;padding:16px;display:grid;gap:10px}.cbsh .cbg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cbsh .btn{justify-content:center;gap:6px;min-height:44px}
+.cbp-b{gap:4px;white-space:nowrap;overflow:hidden;color:var(--muted)}.cbp-b.on{color:var(--fg);border-color:var(--red)}.cb-band{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.cb-band.b1{background:#e5484d}.cb-band.b2{background:#1a1a1a;border:1px solid #888}.cb-band.b3{background:#8e4ec6}.cb-band.b4{background:#30a46c}.cb-band.b5{background:#3f8cff}
+.cbsh{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.cbsh .cbp{width:100%;max-width:440px;background:var(--bg,#111);border:1px solid var(--red,#c00);border-radius:16px;padding:16px;display:grid;gap:10px}.cbsh .cbg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cbsh .cbg5{grid-template-columns:repeat(5,1fr)}.cbsh .btn{justify-content:center;gap:6px;min-height:44px}
 .ses-blq{display:grid;gap:6px;background:var(--sunk);border-radius:8px;padding:10px 12px}
 .ses-blq h4{margin:0;font-size:14px}
 .ses-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 34px 34px;gap:6px;align-items:center}
@@ -1324,7 +1324,7 @@ function vivoInfo(f, hora, code, rut, r) {
   return {txt, al};
 }
 const valE = x => x.kg != null ? x.kg : x.t != null ? x.t : null;
-const fmtSetC = x => x.t != null ? x.t + ' s' : x.b != null ? 'banda ' + (['', 'liviana', 'media', 'fuerte', 'extra fuerte'][x.b] || x.b) + (x.r != null ? ' × ' + x.r : '') : (x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '') + (x.r != null ? (x.kg != null ? ' × ' : '') + x.r + (x.kg != null ? '' : ' reps') : '');
+const fmtSetC = x => x.t != null ? x.t + ' s' : x.b != null ? 'banda ' + (BANDAS_P[x.b] || x.b) + (x.r != null ? ' × ' + x.r : '') : (x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '') + (x.r != null ? (x.kg != null ? ' × ' : '') + x.r + (x.kg != null ? '' : ' reps') : '');
 function ejsDe(rut) {
   const bs = rut?.bloques || [];
   let src = bs.filter(b => /bloque b/i.test(b.titulo || ''));
@@ -1369,7 +1369,7 @@ function cargasDe(code) { // [{f,h,n,kg,r}] más reciente primero
   for (const [f, d] of S.dias) for (const h in d.bloques || {}) { const r = d.bloques[h][code]; (r?.ej || []).forEach(x => { if (x.kg != null || x.r != null || x.t != null) out.push({f, h, n: x.n, kg: x.kg, r: x.r, t: x.t, s: x.s, sets: x.sets, c: x.c, ap: x.ap}); }); }
   return out.sort((a, b) => (b.f + b.h).localeCompare(a.f + a.h));
 }
-const BANDAS_P = ['', 'liviana', 'media', 'fuerte', 'extra fuerte'];
+const BANDAS_P = ['', 'roja', 'negra', 'morada', 'verde', 'azul']; // de la más delgada a la más gruesa
 const fmtSet = x => x.t != null ? x.t + ' s' : x.b != null ? ['banda ' + (BANDAS_P[x.b] || x.b), x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ') : [x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '', x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ');
 const setsOf = x => x?.sets?.length ? x.sets.map(s => s || {}) : (x && (x.kg != null || x.r != null) ? [{kg: x.kg ?? null, r: x.r ?? null}] : x && x.t != null ? [{t: x.t}] : []);
 const fmtSets = x => { const ss = setsOf(x).filter(s => s.kg != null || s.r != null || s.t != null || s.b != null); return ss.length > 1 ? ss.map(s => s.t != null ? s.t + ' s' : s.b != null ? 'banda ' + (BANDAS_P[s.b] || s.b) + '×' + (s.r ?? '–') : (s.kg != null ? String(s.kg).replace('.', ',') : '–') + '×' + (s.r ?? '–')).join(' · ') : fmtSet(x); };
@@ -1390,7 +1390,7 @@ const sugLineP = sg => !sg ? '' : sg.primera ? `<span class="sugp">🆕 Primera 
 // peso corporal: elegir sin ayuda, banda o lastre para una serie
 function abrirCB(k, n, i) { document.getElementById('cbsh')?.remove(); const sh = document.createElement('div'); sh.id = 'cbsh'; sh.className = 'cbsh'; const fk = v => String(v).replace('.', ',');
   sh.innerHTML = `<div class="cbp"><b>${esc(limpiarEj(n))} · serie ${i + 1}</b><button class="btn" data-cbv="libre">Sin ayuda (peso corporal)</button>
-    <div class="small muted">Con banda</div><div class="cbg">${[1, 2, 3, 4].map(b => `<button class="btn" data-cbv="b${b}"><span class="cb-band b${b}"></span>${BANDAS_P[b]}</button>`).join('')}</div>
+    <div class="small muted">Con banda · de más delgada a más gruesa</div><div class="cbg cbg5">${[1, 2, 3, 4, 5].map(b => `<button class="btn" data-cbv="b${b}"><span class="cb-band b${b}"></span>${BANDAS_P[b]}</button>`).join('')}</div>
     <div class="small muted">Con lastre</div><div class="cbg">${[2.5, 5, 7.5, 10, 12.5, 15, 20, 25].map(x => `<button class="btn" data-cbv="k${x}">+${fk(x)}</button>`).join('')}</div>
     <div style="display:flex;gap:8px"><input id="cb-otro" inputmode="decimal" placeholder="Otro kg" style="flex:1;text-align:center"><button class="btn" data-cbv="otro">OK</button></div><button class="btn ghost" data-cbx="1">Cerrar</button></div>`;
   sh.addEventListener('click', ev => { ev.stopPropagation(); const o = ev.target.closest('[data-cbv],[data-cbx]'); if (ev.target === sh || o?.dataset.cbx) return sh.remove(); if (!o) return; const v = o.dataset.cbv;
