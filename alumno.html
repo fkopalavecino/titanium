@@ -1541,7 +1541,11 @@ function colectarEj() { const rd = rutinaDeHoy(); const by = {}, apBy = {};
     const extra = Object.assign({}, cm ? { c: cm } : {}, ap.some(conDato) ? { ap } : {});
     const ss = pos.filter(conDato); if (!ss.length) return Object.keys(extra).length ? Object.assign({ n, s: 0, sets: [] }, extra) : null;
     const tt = ss.filter(z => z.t != null); if (tt.length) { const top = tt.reduce((b, z) => z.t > b.t ? z : b, tt[0]); return Object.assign({ n, t: top.t, s: ss.length, sets: pos }, extra); }
-    const top = ss.reduce((b, z) => (z.kg || 0) > (b.kg || 0) ? z : b, ss[0]); return Object.assign({ n, kg: top.kg ?? null, r: top.r ?? null, s: ss.length, sets: pos }, extra); }).filter(Boolean); }
+    const top = ss.reduce((b, z) => (z.kg || 0) > (b.kg || 0) ? z : b, ss[0]); return Object.assign({ n, kg: top.kg ?? null, r: top.r ?? null, s: ss.length, sets: pos }, extra); }).filter(Boolean)
+    // ejercicios renombrados en la rutina (ej: «Dominadas asistidas con banda» → «Dominadas»): lo anotado con el nombre viejo pasa al nuevo, sin duplicar
+    .reduce((acc, x) => { const rn = new Set((rd.r?.bloques || []).flatMap(b => (b.ejercicios || []).map(e => e.nombre)));
+      if (!rn.has(x.n) && window.TLSug) { const nn = TLSug.norm(x.n); const dst = [...rn].find(m => TLSug.norm(m) === nn); if (dst) { if (acc.some(y => y.n === dst)) return acc; x = Object.assign({}, x, { n: dst }); } }
+      const k = acc.findIndex(y => y.n === x.n); if (k >= 0) { if (!(acc[k].sets || []).some(conDato)) acc[k] = x; return acc; } acc.push(x); return acc; }, []); }
 let AS = null, ASpend = false;
 let ASTXT = { t: '', c: 'muted', k: '' };
 const asHTML = () => { const ok = ASTXT.k === DKEY(); return `<span class="as-st small ${ok ? ASTXT.c : 'muted'}">${ok ? esc(ASTXT.t) : ''}</span>`; };
