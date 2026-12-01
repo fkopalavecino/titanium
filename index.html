@@ -1677,15 +1677,16 @@ VIEWS.pagos = () => {
   <div class="tbl-wrap"><table>
     <thead><tr><th>Alumno</th><th class="r">Monto</th><th class="r">Abonado</th><th class="r">Saldo</th><th>Inicio</th><th>Renueva</th><th>Estado</th><th class="r">Acciones</th></tr></thead>
     <tbody>
-    ${vis.length ? vis.map(({a,p}) => { const actual = planActual(a)?.id === p.id; return `<tr class="${S.ui.pagosFoco === a.codigo && actual ? 'foco' : ''}">
-      <td><b style="cursor:pointer" data-act="ficha" data-tab="ficha" data-id="${esc(a.codigo)}">${esc(a.nombre)}</b><span class="sub">${actual ? 'Plan actual' : 'Plan anterior'} · ${p.clases ? p.clases + ' clases' : 'sin clases'}</span></td>
+    ${vis.length ? vis.map(({a,p}) => { const actual = planActual(a)?.id === p.id, proximo = !actual && !!p.inicio && p.inicio > today(); return `<tr class="${S.ui.pagosFoco === a.codigo && actual ? 'foco' : ''}">
+      <td><b style="cursor:pointer" data-act="ficha" data-tab="ficha" data-id="${esc(a.codigo)}">${esc(a.nombre)}</b><span class="sub">${actual ? 'Plan actual' : proximo ? 'Próximo plan' : 'Plan anterior'} · ${p.clases ? p.clases + ' clases' : 'sin clases'}</span></td>
       <td class="r num">${clp(p.monto)}</td><td class="r num">${clp(abonado(p))}</td>
       <td class="r num" style="${saldo(p) ? 'color:var(--crit);font-weight:700' : ''}">${clp(saldo(p))}</td>
       <td class="num">${fmtDY(p.inicio)}</td><td class="num">${fmtDY(p.fin)}</td>
-      <td><div class="chips">${pill(pagoEstado(p))}${actual ? pill(vigencia(a,p)) : ''}</div></td>
+      <td><div class="chips">${pill(pagoEstado(p))}${actual || proximo ? pill(vigencia(a,p)) : ''}</div></td>
       <td><div class="acts">
         ${actual ? `<button class="btn sm pri" data-act="pago" data-id="${esc(a.codigo)}">💳 Pagó</button>` : ''}
-        ${saldo(p) ? `<button class="btn sm${actual ? '' : ' pri'}" data-act="abonar" data-id="${esc(a.codigo)}" data-p="${esc(p.id)}">Abonar</button>` : ''}
+        ${proximo && saldo(p) ? `<button class="btn sm pri" data-act="abonar" data-id="${esc(a.codigo)}" data-p="${esc(p.id)}">💳 Pagó</button>` : ''}
+        ${saldo(p) && !proximo ? `<button class="btn sm${actual ? '' : ' pri'}" data-act="abonar" data-id="${esc(a.codigo)}" data-p="${esc(p.id)}">Abonar</button>` : ''}
         ${actual ? `<button class="btn sm" data-act="renovar" data-id="${esc(a.codigo)}">Renovar</button>` : ''}
         <button class="btn sm" data-act="editar-plan" data-id="${esc(a.codigo)}" data-p="${esc(p.id)}">Editar</button>
         <button class="btn sm ghost" data-act="msg" data-id="${esc(a.codigo)}" data-p="${esc(p.id)}">Mensaje</button>
