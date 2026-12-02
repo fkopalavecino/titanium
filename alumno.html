@@ -2603,13 +2603,13 @@ const NU_BUY = { 'Huevo entero': [50, 'un.', 'un.'], 'Clara de huevo': [33, 'cla
   'Lechuga': [300, 'un.', 'un.'], 'Tomate': [120, 'un.', 'un.'], 'Pepino': [250, 'un.', 'un.'], 'Zanahoria': [70, 'un.', 'un.'], 'Zapallo italiano': [200, 'un.', 'un.'], 'Cebolla': [150, 'un.', 'un.'], 'Pimentón': [150, 'un.', 'un.'], 'Brócoli': [400, 'un.', 'un.'], 'Coliflor': [600, 'un.', 'un.'], 'Repollo': [1000, 'un.', 'un.'],
   'Leche entera': [1000, 'litro', 'litros'], 'Leche semidescremada': [1000, 'litro', 'litros'], 'Leche descremada': [1000, 'litro', 'litros'], 'Bebida de almendras sin azúcar': [1000, 'litro', 'litros'], 'Proteína whey (polvo)': [30, 'scoop', 'scoops'], 'Proteína vegetal (polvo)': [30, 'scoop', 'scoops'] };
 const NU_CMP_CUCH = { 'Aceite de oliva': 13, 'Aceite vegetal': 13, 'Mantequilla': 14, 'Mayonesa': 14, 'Mayonesa light': 14, 'Azúcar': 12, 'Miel': 21, 'Mermelada': 15, 'Manjar': 20, 'Ketchup': 15, 'Semillas de chía': 12, 'Linaza molida': 10, 'Harina de trigo': 10, 'Queso parmesano': 5, 'Crema de leche': 15, 'Mantequilla de maní': 16 };
-function nuCompraOpDef(ci) { // opción que más anotó en 14 días; si no anotó ninguna, rota las 3
+function nuCompraOpDef(ci) { // receta que más anotó en 14 días; si no anotó ninguna, rota todas
   const cnt = {}; (S.nuLog || []).filter(r => r.fecha >= addDays(today(), -14) && String(r.pauta_op || '').startsWith(ci + '.')).forEach(r => { const o = r.pauta_op.split('.')[1]; cnt[o] = (cnt[o] || 0) + 1; });
   const ks = Object.keys(cnt); return ks.length ? Number(ks.sort((a, b) => cnt[b] - cnt[a])[0]) : 'rot'; }
 function nuCompraLista() { const N = NUT(), P = S.nu.pauta, D = S.nuCmpD || 7, sel = S.nuCmpOp || {}; const tot = new Map();
   const suma = (n, g) => { const x = tot.get(n) || { n, g: 0, sec: nuCmpSec(n) }; x.g += g; tot.set(n, x); };
-  P.comidas.forEach((c, ci) => { const o = sel[ci] ?? nuCompraOpDef(ci); const k = c.ops.length || 1;
-    c.ops.forEach((op, oi) => { const dias = o === 'rot' ? Math.floor(D / k) + (oi < D % k ? 1 : 0) : (oi === o ? D : 0); if (!dias) return;
+  P.comidas.forEach((c, ci) => { const ps = nuPlatos(ci); let o = sel[ci] ?? nuCompraOpDef(ci); if (o !== 'rot' && !ps[o]) o = 'rot'; const k = ps.length || 1;
+    ps.forEach((op, oi) => { const dias = o === 'rot' ? Math.floor(D / k) + (oi < D % k ? 1 : 0) : (oi === o ? D : 0); if (!dias) return;
       op.items.forEach(it => { let g = (Number(it.g) || 0) * dias; if (!g) return;
         if (it.e === 'cocido') { const fc = N.food(it.n, 'cocido'), fr = N.food(it.n, 'crudo'); if (fc && fr && fr.e === 'crudo' && fr.kcal) g = g * fc.kcal / fr.kcal; }
         if (/^Ensalada surtida/.test(it.n)) { suma('Lechuga', g * .4); suma('Tomate', g * .35); suma('Pepino', g * .25); return; }
@@ -2628,13 +2628,13 @@ const nuCmpHecho = () => { try { return JSON.parse(localStorage.getItem('nuCmp_'
 function nuCompraHTML() { const N = NUT(), P = S.nu.pauta, D = S.nuCmpD || 7, L = nuCompraLista(), ok = new Set(nuCmpHecho());
   const dias = `<div class="chips">${[3, 7, 14].map(d => `<button class="chip" data-nucmpd="${d}" aria-pressed="${d === D}">${d} días</button>`).join('')}</div>`;
   const ops = P.comidas.map((c, ci) => { const o = (S.nuCmpOp || {})[ci] ?? nuCompraOpDef(ci);
-    return `<div style="display:grid;gap:4px"><span class="small muted">${esc(c.l)}</span><div class="chips">${[['rot', '🔄 Rotar'], ...c.ops.map((_, oi) => [oi, 'Opción ' + (oi + 1)])].map(([v, l]) => `<button class="chip" data-nucmpop="${ci}|${v}" aria-pressed="${String(o) === String(v)}">${l}</button>`).join('')}</div></div>`; }).join('');
+    return `<div style="display:grid;gap:4px"><span class="small muted">${esc(c.l)}</span><div class="chips">${[['rot', '🔄 Rotar'], ...nuPlatos(ci).map((_, oi) => [oi, 'Receta ' + (oi + 1)])].map(([v, l]) => `<button class="chip" data-nucmpop="${ci}|${v}" aria-pressed="${String(o) === String(v)}">${l}</button>`).join('')}</div></div>`; }).join('');
   const grupos = NU_CMP_CAT.map(([k, l]) => { const xs = L.filter(x => x.sec === k); if (!xs.length) return '';
     return `<section class="card" style="gap:2px"><h2 style="font-size:20px">${l}</h2>${xs.map(x => { const h = ok.has(x.n), c = nuCmpCant(x);
       return `<button data-nucmpx="${esc(x.n)}" style="display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;border:0;border-top:1px solid var(--line);background:none;color:${h ? 'var(--muted)' : 'var(--fg)'};padding:10px 0;text-align:left;cursor:pointer;width:100%;min-height:48px${h ? ';opacity:.55' : ''}"><span style="font-size:20px">${h ? '✅' : '⬜'}</span><span style="min-width:0;display:grid;gap:1px"><span style="font:600 16px Barlow,sans-serif${h ? ';text-decoration:line-through' : ''}">${esc(nuCmpNom(x.n))}</span>${c.s ? `<span class="small muted">${esc(c.s)}</span>` : ''}</span><b style="font:800 19px 'Barlow Condensed',sans-serif;white-space:nowrap;text-align:right">${esc(c.q)}</b></button>`; }).join('')}</section>`; }).join('');
   return `<section class="card" style="gap:10px"><div class="row" style="align-items:center"><h2>🛒 Lista de compras</h2><button class="btn" data-nucompra="0" style="width:auto;min-height:36px;padding:0 12px">‹ Mi pauta</button></div>
     <div class="small muted">Para cuántos días compras:</div>${dias}
-    <details><summary class="small" style="cursor:pointer;min-height:32px">Qué opción comes en cada comida</summary><div style="display:grid;gap:8px;margin-top:8px">${ops}</div></details>
+    <details><summary class="small" style="cursor:pointer;min-height:32px">Qué receta comes en cada comida</summary><div style="display:grid;gap:8px;margin-top:8px">${ops}</div></details>
     <div class="small muted">Todo va en crudo (como se compra) y redondeado hacia arriba. Toca un alimento para marcarlo.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn pri" data-nucmpsh="1" style="min-height:42px">📲 Compartir</button><button class="btn" data-nucmpclr="1" style="min-height:42px">↺ Desmarcar todo</button></div></section>
     ${grupos || '<div class="small muted" style="padding:4px">Tu pauta no tiene alimentos.</div>'}`; }
@@ -2902,7 +2902,8 @@ document.addEventListener('click', async ev => {
     fetch(PUSH_FN, { method: 'POST', headers: PUSH_H, body: JSON.stringify({ modo: 'nutri_objetivo', alumno: codigo }) }).catch(() => {}); return; }
   if (t.closest('[data-nupdf]')) { const N = NUT(); const d = nuDatosIB() || {}; const m = S.nu.meta || {};
     const nom = String(S.a?.nombre || '').replace(/\b\p{L}/gu, x => x.toUpperCase()); const nac = S.a?.nacimiento || S.perfil?.ficha?.nac; let edad = null; if (nac) { const n0 = parseISO(nac), h = new Date(); edad = h.getFullYear() - n0.getFullYear() - (h < new Date(h.getFullYear(), n0.getMonth(), n0.getDate()) ? 1 : 0); }
-    N.verPDF(N.pdfHTML(S.nu.pauta, m, { nombre: nom, edad, estatura: S.perfil?.ficha?.estatura, peso: d.peso, pgc: d.pgc, mme: d.mme, coach: S.cfg?.coach || 'Franco Palavecino', excluir: nuExcl() })); return; }
+    const P0 = S.nu.pauta.base ? Object.assign({}, S.nu.pauta, { comidas: S.nu.pauta.base }) : S.nu.pauta; // el PDF es siempre la pauta del profe, sin los cambios del alumno
+    N.verPDF(N.pdfHTML(P0, m, { nombre: nom, edad, estatura: S.perfil?.ficha?.estatura, peso: d.peso, pgc: d.pgc, mme: d.mme, coach: S.cfg?.coach || 'Franco Palavecino', excluir: nuExcl() })); return; }
   const cm = t.closest('[data-nucomi]'); if (cm) { S.nuOpen = undefined; S.nuSw = null; const [ci, oi] = cm.dataset.nucomi.split('|').map(Number); const N = NUT(); const c = S.nu.pauta.comidas[ci], op = nuOpDia(ci, nuPlatos(ci)[oi], today()); cm.disabled = true;
     const filas = op.items.map(it => { const f = N.food(it.n, it.e); const g = it.g, k = g / 100; return { alumno: codigo, fecha: today(), comida: NU_COMLOG(c.k), nombre: it.n.slice(0, 120), gramos: g, estado: it.e || null, kcal: nuR1(f.kcal * k), prot: nuR1(f.prot * k), carb: nuR1(f.carb * k), gras: nuR1(f.gras * k), ref: ('b:' + it.n + (it.e ? '|' + it.e : '')).slice(0, 80), pauta_op: ci + '.' + oi }; });
     const { data, error } = await sb.from('comidas_log').insert(filas).select(); if (error) { cm.disabled = false; toast('No se pudo anotar: ' + error.message); return; }
