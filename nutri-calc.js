@@ -258,7 +258,11 @@
   // rol de un alimento ya puesto (las pautas antiguas no lo traen guardado)
   function rol(it) { if (it.r && CAT[it.r]) return it.r; if (en('v', it.n, it.e) || CAT.v.some(([a]) => a === it.n)) return 'v'; if (/^(Huevo entero|Clara de huevo)$/.test(it.n)) return 'p'; const f = food(it.n, it.e); if (!f) return 'f';
     const k = [f.prot * 4, f.carb * 4, f.gras * 9]; const i = k.indexOf(Math.max(...k)); return 'pcg'[i]; }
-  function alternativas(it) { const r = it.r && CAT[it.r] ? it.r : rol(it); if (!CAT[r]) return []; return CAT[r].filter(([n, e]) => !(n === it.n && (e || '') === (it.e || ''))).map(([n, e]) => ({ n, e: e || '', r })); }
+  // grupos propios: la leche se cambia por otra leche y la miel por otro endulzante, nunca por pan
+  const GRUPOS = [['Leche descremada', 'Leche semidescremada', 'Leche entera', 'Bebida de almendras sin azúcar'], ['Miel', 'Mermelada', 'Manjar']];
+  const FRUTAS_POSTRE = ['Plátano', 'Manzana', 'Pera', 'Naranja', 'Mandarina', 'Kiwi', 'Durazno', 'Frutillas', 'Uvas', 'Piña', 'Mango', 'Melón', 'Sandía', 'Arándanos'];
+  function alternativas(it) { const gr = GRUPOS.find(g => g.includes(it.n)) || (it.r === 'fr' && FRUTAS_POSTRE.includes(it.n) ? FRUTAS_POSTRE : null); if (gr) return gr.filter(n => n !== it.n && food(n, '')).map(n => ({ n, e: '', r: it.r || 'f' }));
+    const r = it.r && CAT[it.r] ? it.r : rol(it); if (!CAT[r]) return []; return CAT[r].filter(([n, e]) => !(n === it.n && (e || '') === (it.e || ''))).map(([n, e]) => ({ n, e: e || '', r })); }
   // cambia el alimento ii de la opción por (n, e) y reajusta los gramos para mantener los macros de la comida
   const rolDe = x => (x.r && (CAT[x.r] || x.r === 'f')) ? x.r : rol(x);
   // separa variables (una por rol p/c/g) y fijos, y reajusta
@@ -270,7 +274,8 @@
     const it = op.items[ii]; const r = rolDe(it); const nuevo = { n, e: e || '', r };
     if (r === 'v' || r === 'fr' || r === 'f') { // fijos: verdura con los mismos gramos; fruta con las mismas kcal
       const fo = food(it.n, it.e), fnw = food(n, e); const st = PASO(n);
-      nuevo.g = r !== 'v' && fo && fnw && fnw.kcal ? Math.max(st, Math.round(it.g * fo.kcal / fnw.kcal / st) * st) : it.g; }
+      nuevo.g = r !== 'v' && fo && fnw && fnw.kcal ? Math.max(st, Math.round(it.g * fo.kcal / fnw.kcal / st) * st) : it.g;
+      if (GRUPOS[0].includes(n)) nuevo.g = Math.min(nuevo.g, Math.round(it.g * 1.2 / 10) * 10); } // un vaso sigue siendo un vaso: la bebida de almendras no pasa a 3 vasos
     const tN = retitular(op.t, it.n, n) || op.t; let items = reajustar(op.items.map((x, i) => i === ii ? nuevo : x), meta, tN).items;
     // si falta un rol variable (ej. el carbohidrato era la fruta), el fijo que más aporta ese macro pasa a ajustarse
     if (meta && !cuadra(items, meta)) { const roles = new Set(items.map(rolDe));
@@ -297,6 +302,8 @@
   const gG = n => /Palta|Aceite|Aceitunas|Queso|Mayonesa/.test(n) ? 's' : 'd';
   function compat(op, ii, n, ck) { const it = op.items[ii]; if (!it) return true; const r = rolDe(it), t = op.t || '', fuerte = /almuerzo|cena/.test(ck || '');
     const huevo = x => /Clara|Huevo/.test(x);
+    if (GRUPOS.some(g => g.includes(it.n) && g.includes(n))) return true; // leche por leche, miel por mermelada
+    if (r === 'fr' && FRUTA.test(n)) return true; // fruta por fruta siempre calza (el postre va aparte del plato)
     if (huevo(it.n) && /tortilla de claras|omelette|huevo|revuelto|panqueque|budín/i.test(t)) return huevo(n); // platos de huevo siguen siendo de huevo
     if (/Avena/.test(it.n) && /panqueque|avena|porridge|licuado/i.test(t)) return false; // sin avena ya no es el plato
     if (!calzaSabor(op.items, ii, n)) return false;
@@ -447,7 +454,7 @@
   const exLabel = k => String(k).startsWith('x:') ? '⚠️ ' + k.slice(2) : (EXCL[k] || [k])[0];
   const excluido = (n, ex) => (ex || []).some(k => String(k).startsWith('x:') ? xMatch(n, k.slice(2)) : EXCL[k] && EXCL[k][1].test(n));
   const DES_OK = { p: /Clara|Huevo|Yogur|cottage|Atún|whey|Quesillo|Pechuga de pavo|Proteína vegetal|Tofu|Tempeh/, c: /Pan|Avena|Galletas|Tortilla|Plátano|Manzana|Pera|Kiwi|Mandarina|Naranja/, g: /Almendras|Nueces|Maní|Mantequilla de maní|Palta|chía|Linaza/ };
-  const COM_OK = { p: /Pechuga|Trutro|Carne molida|Vacuno|Lomo de cerdo|Merluza|Salmón|Atún|Jurel|Huevo|Clara|Tofu|Tempeh|Seitán|soya texturizada|Edamame/, c: /Arroz|Fideos|Quínoa|Papa|Puré|Camote|Choclo|Lentejas|Porotos|Garbanzos|Cuscús|Mote/, g: /Aceite de oliva|Palta|Aceitunas/ };
+  const COM_OK = { p: /Pechuga|Trutro|Carne molida|Vacuno|Lomo de cerdo|Merluza|Salmón|Atún|Jurel|Huevo|Clara|Tofu|Tempeh|Seitán|soya texturizada|Edamame/, c: /Arroz|Fideos|Quínoa|Papa|Puré|Camote|Choclo|Lentejas|Porotos|Garbanzos|Cuscús|Mote|Pan |Tortilla/, g: /Aceite de oliva|Palta|Aceitunas/ };
   // cambia los alimentos que no come por otros del mismo tipo que sí calcen con esa comida
   function limpiar(op, meta, comida, ex) { if (!(ex || []).length) return op;
     const fuerte = comida === 'almuerzo' || comida === 'cena';
