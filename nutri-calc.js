@@ -21,7 +21,8 @@
     const x = (f && ls.find(y => y.f === f)) || ls[ls.length - 1]; if (!x) return null; const n = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
     const peso = n(x.peso), pgc = n(x.pgc), tmb = n(x.tmb), mme = n(x.mme);
     let mlg = n(x.mlg); if (mlg == null && pgc != null) mlg = Math.round(peso * (1 - pgc / 100) * 10) / 10;
-    return { f: x.f, peso, pgc, mlg, mme, tmb: tmb >= 800 && tmb <= 4500 ? tmb : null };
+    const sexo = x.sexo || (ls.slice().reverse().find(y => y.sexo) || {}).sexo || null;
+    return { f: x.f, peso, pgc, mlg, mme, sexo, tmb: tmb >= 800 && tmb <= 4500 ? tmb : null };
   }
   function basal(d) { if (!d) return null; if (d.tmb) return { v: d.tmb, src: 'InBody' }; if (d.mlg) return { v: 370 + 21.6 * d.mlg, src: 'Katch-McArdle' }; return null; }
   function calcMetas(d, o) {
@@ -33,13 +34,29 @@
     const pRango = aj < 0 ? [2.0, 2.4] : [1.6, 2.2];
     const pkg = Math.min(pRango[1], Math.max(pRango[0], o.pkg ? +o.pkg : (aj < 0 ? 2.2 : obj === 'subir' ? 2.0 : 1.8)));
     const gkg = Math.min(1, Math.max(0.8, o.gkg ? +o.gkg : 0.9));
-    // con % de grasa alto, proteína y grasa van sobre un peso de referencia (su masa magra a 25 % de grasa), no el peso total
-    const pRef = d.mlg && d.pgc > 25 ? Math.min(d.peso, d.mlg / 0.75) : d.peso;
-    const prot = r(pRef * pkg); const gras = Math.max(r(pRef * gkg), Math.ceil(kcal * 0.2 / 9));
+    // con % de grasa alto, proteína y grasa van sobre un peso de referencia (su masa magra a un % de grasa saludable), no el peso total.
+    // El corte depende del sexo: mujeres sobre 32 % (referencia a 32 %), hombres sobre 25 % (referencia a 25 %). Sin sexo: 25 %.
+    const sx = o.sexo || d.sexo || ''; const corte = sx === 'm' ? 0.32 : 0.25;
+    const pRef = d.mlg && d.pgc > corte * 100 ? Math.min(d.peso, d.mlg / (1 - corte)) : d.peso;
+    // topes: proteína ≤ 3 g por kg de masa magra; grasa entre 20 y 30 % de las calorías (así los carbos no quedan demasiado bajos)
+    const prot = Math.min(r(pRef * pkg), d.mlg ? r(d.mlg * 3) : Infinity);
+    const gras = Math.max(Math.ceil(kcal * 0.2 / 9), Math.min(r(pRef * gkg), Math.floor(kcal * 0.3 / 9)));
     const carb = Math.max(0, r((kcal - prot * 4 - gras * 9) / 4));
-    return { kcal, prot, carb, gras, obj, dias: o.dias || '3-5', fisico: !!o.fisico, aj, pkg, gkg, factor: fac, basal: r(b.v), basalSrc: b.src, get: r(get), peso: d.peso, ib: d.f };
+    return { kcal, prot, carb, gras, obj, sexo: sx, pRef: Math.round(pRef * 10) / 10, dias: o.dias || '3-5', fisico: !!o.fisico, aj, pkg, gkg, factor: fac, basal: r(b.v), basalSrc: b.src, get: r(get), peso: d.peso, ib: d.f };
   }
 
+  /* ---------- alertas: revisar antes de enviar ---------- */
+  // devuelve [{ t: 'warn' | 'info', m: 'texto' }]
+  function alertas(m, d, sexo) { const out = []; if (!m || !m.kcal) return out; const sx = sexo || m.sexo || (d && d.sexo);
+    if (m.basal && m.kcal < m.basal) out.push({ t: 'warn', m: `Las calorías (${m.kcal}) quedan bajo su metabolismo basal (${m.basal}). Sube la actividad o baja el déficit.` });
+    const piso = sx === 'm' ? 1200 : sx === 'h' ? 1500 : 1200;
+    if (m.kcal < piso) out.push({ t: 'warn', m: `Menos de ${piso} kcal: es muy bajo para ${sx === 'h' ? 'un hombre' : sx === 'm' ? 'una mujer' : 'un adulto'}. Revisa el ajuste.` });
+    if (m.get && m.kcal < m.get * 0.75) out.push({ t: 'warn', m: `Déficit de ${Math.round((1 - m.kcal / m.get) * 100)} %: más del 25 % cuesta sostenerlo y se pierde músculo.` });
+    if (d && d.tmb && d.mlg) { const km = Math.round(370 + 21.6 * d.mlg); if (Math.abs(km - d.tmb) / km > 0.12) out.push({ t: 'warn', m: `El basal del equipo (${d.tmb}) no cuadra con su masa magra (${km} según Katch-McArdle). Revisa que el InBody esté bien leído.` }); }
+    if (!sx) out.push({ t: 'info', m: 'Falta el sexo en su ficha: la proteína y los mínimos se calculan como hombre.' });
+    if (d && d.pgc == null) out.push({ t: 'info', m: 'Su InBody no tiene % de grasa: la proteína se calcula sobre el peso total.' });
+    if (m.prot && m.peso && m.prot / m.peso > 2.6) out.push({ t: 'info', m: `Proteína alta para su peso (${(m.prot / m.peso).toFixed(1).replace('.', ',')} g/kg).` });
+    return out; }
   /* ---------- pauta ---------- */
   const COMIDAS = { 4: [['desayuno', 'Desayuno', 0.25], ['almuerzo', 'Almuerzo', 0.30], ['once', 'Once', 0.20], ['cena', 'Cena', 0.25]],
     5: [['desayuno', 'Desayuno', 0.22], ['colacion', 'Colación', 0.10], ['almuerzo', 'Almuerzo', 0.28], ['once', 'Once', 0.18], ['cena', 'Cena', 0.22]] };
@@ -57,6 +74,10 @@
       { t: 'Tostadas de quesillo, tomate y palta', fijo: [['Tomate', '', 80]], v: [['Quesillo'], ['Pan de molde integral'], ['Palta']] },
       { t: 'Cottage con kiwi, pan pita integral y almendras', fijo: [['Kiwi', '', 100]], v: [['Queso cottage'], ['Pan pita integral'], ['Almendras']] },
       { t: 'Wrap de huevo, espinaca y palta', fijo: [['Huevo entero', '', 100], ['Espinaca', '', 30]], v: [['Clara de huevo'], ['Tortilla de trigo (wrap)'], ['Palta']] },
+      { t: 'Huevos a la copa con pan integral y jamón de pavo', fijo: [['Huevo entero', '', 100], ['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
+      { t: 'Avena cocida con leche, manzana y canela', fijo: [['Manzana', '', 100], ['Leche descremada', '', 150]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Almendras']] },
+      { t: 'Yogur griego con granola y frutos rojos', fijo: [['Frutillas', '', 80]], v: [['Yogur griego natural 0%'], ['Granola'], ['Semillas de chía']] },
+      { t: 'Marraqueta con huevos revueltos y tomate', fijo: [['Huevo entero', '', 100], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Aceite de oliva']] },
       { t: 'Batido de proteína vegetal, avena y plátano con chía', veg: 1, fijo: [['Plátano', '', 80]], v: [['Proteína vegetal (polvo)'], ['Avena en hojuelas'], ['Semillas de chía']] },
     ],
     colacion: [
@@ -67,6 +88,8 @@
       { t: 'Cottage con piña y nueces', fijo: [], v: [['Queso cottage'], ['Piña'], ['Nueces']] },
       { t: 'Galletas de arroz con pavo, tomate y palta', fijo: [['Tomate', '', 40]], v: [['Jamón de pavo'], ['Galletas de arroz'], ['Palta']] },
       { t: 'Yogur proteico con arándanos y chía', fijo: [], v: [['Yogur proteico'], ['Arándanos'], ['Semillas de chía']] },
+      { t: 'Quesillo con tomate y galletas de arroz', fijo: [['Tomate', '', 60]], v: [['Quesillo'], ['Galletas de arroz'], ['Aceitunas']] },
+      { t: 'Batido de leche, proteína y frutillas', fijo: [['Leche descremada', '', 200]], v: [['Proteína whey (polvo)'], ['Frutillas'], ['Mantequilla de maní']] },
       { t: 'Edamame con mandarina y almendras', veg: 1, fijo: [], v: [['Edamame', 'cocido'], ['Mandarina'], ['Almendras']] },
     ],
     almuerzo: [
@@ -80,6 +103,11 @@
       { t: 'Merluza a la plancha con quínoa y ensalada', fijo: [[ENS, '', 200]], v: [['Merluza / reineta', 'cocido'], ['Quínoa', 'cocido'], ['Palta']] },
       { t: 'Trutro de pollo al horno con cuscús y verduras', fijo: [['Zapallo italiano', '', 100], ['Pimentón', '', 50]], v: [['Trutro de pollo sin piel', 'cocido'], ['Cuscús', 'cocido'], ['Aceite de oliva']] },
       { t: 'Lomo de cerdo con arroz integral y ensalada de repollo', fijo: [['Repollo', '', 100], ['Zanahoria', 'crudo', 50]], v: [['Lomo de cerdo', 'cocido'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Cazuela de pollo', fijo: [['Zapallo camote', 'cocido', 80], ['Choclo', 'cocido', 50], ['Porotos verdes', 'cocido', 50], ['Zanahoria', 'cocido', 40]], v: [['Trutro de pollo sin piel', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Porotos granados con zapallo y pollo a la plancha', fijo: [['Zapallo camote', 'cocido', 80], ['Choclo', 'cocido', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Porotos', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Pastel de choclo liviano', fijo: [['Cebolla', '', 40], ['Huevo entero', '', 50], [ENS, '', 120]], v: [['Carne molida 5% grasa', 'cocido'], ['Choclo', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Pollo arvejado con arroz', fijo: [['Arvejas', 'cocido', 60], ['Zanahoria', 'cocido', 50], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Merluza con puré y ensalada chilena', fijo: [['Tomate', '', 100], ['Cebolla', '', 20]], v: [['Merluza / reineta', 'cocido'], ['Puré de papas (con leche)'], ['Aceite de oliva']] },
       { t: 'Porotos con zapallo y huevo', veg: 1, fijo: [['Zapallo camote', 'cocido', 80], [ENS, '', 150]], v: [['Huevo entero'], ['Porotos', 'cocido'], ['Aceite de oliva']] },
       { t: 'Tofu salteado con arroz integral y verduras', veg: 1, fijo: [['Brócoli', 'cocido', 100], ['Pimentón', '', 50]], v: [['Tofu'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
       { t: 'Tempeh con quínoa y ensalada', veg: 1, fijo: [[ENS, '', 200]], v: [['Tempeh'], ['Quínoa', 'cocido'], ['Palta']] },
@@ -93,6 +121,9 @@
       { t: 'Batido de proteína con avena, frutillas y maní', fijo: [['Frutillas', '', 100]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Tostadas con cottage, pera y nueces', fijo: [['Pera', '', 80]], v: [['Queso cottage'], ['Pan de molde integral'], ['Nueces']] },
       { t: 'Marraqueta con jurel, tomate y cebolla', fijo: [['Tomate', '', 60], ['Cebolla', '', 20]], v: [['Jurel en lata'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Hallulla con jamón de pavo, quesillo y palta', fijo: [['Quesillo', '', 50], ['Tomate', '', 60]], v: [['Jamón de pavo'], ['Pan hallulla'], ['Palta']] },
+      { t: 'Sándwich de pollo, tomate y mayo light', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Pechuga de pollo', 'cocido'], ['Pan marraqueta'], ['Mayonesa light']] },
+      { t: 'Avena con leche, plátano y maní', fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Pan pita con tofu, pepino y palta', veg: 1, fijo: [['Pepino', '', 60], ['Tomate', '', 50]], v: [['Tofu'], ['Pan pita integral'], ['Palta']] },
     ],
     cena: [
@@ -105,6 +136,9 @@
       { t: 'Fajitas de vacuno con pimentón y palta', fijo: [['Pimentón', '', 80], ['Cebolla', '', 40]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Pavo salteado con arroz integral y verduras', fijo: [['Zapallo italiano', '', 100], ['Zanahoria', 'cocido', 50]], v: [['Pechuga de pavo', 'cocido'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pollo al jugo con fideos integrales y champiñones', fijo: [['Champiñones', '', 80], ['Espinaca', '', 40]], v: [['Pechuga de pollo', 'cocido'], ['Fideos integrales', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Ensalada chilena con pollo y papas', fijo: [['Tomate', '', 120], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Budín de zapallo italiano con tostada', fijo: [['Zapallo italiano', '', 150], ['Cebolla', '', 30], ['Huevo entero', '', 50]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Aceite de oliva']] },
+      { t: 'Tomaticán de vacuno con arroz', fijo: [['Tomate', '', 120], ['Choclo', 'cocido', 40], ['Cebolla', '', 30]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Garbanzos salteados con tofu y verduras', veg: 1, fijo: [['Zapallo italiano', '', 100], ['Pimentón', '', 50]], v: [['Tofu'], ['Garbanzos', 'cocido'], ['Aceite de oliva']] },
       { t: 'Tempeh con camote y brócoli', veg: 1, fijo: [['Brócoli', 'cocido', 150]], v: [['Tempeh'], ['Camote', 'cocido'], ['Aceite de oliva']] },
     ],
@@ -113,11 +147,11 @@
   const UNI = { 'Huevo entero': [50, 'huevo', 'huevos'], 'Clara de huevo': [33, 'clara', 'claras'], 'Pan marraqueta': [50, '½ marraqueta', ''], 'Pan de molde integral': [30, 'rebanada', 'rebanadas'], 'Pan hallulla': [45, '½ hallulla', ''], 'Galletas de arroz': [9, 'galleta', 'galletas'] };
   const PASO = n => UNI[n] ? UNI[n][0] : /Aceite|Mantequilla de maní|Almendras|Nueces|Maní|chía|Linaza|whey|Proteína vegetal/.test(n) ? 5 : 10;
   const FRUTA = /Plátano|Manzana|Pera|Piña|Mandarina|Naranja|Kiwi|Durazno|Uvas|Mango|Melón|Sandía|Arándanos|Frutillas|Frambuesas/;
-  const TOPE = n => /Aceite/.test(n) ? 25 : /Tofu/.test(n) ? 250 : /Tempeh|Seitán|Edamame/.test(n) ? 200 : /Lentejas|Porotos|Garbanzos/.test(n) ? 350 : /cottage/.test(n) ? 300 : FRUTA.test(n) ? 250 : /Pan de molde|Pan pita/.test(n) ? 150 : /whey|Proteína vegetal/.test(n) ? 50 : /Jamón de pavo/.test(n) ? 120 : /Quesillo/.test(n) ? 150 : /Tortilla de trigo/.test(n) ? 180 : /Galletas de arroz/.test(n) ? 54 : /Plátano|Manzana|Pera|Piña|Mandarina|Arándanos/.test(n) ? 250 : /Chía|chía/.test(n) ? 30 : /Mantequilla de maní|Almendras|Nueces|Maní/.test(n) ? 40 : /Palta/.test(n) ? 120 : /Clara/.test(n) ? 330 : /Huevo entero/.test(n) ? 200 : /Pan/.test(n) ? 200 : /Avena/.test(n) ? 120 : /Yogur/.test(n) ? 400 : 450;
+  const TOPE = n => /Aceite/.test(n) ? 25 : /Tofu/.test(n) ? 250 : /Tempeh|Seitán|Edamame/.test(n) ? 200 : /Lentejas|Porotos|Garbanzos/.test(n) ? 350 : /cottage/.test(n) ? 300 : FRUTA.test(n) ? 250 : /Pan de molde|Pan pita/.test(n) ? 150 : /whey|Proteína vegetal/.test(n) ? 50 : /Jamón de pavo/.test(n) ? 120 : /Quesillo/.test(n) ? 200 : /Tortilla de trigo/.test(n) ? 180 : /Galletas de arroz/.test(n) ? 54 : /Plátano|Manzana|Pera|Piña|Mandarina|Arándanos/.test(n) ? 250 : /Chía|chía/.test(n) ? 30 : /Mantequilla de maní|Almendras|Nueces|Maní/.test(n) ? 40 : /Palta/.test(n) ? 120 : /Clara/.test(n) ? 330 : /Huevo entero/.test(n) ? 200 : /Pan/.test(n) ? 200 : /Avena/.test(n) ? 120 : /Yogur/.test(n) ? 400 : 450;
   const mac = (f, g) => ({ kcal: f.kcal * g / 100, prot: f.prot * g / 100, carb: f.carb * g / 100, gras: f.gras * g / 100 });
   function suma(items) { return items.reduce((t, it) => { const f = food(it.n, it.e); if (!f) return t; const m = mac(f, it.g); return { kcal: t.kcal + m.kcal, prot: t.prot + m.prot, carb: t.carb + m.carb, gras: t.gras + m.gras }; }, { kcal: 0, prot: 0, carb: 0, gras: 0 }); }
   // mínimos cuadrados con pesos por kcal (prot y carb ×4, grasa ×9) sobre las variables libres, con límites
-  function resolver(fs, obj, lo) { lo = lo || [0, 0, 0];
+  function resolver(fs, obj, lo, esc) { lo = lo || [0, 0, 0]; esc = esc || 1;
     const W = [4, 4, 9]; const col = f => [f.prot / 100, f.carb / 100, f.gras / 100];
     const fijo = [null, null, null];
     for (let it = 0; it < 10; it++) {
@@ -129,7 +163,7 @@
       const y = [...Array(n)].map((_, a) => A.reduce((s, row, k) => s + row[a] * b[k], 0));
       const x = gauss(M, y); if (!x) { libres.forEach(i => { fijo[i] = 0; }); break; }
       // primero se fijan los que pasan su tope o no llegan a su mínimo; un negativo se saca de a uno (el peor), así no se pierden alimentos de más
-      let mal = false; libres.forEach((i, j) => { const tp = TOPE(fs[i].n), mn = Math.min(lo[i] || 0, tp); if (mn > 0 && x[j] < mn) { fijo[i] = mn; mal = true; } else if (x[j] > tp) { fijo[i] = tp; mal = true; } });
+      let mal = false; libres.forEach((i, j) => { const tp = Math.round(TOPE(fs[i].n) * esc), mn = Math.min(lo[i] || 0, tp); if (mn > 0 && x[j] < mn) { fijo[i] = mn; mal = true; } else if (x[j] > tp) { fijo[i] = tp; mal = true; } });
       if (!mal) { let peor = -1; libres.forEach((i, j) => { if (x[j] < 0 && (peor < 0 || x[j] < x[libres.indexOf(peor)])) peor = i; }); if (peor >= 0) { fijo[peor] = 0; mal = true; } }
       if (!mal) { libres.forEach((i, j) => { fijo[i] = x[j]; }); break; }
       if (libres.length === 0) break;
@@ -153,13 +187,14 @@
     // y ningún alimento que da nombre al plato queda en 0 g (tostadas sin pan, «con nueces» sin nueces): mínimo de una porción chica
     const lo = fs.map((f, i) => f.n === '_' ? 0 : roles[i] === 'p' && f.prot > 4 && meta.prot > 0 ? Math.round(meta.prot * 0.3 / (f.prot / 100))
       : !nombrado(f.n, titulo) ? 0 : roles[i] === 'c' && meta.carb > 0 ? (UNI[f.n] ? UNI[f.n][0] * (/Galletas/.test(f.n) ? 2 : 1) : FRUTA.test(f.n) ? 50 : 20) : roles[i] === 'g' && meta.gras > 0 ? (PASO(f.n) === 5 ? 5 : 10) : 0);
-    let x = resolver(fs, obj, lo);
+    const esc = Math.max(1, (meta.kcal || 0) / 550); // personas que comen mucho: porciones máximas más grandes
+    let x = resolver(fs, obj, lo, esc);
     // 1º se redondean los alimentos por unidad (claras, pan) y se reajustan los demás para compensar
     const uni = fs.map((f, i) => !!UNI[f.n] && x[i] > 0);
     if (uni.some(Boolean)) { const fijo = fs.map((f, i) => uni[i] ? redo(x[i], i) : f.n === '_' ? 0 : null);
       const rest = [0, 1, 2].map(k => obj[k] - fs.reduce((sm, f, i) => sm + (fijo[i] ? [f.prot, f.carb, f.gras][k] / 100 * fijo[i] : 0), 0));
       const libres = fs.map((f, i) => fijo[i] == null ? i : -1).filter(i => i >= 0);
-      if (libres.length) { const sub = resolver([...libres.map(i => fs[i]), ...Array(3 - libres.length).fill(null)].map(f => f || { n: '_', prot: 0, carb: 0, gras: 0 }), rest, [...libres.map(i => lo[i]), 0, 0, 0].slice(0, 3)); libres.forEach((i, j) => { fijo[i] = sub[j]; }); }
+      if (libres.length) { const sub = resolver([...libres.map(i => fs[i]), ...Array(3 - libres.length).fill(null)].map(f => f || { n: '_', prot: 0, carb: 0, gras: 0 }), rest, [...libres.map(i => lo[i]), 0, 0, 0].slice(0, 3), esc); libres.forEach((i, j) => { fijo[i] = sub[j]; }); }
       x = fijo; }
     const vars = fs.map((f, i) => f.n === '_' ? null : { n: f.n, e: f.e, g: redo(x[i], i), r: roles[i] }).filter(it => it && it.g > 0);
     return [...vars, ...fijos];
@@ -172,7 +207,7 @@
   /* ---------- variar: cambiar un alimento por otro del mismo tipo manteniendo los macros ---------- */
   const CAT = {
     p: [['Pechuga de pollo', 'cocido'], ['Pechuga de pavo', 'cocido'], ['Trutro de pollo sin piel', 'cocido'], ['Carne molida 5% grasa', 'cocido'], ['Vacuno magro (posta, lomo)', 'cocido'], ['Lomo de cerdo', 'cocido'], ['Merluza / reineta', 'cocido'], ['Salmón', 'cocido'], ['Atún en agua (escurrido)'], ['Jurel en lata'], ['Clara de huevo'], ['Huevo entero'], ['Yogur griego natural 0%'], ['Yogur proteico'], ['Queso cottage'], ['Quesillo'], ['Jamón de pavo'], ['Proteína whey (polvo)'], ['Tofu'], ['Tempeh'], ['Seitán'], ['Proteína de soya texturizada', 'crudo'], ['Edamame', 'cocido'], ['Proteína vegetal (polvo)']],
-    c: [['Arroz blanco', 'cocido'], ['Arroz integral', 'cocido'], ['Fideos / pasta', 'cocido'], ['Fideos integrales', 'cocido'], ['Quínoa', 'cocido'], ['Papa', 'cocido'], ['Camote', 'cocido'], ['Choclo', 'cocido'], ['Lentejas', 'cocido'], ['Porotos', 'cocido'], ['Garbanzos', 'cocido'], ['Cuscús', 'cocido'], ['Mote de trigo', 'cocido'], ['Pan marraqueta'], ['Pan hallulla'], ['Pan de molde integral'], ['Pan pita integral'], ['Tortilla de trigo (wrap)'], ['Galletas de arroz'], ['Avena en hojuelas'], ['Plátano'], ['Manzana'], ['Pera'], ['Naranja'], ['Mandarina'], ['Kiwi'], ['Uvas'], ['Mango'], ['Piña'], ['Frutillas'], ['Arándanos'], ['Dátiles']],
+    c: [['Arroz blanco', 'cocido'], ['Arroz integral', 'cocido'], ['Fideos / pasta', 'cocido'], ['Fideos integrales', 'cocido'], ['Quínoa', 'cocido'], ['Papa', 'cocido'], ['Camote', 'cocido'], ['Choclo', 'cocido'], ['Lentejas', 'cocido'], ['Porotos', 'cocido'], ['Garbanzos', 'cocido'], ['Cuscús', 'cocido'], ['Mote de trigo', 'cocido'], ['Puré de papas (con leche)'], ['Granola'], ['Pan marraqueta'], ['Pan hallulla'], ['Pan de molde integral'], ['Pan pita integral'], ['Tortilla de trigo (wrap)'], ['Galletas de arroz'], ['Avena en hojuelas'], ['Plátano'], ['Manzana'], ['Pera'], ['Naranja'], ['Mandarina'], ['Kiwi'], ['Uvas'], ['Mango'], ['Piña'], ['Frutillas'], ['Arándanos'], ['Dátiles']],
     g: [['Aceite de oliva'], ['Palta'], ['Almendras'], ['Nueces'], ['Maní tostado'], ['Mantequilla de maní'], ['Semillas de chía'], ['Linaza molida'], ['Aceitunas'], ['Queso gauda / mantecoso']],
     v: [[ENS], ['Lechuga'], ['Tomate'], ['Pepino'], ['Zanahoria', 'crudo'], ['Brócoli', 'cocido'], ['Coliflor', 'cocido'], ['Zapallo italiano'], ['Espinaca'], ['Porotos verdes', 'cocido'], ['Betarraga', 'cocido'], ['Repollo'], ['Champiñones'], ['Pimentón'], ['Cebolla'], ['Zapallo camote', 'cocido']],
     fr: [['Frutillas'], ['Arándanos'], ['Frambuesas'], ['Plátano'], ['Manzana'], ['Pera'], ['Naranja'], ['Mandarina'], ['Kiwi'], ['Durazno'], ['Uvas'], ['Piña'], ['Mango'], ['Melón'], ['Sandía']],
@@ -209,8 +244,8 @@
     const t0 = op.t, viejo = it.n; op.items = items; const nt = retitular(t0, viejo, n); if (nt) op.t = nt; else if (!t0) delete op.t; return op; }
   /* ---------- sabor: que los cambios respeten el tipo de plato ---------- */
   // dulce (bowl, batido, avena) / salado (huevos, sándwich, tostadas saladas) / neutro (sirve en ambos)
-  const S_DUL = /Yogur|whey|Proteína vegetal|Avena|Frutillas|Arándanos|Frambuesas|Plátano|Manzana|Pera|Naranja|Mandarina|Kiwi|Durazno|Uvas|Piña|Mango|Melón|Sandía|Dátiles|Mantequilla de maní|chía|Linaza/;
-  const S_SAL = /Atún|Jurel|Jamón|Pechuga|Trutro|Carne|Vacuno|cerdo|Salmón|Merluza|Quesillo|Queso gauda|Tomate|Palta|Aceite|Aceitunas|Espinaca|Champiñones|Lechuga|Pepino|Cebolla|Pimentón|Tofu|Tempeh|Seitán|soya|Ensalada|Brócoli|Zapallo|Repollo|Zanahoria|Porotos|Lentejas|Garbanzos|Arroz|Fideos|Quínoa|Papa|Camote|Cuscús|Mote|Choclo/;
+  const S_DUL = /Yogur|whey|Proteína vegetal|Avena|Granola|Leche|Frutillas|Arándanos|Frambuesas|Plátano|Manzana|Pera|Naranja|Mandarina|Kiwi|Durazno|Uvas|Piña|Mango|Melón|Sandía|Dátiles|Mantequilla de maní|chía|Linaza/;
+  const S_SAL = /Atún|Jurel|Jamón|Mayonesa|Puré|Pechuga|Trutro|Carne|Vacuno|cerdo|Salmón|Merluza|Quesillo|Queso gauda|Tomate|Palta|Aceite|Aceitunas|Espinaca|Champiñones|Lechuga|Pepino|Cebolla|Pimentón|Tofu|Tempeh|Seitán|soya|Ensalada|Brócoli|Zapallo|Repollo|Zanahoria|Porotos|Lentejas|Garbanzos|Arroz|Fideos|Quínoa|Papa|Camote|Cuscús|Mote|Choclo/;
   const saborDe = n => S_DUL.test(n) ? 'd' : S_SAL.test(n) ? 's' : 'n';
   function saborOp(items, sin) { let d = 0, sl = 0; items.forEach((x, i) => { if (i === sin) return; const k = saborDe(x.n); if (k === 'd') d++; else if (k === 's') sl++; }); return d && !sl ? 'd' : sl && !d ? 's' : d || sl ? 'm' : 'n'; }
   // ¿el alimento nuevo calza con el sabor del plato? (sin contar el que se saca)
@@ -218,24 +253,24 @@
     if (/Clara|Huevo/.test(n)) return fam !== 'd' && fam !== 'm';
     if (k === 'n') return true; if (fam === 'n') return true; if (fam === 'm') return k === sale; return k === fam; }
   // reglas por tipo de plato: el reemplazo debe ser del mismo «formato» (pan por pan, avena/fruta por avena/fruta, carnes en guisos…)
-  const gC = n => /Pan|Galletas|Tortilla/.test(n) ? 'pan' : (/Avena|Dátiles/.test(n) || FRUTA.test(n)) ? 'dul' : /Lentejas|Porotos|Garbanzos/.test(n) ? 'leg' : 'alm';
-  const gG = n => /Palta|Aceite|Aceitunas|Queso/.test(n) ? 's' : 'd';
+  const gC = n => /^Pan|Galletas|Tortilla/.test(n) ? 'pan' : (/Avena|Granola|Dátiles/.test(n) || FRUTA.test(n)) ? 'dul' : /Lentejas|Porotos|Garbanzos/.test(n) ? 'leg' : 'alm';
+  const gG = n => /Palta|Aceite|Aceitunas|Queso|Mayonesa/.test(n) ? 's' : 'd';
   function compat(op, ii, n, ck) { const it = op.items[ii]; if (!it) return true; const r = rolDe(it), t = op.t || '', fuerte = /almuerzo|cena/.test(ck || '');
     const huevo = x => /Clara|Huevo/.test(x);
-    if (huevo(it.n) && /tortilla de claras|omelette|huevo|revuelto|panqueque/i.test(t)) return huevo(n); // platos de huevo siguen siendo de huevo
+    if (huevo(it.n) && /tortilla de claras|omelette|huevo|revuelto|panqueque|budín/i.test(t)) return huevo(n); // platos de huevo siguen siendo de huevo
     if (/Avena/.test(it.n) && /panqueque|avena proteica/i.test(t)) return false; // sin avena ya no es el plato
     if (!calzaSabor(op.items, ii, n)) return false;
     if (r === 'p') {
       if (huevo(n) && !huevo(it.n) && (fuerte || saborOp(op.items, ii) !== 's')) return false; // huevo solo en platos salados de desayuno/once o reemplazando huevo
       if (fuerte) { if (/Atún|Jurel/.test(n) && !/Atún|Jurel/.test(it.n) && !/ensalada/i.test(t)) return false; // conservas solo donde ya había conserva o en ensaladas
-        if (/boloñesa|charquicán|fajita|guisad|salteado|lentejas|porotos|garbanzos/i.test(t) && !/pollo|pavo|Carne|Vacuno|cerdo|soya|Seitán|Tempeh|Tofu/.test(n)) return false; } }
+        if (/boloñesa|charquicán|cazuela|pastel de choclo|tomaticán|arvejado|fajita|guisad|salteado|lentejas|porotos|garbanzos/i.test(t) && !/pollo|pavo|Carne|Vacuno|cerdo|soya|Seitán|Tempeh|Tofu/.test(n)) return false; } }
     if (r === 'c') { const a = gC(it.n), b = gC(n); if (!fuerte) return a === b;
-      if (/boloñesa/i.test(t)) return /Fideos/.test(n); if (/charquicán/i.test(t)) return /Papa|Camote|Choclo/.test(n);
+      if (/boloñesa/i.test(t)) return /Fideos/.test(n); if (/charquicán|cazuela/i.test(t)) return /Papa|Camote|Choclo/.test(n); if (/pastel de choclo/i.test(t)) return /Choclo/.test(n); if (/porotos granados/i.test(t)) return /Porotos/.test(n); if (/puré/i.test(t)) return /Puré|Papa|Camote/.test(n);
       if (a === 'leg' || a === 'pan') return b === a; return b === 'alm' || b === 'leg'; }
-    if (r === 'g') return gG(n) === gG(it.n);
+    if (r === 'g') return gG(n) === gG(it.n) && !(/Queso/.test(n) && op.items.some(x => /Quesillo|cottage|Queso/.test(x.n)));
     return true; }
   // nombre corto para el título del plato
-  const CORTO = { 'Pechuga de pollo': 'pollo', 'Trutro de pollo sin piel': 'trutro de pollo', 'Pechuga de pavo': 'pavo', 'Carne molida 5% grasa': 'carne molida', 'Vacuno magro (posta, lomo)': 'vacuno', 'Lomo de cerdo': 'cerdo', 'Merluza / reineta': 'merluza', 'Atún en agua (escurrido)': 'atún', 'Jurel en lata': 'jurel', 'Clara de huevo': 'claras', 'Huevo entero': 'huevo', 'Yogur griego natural 0%': 'yogur griego', 'Queso cottage': 'cottage', 'Jamón de pavo': 'pavo', 'Proteína whey (polvo)': 'proteína', 'Proteína vegetal (polvo)': 'proteína vegetal', 'Proteína de soya texturizada': 'soya', 'Arroz blanco': 'arroz', 'Fideos / pasta': 'fideos', 'Avena en hojuelas': 'avena', 'Pan marraqueta': 'marraqueta', 'Pan hallulla': 'hallulla', 'Pan de molde integral': 'pan integral', 'Pan pita integral': 'pan pita', 'Tortilla de trigo (wrap)': 'wrap', 'Galletas de arroz': 'galletas de arroz', 'Mote de trigo': 'mote', 'Aceite de oliva': 'aceite de oliva', 'Maní tostado': 'maní', 'Mantequilla de maní': 'maní', 'Semillas de chía': 'chía', 'Linaza molida': 'linaza', 'Queso gauda / mantecoso': 'queso' };
+  const CORTO = { 'Pechuga de pollo': 'pollo', 'Trutro de pollo sin piel': 'trutro de pollo', 'Pechuga de pavo': 'pavo', 'Carne molida 5% grasa': 'carne molida', 'Vacuno magro (posta, lomo)': 'vacuno', 'Lomo de cerdo': 'cerdo', 'Merluza / reineta': 'merluza', 'Atún en agua (escurrido)': 'atún', 'Jurel en lata': 'jurel', 'Clara de huevo': 'claras', 'Huevo entero': 'huevo', 'Yogur griego natural 0%': 'yogur griego', 'Queso cottage': 'cottage', 'Jamón de pavo': 'pavo', 'Proteína whey (polvo)': 'proteína', 'Proteína vegetal (polvo)': 'proteína vegetal', 'Proteína de soya texturizada': 'soya', 'Arroz blanco': 'arroz', 'Fideos / pasta': 'fideos', 'Avena en hojuelas': 'avena', 'Pan marraqueta': 'marraqueta', 'Pan hallulla': 'hallulla', 'Pan de molde integral': 'pan integral', 'Pan pita integral': 'pan pita', 'Tortilla de trigo (wrap)': 'wrap', 'Galletas de arroz': 'galletas de arroz', 'Mote de trigo': 'mote', 'Aceite de oliva': 'aceite de oliva', 'Maní tostado': 'maní', 'Mantequilla de maní': 'maní', 'Semillas de chía': 'chía', 'Linaza molida': 'linaza', 'Queso gauda / mantecoso': 'queso', 'Puré de papas (con leche)': 'puré', 'Mayonesa light': 'mayo light', 'Leche descremada': 'leche' };
   const corto = n => (CORTO[n] || n.replace(/\s*\(.*\)/, '')).toLowerCase();
   const sinTilde = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   // cambia el alimento en el título si aparece (Salmón al horno con camote → Pollo al horno con camote)
@@ -260,19 +295,23 @@
     return pauta; }
   function quitar(op, ii, meta) { const o = reajustar(op.items.filter((_, i) => i !== ii), meta); op.items = o.items; delete op.t; return op; }
   const DES_P = /Clara|Huevo|Yogur|cottage|Atún|whey/, DES_C = /Pan|Avena|Galletas|Tortilla|Plátano/;
-  const COM_P = /Pechuga|Trutro|Carne molida|Vacuno|Lomo de cerdo|Merluza|Salmón|Atún|Jurel|Huevo|Clara/, COM_C = /Arroz|Fideos|Quínoa|Papa|Camote|Choclo|Lentejas|Porotos|Garbanzos|Cuscús|Mote/;
+  const COM_P = /Pechuga|Trutro|Carne molida|Vacuno|Lomo de cerdo|Merluza|Salmón|Atún|Jurel|Huevo|Clara/, COM_C = /Arroz|Fideos|Quínoa|Papa|Puré|Camote|Choclo|Lentejas|Porotos|Garbanzos|Cuscús|Mote/;
   // variar toda la opción: proteína y carbohidrato al azar (y a veces la grasa), con alimentos que calcen con esa comida
   // elige platos: sin alimentos excluidos primero, al azar y con proteínas distintas
   const esVeg = ex => (ex || []).includes('pollo') && (ex || []).includes('carne');
-  const malos = (t, ex) => [...t.fijo, ...t.v].filter(([n]) => excluido(n, ex)).length;
+  // cuánto «sobra» de lo que no come: lo que se puede quitar (verdura) o reemplazar dentro del plato casi no resta
+  const malos = (t, ex, k) => { const items = [...t.v.map(([n, e], i) => ({ n, e: e || '', r: 'pcg'[i] })), ...t.fijo.map(([n, e]) => ({ n, e: e || '', r: rolFijo(n, e) }))]; const op = { t: t.t, items };
+    return items.reduce((s, it, i) => { if (!excluido(it.n, ex)) return s; if (it.r === 'v' || it.r === 'fr' || it.r === 'f') return s + 0.2;
+      const ok = alternativas(it).some(x => !excluido(x.n, ex) && compat(op, i, x.n, k)); return s + (ok ? 0.1 : 1); }, 0); };
   function elegir(k, ex, cant, no) { const veg = esVeg(ex); no = no || [];
-    const ls = (T[k] || []).filter(t => (!t.veg || veg) && !no.includes(t.t)).map(t => ({ t, s: malos(t, ex) - (veg && t.veg ? 0.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
+    const ls = (T[k] || []).filter(t => (!t.veg || veg) && !no.includes(t.t)).map(t => ({ t, s: malos(t, ex, k) - (veg && t.veg ? 0.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
     const fam = n => (n.match(/pollo|pavo|Carne|Vacuno|cerdo|Salmón|Merluza|Atún|Jurel|Huevo|Clara|Yogur|cottage|Quesillo|whey|Tofu|Tempeh|Edamame|vegetal/) || [n])[0].replace(/Clara/, 'Huevo').replace(/Carne/, 'Vacuno').replace(/Salmón|Merluza|Atún|Jurel/, 'pez');
     const out = [], prot = new Set(); ls.forEach(t => { const f = fam(t.v[0][0]); if (out.length < cant && !prot.has(f)) { out.push(t); prot.add(f); } }); ls.forEach(t => { if (out.length < cant && !out.includes(t)) out.push(t); }); return out; }
   // variar toda la opción: otro plato distinto (usados = nombres de las otras opciones de esa comida), con los mismos macros
   function variar(op, meta, comida, ex, usados) {
-    const nuevo = elegir(comida, ex, 1, [op.t, ...(usados || [])].filter(Boolean))[0];
-    if (nuevo && !malos(nuevo, ex)) return limpiar(opcion(nuevo, meta), meta, comida, ex);
+    // otro plato que no esté ya en la comida y que cuadre con la meta
+    for (const nuevo of elegir(comida, ex, 99, [op.t, ...(usados || [])].filter(Boolean))) { if (malos(nuevo, ex, comida) >= 1) continue;
+      const o = limpiar(opcion(nuevo, meta), meta, comida, ex); if (cuadra(o.items, meta)) return o; }
     return variarAlimentos(op, meta, comida, ex); }
   function variarAlimentos(op, meta, comida, ex) {
     const comidaFuerte = comida === 'almuerzo' || comida === 'cena';
@@ -291,7 +330,11 @@
     const cs = COMIDAS[nCom === 5 ? 5 : 4];
     return { fecha: (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), nCom: cs.length, comidas: cs.map(([k, l, p]) => {
       const meta = { kcal: r(metas.kcal * p), prot: r(metas.prot * p), carb: r(metas.carb * p), gras: r(metas.gras * p) };
-      return { k, l, p, meta, ops: elegir(k, ex, 3).map(t => limpiar(opcion(t, meta), meta, k, ex)) }; }) };
+      // se arman los platos en orden de preferencia y se quedan los 3 primeros que cuadran con la meta (si no, los más cercanos)
+      const cand = elegir(k, ex, 99); const ok = [], resto = [];
+      for (const t of cand) { if (ok.length >= 3) break; const op = limpiar(opcion(t, meta), meta, k, ex); (cuadra(op.items, meta) ? ok : resto).push(op); }
+      resto.sort((x, y) => err(x.items, meta) - err(y.items, meta));
+      return { k, l, p, meta, ops: [...ok, ...resto].slice(0, 3) }; }) };
   }
   // medida casera para mostrar junto a los gramos
   const FR = q => { const e = Math.floor(q), f = q - e; const s = f >= 0.875 ? '' : f >= 0.625 ? '¾' : f >= 0.375 ? '½' : f >= 0.125 ? '¼' : ''; const ee = f >= 0.875 ? e + 1 : e; return (ee ? ee : '') + s || '¼'; };
@@ -333,17 +376,34 @@
   const exLabel = k => String(k).startsWith('x:') ? '⚠️ ' + k.slice(2) : (EXCL[k] || [k])[0];
   const excluido = (n, ex) => (ex || []).some(k => String(k).startsWith('x:') ? xMatch(n, k.slice(2)) : EXCL[k] && EXCL[k][1].test(n));
   const DES_OK = { p: /Clara|Huevo|Yogur|cottage|Atún|whey|Quesillo|Pechuga de pavo|Proteína vegetal|Tofu|Tempeh/, c: /Pan|Avena|Galletas|Tortilla|Plátano|Manzana|Pera|Kiwi|Mandarina|Naranja/, g: /Almendras|Nueces|Maní|Mantequilla de maní|Palta|chía|Linaza/ };
-  const COM_OK = { p: /Pechuga|Trutro|Carne molida|Vacuno|Lomo de cerdo|Merluza|Salmón|Atún|Jurel|Huevo|Clara|Tofu|Tempeh|Seitán|soya texturizada|Edamame/, c: /Arroz|Fideos|Quínoa|Papa|Camote|Choclo|Lentejas|Porotos|Garbanzos|Cuscús|Mote/, g: /Aceite de oliva|Palta|Aceitunas/ };
+  const COM_OK = { p: /Pechuga|Trutro|Carne molida|Vacuno|Lomo de cerdo|Merluza|Salmón|Atún|Jurel|Huevo|Clara|Tofu|Tempeh|Seitán|soya texturizada|Edamame/, c: /Arroz|Fideos|Quínoa|Papa|Puré|Camote|Choclo|Lentejas|Porotos|Garbanzos|Cuscús|Mote/, g: /Aceite de oliva|Palta|Aceitunas/ };
   // cambia los alimentos que no come por otros del mismo tipo que sí calcen con esa comida
   function limpiar(op, meta, comida, ex) { if (!(ex || []).length) return op;
     const fuerte = comida === 'almuerzo' || comida === 'cena';
     for (let vuelta = 0; vuelta < 8; vuelta++) { const i = op.items.findIndex(x => excluido(x.n, ex)); if (i < 0) break; const r = rolDe(op.items[i]);
       if (r === 'f') { op = quitar(op, i, meta); continue; }
-      const ok = (fuerte ? COM_OK : DES_OK)[r]; let ls = CAT[r] ? alternativas(Object.assign({}, op.items[i], { r })).filter(x => !excluido(x.n, ex)) : []; const pref = ok ? ls.filter(x => ok.test(x.n)) : []; if (pref.length) ls = pref;
-      { const sf = ls.filter(x => compat(op, i, x.n, comida)); if (sf.length) ls = sf; } // que calce con el plato (palta → aceite en lo salado, no nueces)
+      const ok = (fuerte ? COM_OK : DES_OK)[r]; let ls = CAT[r] ? alternativas(Object.assign({}, op.items[i], { r })).filter(x => !excluido(x.n, ex)) : []; { const sf = ls.filter(x => compat(op, i, x.n, comida)); if (sf.length) ls = sf; } // que calce con el plato (palta → aceite o queso en lo salado, no nueces)
+      const pref = ok ? ls.filter(x => ok.test(x.n)) : []; if (pref.length) ls = pref;
       if (!ls.length) { op = quitar(op, i, meta); continue; }
       const elegido = ls[Math.floor(Math.random() * ls.length)]; op = cambiar(op, i, elegido.n, elegido.e, meta, comida); }
     return op; }
+  /* ---------- día de entreno: más carbohidratos antes y después de entrenar (mismo total del día) ---------- */
+  const HORA_COM = { desayuno: 480, colacion: 660, almuerzo: 810, once: 1050, cena: 1230 }; // 08:00, 11:00, 13:30, 17:30, 20:30
+  // comida antes (al menos 1 h antes y no más de 4 h) y después (desde 45 min después) de la clase de las «hora»
+  function rolEntreno(pauta, hora) { const out = { pre: -1, post: -1 }; if (!pauta || !/^\d\d:\d\d$/.test(hora || '')) return out;
+    const [h, mi] = hora.split(':').map(Number), t = h * 60 + mi;
+    (pauta.comidas || []).forEach((c, i) => { const tc = HORA_COM[c.k]; if (tc == null) return; if (tc <= t - 60 && tc >= t - 240) out.pre = i; if (out.post < 0 && tc >= t + 45) out.post = i; });
+    const cs = pauta.comidas || [], iDes = cs.findIndex(c => c.k === 'desayuno'), iCen = cs.findIndex(c => c.k === 'cena');
+    if (t <= 570 && out.pre !== iDes && iDes >= 0) out.post = iDes; // clase temprano (hasta 09:30): toma desayuno al salir
+    if (out.post < 0 && t >= 1170 && iCen >= 0 && out.pre !== iCen) out.post = iCen; // clase tarde (desde 19:30): la cena es la recuperación
+    return out; }
+  const SUBE = 1.25;
+  function factoresEntreno(pauta, hora) { const cs = (pauta && pauta.comidas) || []; const r = rolEntreno(pauta, hora); const k = new Set([r.pre, r.post].filter(i => i >= 0));
+    if (!k.size) return cs.map(() => 1);
+    const tot = cs.reduce((s, c) => s + (c.meta.carb || 0), 0), sk = cs.reduce((s, c, i) => s + (k.has(i) ? c.meta.carb || 0 : 0), 0), rest = tot - sk;
+    const baja = rest > 0 ? Math.max(0.6, (tot - sk * SUBE) / rest) : 1; return cs.map((c, i) => k.has(i) ? SUBE : baja); }
+  const metaCarb = (m, f) => !m || f === 1 ? m : { kcal: Math.round(m.kcal + (m.carb || 0) * (f - 1) * 4), prot: m.prot, carb: Math.round((m.carb || 0) * f), gras: m.gras };
+  function opCarb(op, f) { if (!op || f === 1) return op; return { t: op.t, items: op.items.map(x => { if (rol(x) !== 'c') return x; const st = PASO(x.n); return Object.assign({}, x, { g: Math.max(st, Math.round(x.g * f / st) * st) }); }) }; }
   /* ---------- día de descanso: ¾ de los carbohidratos ---------- */
   const DESC = 0.75;
   const metasDescanso = m => m && m.kcal ? { kcal: Math.round((m.kcal - m.carb * (1 - DESC) * 4) / 10) * 10, prot: m.prot, carb: Math.round(m.carb * DESC), gras: m.gras } : m;
@@ -393,7 +453,7 @@ ul{margin:0;padding:0;list-style:none}li{padding:2px 0}li span{color:#a69ea3}.tt
 <h2>Metas diarias</h2><div class="mt"><div><b>${nf(metas.kcal)}</b><span>kcal</span></div><div><b style="color:#ff5a68">${nf(metas.prot)} g</b><span>Proteína</span></div><div><b style="color:#f3b45b">${nf(metas.carb)} g</b><span>Carbohidratos</span></div><div><b style="color:#7cc0ff">${nf(metas.gras)} g</b><span>Grasas</span></div></div>
 ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><span>≈ ${nf(c.meta.kcal)} kcal · P ${nf(c.meta.prot)} · C ${nf(c.meta.carb)} · G ${nf(c.meta.gras)} — elige 1 opción</span></div>
 <table><tr><th>Opción 1</th><th>Opción 2</th><th>Opción 3</th></tr><tr>${c.ops.map(cel).join('')}</tr></table></div>`).join('')}
-<div class="ft" style="color:#a69ea3;font-size:12px">😴 Días de descanso: come ¾ de la porción de carbohidratos (arroz, papa, pan, avena, fruta) ≈ ${nf(metasDescanso(metas).kcal)} kcal · C ${nf(metasDescanso(metas).carb)} g.${per.excluir && per.excluir.length ? ' · No incluye: ' + esc(per.excluir.map(k => exLabel(k).replace(/^\S+\s/, '')).join(', ')) + '.' : ''}</div>
+<div class="ft" style="color:#a69ea3;font-size:12px">🏋️ Días de entreno: la comida antes y la de después de entrenar llevan más carbohidratos (tu app ajusta las porciones según tu horario).<br>😴 Días de descanso: come ¾ de la porción de carbohidratos (arroz, papa, pan, avena, fruta) ≈ ${nf(metasDescanso(metas).kcal)} kcal · C ${nf(metasDescanso(metas).carb)} g.${per.excluir && per.excluir.length ? ' · No incluye: ' + esc(per.excluir.map(k => exLabel(k).replace(/^\S+\s/, '')).join(', ')) + '.' : ''}</div>
 <div class="ft">Pesos en gramos según se indica (cocido o crudo). Verduras libres. Agua 2–3 litros al día. · Titanium Sport Center · ${esc(per.coach || 'Franco Palavecino')}</div></div>
 <button class="noprint" onclick="window.print()">Guardar PDF / Imprimir</button></body></html>`;
   }
@@ -458,5 +518,5 @@ ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><
     const st = document.createElement('style'); st.id = 'tl-print-css';
     st.textContent = '#tl-print{display:none}@media print{@page{size:A4;margin:0}html,body{background:#0e0c0f!important;margin:0!important;padding:0!important;zoom:1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#tl-print){display:none!important}#tl-print{display:block!important}}';
     document.head.appendChild(st); setTimeout(() => window.print(), 60); } // queda oculto en pantalla; se borra al cerrar la vista
-  window.TL_NUTRI = { alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
+  window.TL_NUTRI = { rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
 })();

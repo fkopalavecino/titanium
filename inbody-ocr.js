@@ -111,6 +111,8 @@
           out.pgc = alt != null ? alt : Math.round(pct * 10) / 10; delete out.mgc; } } }
     if (!out.mlg && ml) { const magra = num(ml[1]); if (magra >= 15 && magra <= 160 && (!out.peso || magra < out.peso)) out.mlg = magra; }
     const f = fechaISO(t); if (f) out.fecha = f;
+    // sexo del informe (BodyGo/Fitdays: «Género:Mujer»): 'm' mujer, 'h' hombre
+    const sx = t.match(/(?:genero|sexo|gender)\s*[:.]?\s*(mujer|femenino|female|hombre|masculino|male)/); if (sx) out.sexo = /mujer|femenino|female/.test(sx[1]) ? 'm' : 'h';
     // coherencia: si hay peso y % grasa pero no masa grasa, se calcula
     if (out.peso && out.pgc && !out.mgc) out.mgc = Math.round(out.peso * out.pgc) / 100;
     if (out.peso && out.mgc && !out.pgc) out.pgc = Math.round(out.mgc / out.peso * 1000) / 10;

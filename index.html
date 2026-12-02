@@ -605,7 +605,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261129a"></script><script src="inbody-ocr.js?v=20261113a"></script><script src="alimentos.js?v=20261113b"></script><script src="nutri-calc.js?v=20261202a"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20261129a"></script><script src="inbody-ocr.js?v=20261202a"></script><script src="alimentos.js?v=20261113b"></script><script src="nutri-calc.js?v=20261202b"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -1149,9 +1149,11 @@ VIEWS.inicio = () => {
       <p class="muted small" style="margin:0 0 6px">Sesiones terminadas esta semana (de lunes a hoy). Toca «Ver sesión» para ver lo que hizo y anotó.</p>
       <div>${ons.map(fila).join('')}</div></section>`; })()}
   </div>
-  ${S.nuRes && S.nuRes.size ? (() => { const ls = [...S.nuRes].filter(([k]) => S.alumnos.has(k)).sort((x, y) => (y[1].revisar - x[1].revisar) || (x[1].dias - y[1].dias)); if (!ls.length) return '';
-    return `<details class="sec" id="nu-card" ${nuAbierta() ? 'open' : ''} style="background:var(--surface);border:1px solid var(--line);border-left:4px solid ${nuRev.length ? 'var(--warn)' : 'var(--ok)'};margin-bottom:14px"><summary><span>🥗 Nutrición · últimos 7 días</span>${nuRev.length ? `<span class="small" style="color:var(--warn);font-weight:700">${nuRev.length} pauta${nuRev.length > 1 ? 's' : ''} por revisar</span>` : `<span class="small muted" style="font-weight:500">${ls.length} alumno${ls.length > 1 ? 's' : ''}</span>`}<span class="muted" style="margin-left:auto">▾</span></summary>
-      <div style="display:grid;gap:4px">${ls.slice(0, 10).map(([k, r]) => `<button type="button" data-act="nu-ir" data-id="${esc(k)}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);padding:8px 0;cursor:pointer;text-align:left;font:inherit"><span>${esc(firstName(S.alumnos.get(k).nombre))}${r.revisar ? ' <span class="pill" style="background:var(--warn-soft);color:var(--warn)">revisar pauta</span>' : ''}</span><span class="small"><b style="color:${r.dias >= 5 ? 'var(--ok)' : r.dias >= 3 ? 'var(--warn)' : 'var(--crit)'}">${r.dias}/7 días</b>${r.conMeta ? ` <span class="muted">· ${r.enMeta} en meta</span>` : ' <span class="muted">· sin metas</span>'} ›</span></button>`).join('')}</div><button type="button" class="btn sm" data-rc="abrir" style="margin-top:8px">🍲 Recetario</button></details>`; })() : ''}
+  ${S.nuRes && S.nuRes.size ? (() => { const ls = [...S.nuRes].filter(([k]) => S.alumnos.has(k)).sort((x, y) => (y[1].revisar - x[1].revisar) || (y[1].nuevoIB - x[1].nuevoIB) || ((y[1].control && !y[1].agendado) - (x[1].control && !x[1].agendado)) || (x[1].dias - y[1].dias)); if (!ls.length) return '';
+    const nCtl = ls.filter(([, r]) => (r.control && !r.agendado) || r.nuevoIB).length;
+    return `<details class="sec" id="nu-card" ${nuAbierta() ? 'open' : ''} style="background:var(--surface);border:1px solid var(--line);border-left:4px solid ${nuRev.length ? 'var(--warn)' : 'var(--ok)'};margin-bottom:14px"><summary><span>🥗 Nutrición · últimos 7 días</span>${nuRev.length ? `<span class="small" style="color:var(--warn);font-weight:700">${nuRev.length} pauta${nuRev.length > 1 ? 's' : ''} por revisar</span>` : `<span class="small muted" style="font-weight:500">${ls.length} alumno${ls.length > 1 ? 's' : ''}</span>`}${nCtl ? `<span class="small" style="color:var(--info);font-weight:700">📅 ${nCtl} control${nCtl > 1 ? 'es' : ''}</span>` : ''}<span class="muted" style="margin-left:auto">▾</span></summary>
+      <div class="small muted" style="margin:2px 0 6px">Control BodyGo cada 4 semanas: agéndalo y, cuando subas el nuevo informe, revisa el ajuste sugerido en su pauta.</div>
+      <div style="display:grid;gap:4px">${ls.slice(0, 12).map(([k, r]) => `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)"><button type="button" data-act="nu-ir" data-id="${esc(k)}" style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;color:var(--fg);padding:8px 0;cursor:pointer;text-align:left;font:inherit"><span>${esc(firstName(S.alumnos.get(k).nombre))}${r.revisar ? ' <span class="pill" style="background:var(--warn-soft);color:var(--warn)">revisar pauta</span>' : ''}${r.nuevoIB ? ' <span class="pill" style="background:var(--ok-soft);color:var(--ok)">📈 BodyGo nuevo: ajustar</span>' : r.agendado ? ` <span class="pill" style="background:var(--sunk)">📅 control ${esc(fmtD(r.agendado.fecha))}</span>` : r.control ? ` <span class="pill" style="background:var(--info-soft, var(--sunk));color:var(--info)">📅 toca control${r.dIB != null ? ' · ' + r.dIB + ' d' : ''}</span>` : ''}</span><span class="small"><b style="color:${r.dias >= 5 ? 'var(--ok)' : r.dias >= 3 ? 'var(--warn)' : 'var(--crit)'}">${r.dias}/7 días</b>${r.conMeta ? ` <span class="muted">· ${r.enMeta} en meta</span>` : ' <span class="muted">· sin metas</span>'} ›</span></button>${r.control && !r.agendado && !r.nuevoIB ? `<button type="button" class="btn sm" data-act="nu-ctl" data-id="${esc(k)}" title="Agenda el control BodyGo en su próxima clase: le llega el aviso">📅 Agendar</button>` : ''}</div>`).join('')}</div><button type="button" class="btn sm" data-rc="abrir" style="margin-top:8px">🍲 Recetario</button></details>`; })() : ''}
   <div class="grid2">
     <section class="card pad" style="display:grid;gap:10px;align-content:start">
       <div class="eyebrow">Una idea para tu día</div>
@@ -1912,7 +1914,7 @@ async function nuPanel(code) {
   // si en la base cambió la meta (p. ej. el alumno eligió objetivo en su app) se descarta lo que había en memoria
   const firma = JSON.stringify([m, n.pauta_at]); if (NU_ED[code] && NU_ED[code].firma !== firma) delete NU_ED[code];
   const ed = NU_ED[code] = NU_ED[code] || {}; ed.firma = firma;
-  ed.o = ed.o || { ib: d ? d.f : null, obj: m.obj || 'recomp', aj: m.aj ?? null, dias: m.dias || '3-5', fisico: !!m.fisico, pkg: m.pkg || null, gkg: m.gkg || 0.9, nCom: (n.pauta && n.pauta.nCom) || 4 };
+  ed.o = ed.o || { ib: d ? d.f : null, sexo: m.sexo || (d && d.sexo) || '', obj: m.obj || 'recomp', aj: m.aj ?? null, dias: m.dias || '3-5', fisico: !!m.fisico, pkg: m.pkg || null, gkg: m.gkg || 0.9, nCom: (n.pauta && n.pauta.nCom) || 4 };
   ed.metas = ed.metas || (m.kcal ? { kcal: m.kcal, prot: m.prot, carb: m.carb, gras: m.gras } : null);
   if (ed.metasIb === undefined) ed.metasIb = m.ib || null; // InBody con que se calcularon las metas guardadas
   ed.nota = ed.nota ?? (m.nota || ''); ed.excl = ed.excl || ((n.prefs || {}).excluir || []);
@@ -2001,6 +2003,15 @@ document.addEventListener('input', ev => { const t = ev.target;
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest?.('#rc-box') && ev.target.tagName !== 'TEXTAREA') ev.preventDefault(); }, true);
 // abre la ficha del alumno directo en la sección Nutrición
 function nuIr(code) { fichaAlumno(code, 'nutri'); }
+// agenda el control BodyGo en su próxima clase (o en 7 días si no tiene bloques fijos); el alumno recibe el aviso y el recordatorio del día anterior
+async function nuAgendarControl(code, el) { const a = S.alumnos.get(code); if (!a || !window.__sb) return; let f = null, h = null;
+  for (let i = 1; i <= 14 && !f; i++) { const d = addDays(today(), i); const b = (a.bloques || []).find(k => String(k).startsWith(dayKey(d) + '-')); if (b) { f = d; h = String(b).split('-')[1] || null; } }
+  if (!f) f = addDays(today(), 7);
+  if (!confirm(`¿Agendar el control BodyGo de ${firstName(a.nombre)} para el ${fmtD(f)}${h ? ' a las ' + h : ''}? Le llega el aviso a su app.`)) return;
+  if (el) el.disabled = true;
+  const { error } = await window.__sb.from('eventos').insert({ alumno: code, tipo: 'Evaluación', fecha: f, hora: /^\d\d:\d\d$/.test(h || '') ? h : null, titulo: 'Control BodyGo (cada 4 semanas)', detalle: 'Ven sin comer 2 a 3 horas antes, sin entrenar antes de medirte y con la vejiga vacía. Así el resultado se compara bien con el anterior.' });
+  if (el) el.disabled = false; if (error) { toast('No se pudo agendar: ' + error.message, true); return; }
+  toast(`📅 Control agendado el ${fmtD(f)}. A ${firstName(a.nombre)} le llega el aviso.`); S.nuRes = null; nuResumen(); }
 function nuPintarPanel(code) {
   const box = document.getElementById('fa-nu'); if (!box) return; const ed = NU_ED[code]; const N = NUC(); const a = S.alumnos.get(code) || {}; const o = ed.o; const d = N.datos(a.inbody, o.ib);
   const ibs = (a.inbody || []).filter(x => x && Number(x.peso)).slice().sort((x, y) => String(y.f).localeCompare(String(x.f)));
@@ -2013,8 +2024,9 @@ function nuPintarPanel(code) {
   const dsc = metas ? N.metasDescanso(metas) : null;
   const resumen = card(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Metas diarias</b><span class="small muted">${ob.ic} ${esc(ob.l)} · ${esc((N.ACT.find(x => x[0] === o.dias) || [])[2] || '')}${o.fisico ? ' · trabajo físico' : ''}</span></div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${box4}</div>
+    ${(() => { const al = metas ? N.alertas(Object.assign({}, calc || {}, metas), d, o.sexo) : []; return al.length ? `<div style="display:grid;gap:4px">${al.map(x => `<div class="small" style="border-radius:10px;padding:7px 10px;background:${x.t === 'warn' ? 'var(--warn-soft)' : 'var(--sunk)'}">${x.t === 'warn' ? '⚠️' : 'ℹ️'} ${esc(x.m)}</div>`).join('')}</div>` : `<div class="small" style="color:var(--ok)">✅ Metas dentro de rangos seguros.</div>`; })()}
     ${dsc ? `<div class="small muted">😴 Día de descanso: ${nuN(dsc.kcal)} kcal · C ${nuN(dsc.carb)} g (el alumno lo elige en su app)</div>` : ''}
-    ${d && metas && ed.metasIb && ed.metasIb !== d.f ? `<div class="small" style="background:var(--warn-soft);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>⚠️ Estas metas son del InBody <b>${fmtD(ed.metasIb)}</b>. ¿Las recalculo con el del <b>${fmtD(d.f)}</b>?</span><button type="button" class="btn sm pri" data-act="nu-ib" data-id="${esc(code)}" data-v="${esc(d.f)}">Usar InBody ${fmtD(d.f)}</button></div>` : ''}
+    ${d && metas && ed.metasIb && ed.metasIb !== d.f ? `<div class="small" style="background:var(--warn-soft);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>⚠️ Estas metas son del InBody <b>${fmtD(ed.metasIb)}</b>. ¿Las recalculo con el del <b>${fmtD(d.f)}</b>?${(() => { const e2 = N.evolucion(a.inbody, o.obj, d.f); return e2 ? `<br>📈 Desde el control anterior: <b>${esc(e2.txt)}</b>${e2.dk ? ` <button type="button" class="btn sm" data-act="nu-evo" data-id="${esc(code)}" data-v="${e2.dk}">Aplicar ${e2.dk > 0 ? '+' : ''}${e2.dk} kcal</button>` : ''}` : ''; })()}</span><button type="button" class="btn sm pri" data-act="nu-ib" data-id="${esc(code)}" data-v="${esc(d.f)}">Usar InBody ${fmtD(d.f)}</button></div>` : ''}
     ${ed.cambio ? `<div class="small" style="color:var(--warn);font-weight:600">Cambiaste el número de comidas: toca <b>↻ Nueva pauta</b> para rehacerla.</div>` : ''}`);
   // 2 · cálculo (plegado): InBody, evolución, objetivo, actividad y ajustes
   const ev = N.evolucion(a.inbody, o.obj, d && d.f); const fs = v => v == null ? '—' : (v > 0 ? '+' : '') + String(Math.round(v * 10) / 10).replace('.', ',') + ' kg';
@@ -2024,6 +2036,7 @@ function nuPintarPanel(code) {
       <div class="small">${d ? `Peso <b>${f1(d.peso)} kg</b> · grasa ${f1(d.pgc)} % · masa libre de grasa ${f1(d.mlg)} kg · basal <b>${nuN(b?.v)} kcal</b> <span class="muted">(${b ? (b.src === 'InBody' ? 'del InBody' : 'Katch-McArdle') : 'falta % grasa'})</span>` : 'Sube el InBody (foto, PDF o a mano) en la pestaña <b>Cuerpo</b>.'}</div>
       ${ev ? `<div class="small" style="background:var(--sunk);border-radius:10px;padding:8px 10px">📈 Desde ${fmtD(ev.desde)}: peso ${fs(ev.peso)} · grasa ${fs(ev.grasa)} · músculo ${fs(ev.musc)}<br><b>${esc(ev.txt)}</b>${ev.dk < 0 && ev.musc != null && ev.musc < -0.3 ? `<br><span style="color:var(--warn)">Ojo: también bajó músculo. Si el día anterior comió bajo en carbos o no se midió igual, puede ser agua: confírmalo antes de restar.</span>` : ''}${ev.dk && metas ? ` <button type="button" class="btn sm" data-act="nu-evo" data-id="${esc(code)}" data-v="${ev.dk}">Aplicar ${ev.dk > 0 ? '+' : ''}${ev.dk} kcal</button>` : ''}</div>` : ''}
       <div><div class="small muted" style="margin-bottom:4px">Objetivo</div><div class="chips" style="flex-wrap:wrap">${Object.entries(N.OBJ).map(([k, x]) => `<button type="button" class="chip" data-act="nu-obj" data-id="${esc(code)}" data-v="${k}" aria-pressed="${o.obj === k}">${x.ic} ${esc(x.l)}</button>`).join('')}</div></div>
+      <div><div class="small muted" style="margin-bottom:4px">Sexo <span style="font-weight:500">(ajusta proteína y mínimos)</span></div><div class="chips" style="flex-wrap:wrap">${[['m', '♀ Mujer'], ['h', '♂ Hombre']].map(([k, l]) => `<button type="button" class="chip" data-act="nu-sexo" data-id="${esc(code)}" data-v="${k}" aria-pressed="${(o.sexo || (d && d.sexo)) === k}">${l}</button>`).join('')}</div></div>
       <div><div class="small muted" style="margin-bottom:4px">Actividad</div><div class="chips" style="flex-wrap:wrap">${N.ACT.map(([k, f, l]) => `<button type="button" class="chip" data-act="nu-dias" data-id="${esc(code)}" data-v="${k}" aria-pressed="${o.dias === k}">${esc(l)}</button>`).join('')}<button type="button" class="chip" data-act="nu-fisico" data-id="${esc(code)}" aria-pressed="${o.fisico}">🛠️ Trabajo físico</button></div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
         <label class="f">Ajuste kcal (%)<input type="text" inputmode="numeric" class="nu-o" data-k="aj" data-nu="${esc(code)}" value="${esc(o.aj ?? ob.def)}" ${ob.aj[0] === ob.aj[1] ? 'disabled' : ''}><span class="small muted" style="font-weight:500">${ob.aj[0] === ob.aj[1] ? 'sin ajuste' : ob.aj[0] + ' a ' + ob.aj[1]}</span></label>
@@ -2085,7 +2098,7 @@ function nuLeerMetas(code) { const ed = NU_ED[code]; const v = {}; document.quer
   if (!v.kcal && (v.prot || v.carb || v.gras)) v.kcal = v.prot * 4 + v.carb * 4 + v.gras * 9; ed.metas = v.kcal ? v : null; const nt = document.querySelector('#fa-nu .nu-nota'); if (nt) ed.nota = nt.value.trim().slice(0, 160); return ed.metas; }
 async function nuGuardar(code, el, conPauta) { const ed = NU_ED[code]; const m = nuLeerMetas(code);
   if (!m) { toast('Faltan las metas', true); return; } if (m.kcal < 800 || m.kcal > 6000) { toast('Revisa las calorías', true); return; }
-  const meta = Object.assign({}, m, { obj: ed.o.obj, aj: ed.o.aj ?? NUC().OBJ[ed.o.obj].def, dias: ed.o.dias, fisico: ed.o.fisico, pkg: ed.o.pkg, gkg: ed.o.gkg, nota: ed.nota, fuente: 'coach', revisar: false, desde: today() });
+  const meta = Object.assign({}, m, { sexo: ed.o.sexo || '', obj: ed.o.obj, aj: ed.o.aj ?? NUC().OBJ[ed.o.obj].def, dias: ed.o.dias, fisico: ed.o.fisico, pkg: ed.o.pkg, gkg: ed.o.gkg, nota: ed.nota, fuente: 'coach', revisar: false, desde: today() });
   const d = nuIB(code); if (d) meta.ib = d.f;
   const upd = { meta, updated_at: new Date().toISOString() }; if (conPauta && ed.pauta) { ed.pauta.nCom = ed.pauta.comidas.length; ed.pauta.fecha = today(); delete ed.pauta.base; upd.pauta = ed.pauta; upd.pauta_at = new Date().toISOString(); }
   el.disabled = true; const { error } = await window.__sb.from('nutricion').update(upd).eq('alumno', code); el.disabled = false;
@@ -2101,6 +2114,7 @@ async function nuActivar(code, on, el) { const nom = firstName((S.alumnos.get(co
 function nuAccion(act, code, el) { const ed = NU_ED[code]; if (!ed) { toast('Cierra y abre la ficha de nuevo', true); return; } const N = NUC();
   if (act === 'nu-obj') { ed.o.obj = el.dataset.v; ed.o.aj = null; ed.o.pkg = null; nuRecalc(code); return; }
   if (act === 'nu-dias') { ed.o.dias = el.dataset.v; nuRecalc(code); return; }
+  if (act === 'nu-sexo') { ed.o.sexo = el.dataset.v; nuRecalc(code); return; }
   if (act === 'nu-fisico') { ed.o.fisico = !ed.o.fisico; nuRecalc(code); return; }
   if (act === 'nu-ib') { ed.o.ib = el.dataset.v; nuRecalc(code); toast('Metas recalculadas con el InBody ' + fmtD(el.dataset.v) + ': revisa y envía'); return; }
   if (act === 'nu-usar') { const d = nuIB(code); const c = d && N.calcMetas(d, ed.o); if (!c) return; nuLeerMetas(code);
@@ -2143,10 +2157,14 @@ document.addEventListener('input', e => { const t = e.target; if (!t.classList?.
 async function nuResumen() { if (S.nuRes || S.nuResCargando || !window.__sb) return; S.nuResCargando = true;
   try { const { data: ns } = await window.__sb.from('nutricion').select('alumno,meta').eq('activo', true); const m = new Map();
     if ((ns || []).length) { const { data: lg } = await window.__sb.from('comidas_log').select('alumno,fecha,kcal,prot').gte('fecha', addDays(today(), -6)).in('alumno', ns.map(n => n.alumno));
+      const { data: evs } = await window.__sb.from('eventos').select('alumno,fecha,hora,titulo').gte('fecha', today()).ilike('titulo', 'Control BodyGo%').in('alumno', ns.map(n => n.alumno));
       ns.forEach(n => { const rs = (lg || []).filter(r => r.alumno === n.alumno); const porDia = {}; rs.forEach(r => { const d = porDia[r.fecha] = porDia[r.fecha] || { kcal: 0, prot: 0 }; d.kcal += Number(r.kcal) || 0; d.prot += Number(r.prot) || 0; });
         const mt = n.meta || {}; const dias = Object.keys(porDia).length;
         const enMeta = mt.kcal ? Object.values(porDia).filter(d => Math.abs(d.kcal - mt.kcal) <= mt.kcal * 0.1 && (!mt.prot || d.prot >= mt.prot * 0.9)).length : 0;
-        m.set(n.alumno, { dias, enMeta, conMeta: !!mt.kcal, revisar: !!mt.revisar }); }); }
+        // control cada 4 semanas: días desde el último InBody, si hay uno nuevo después de las metas y si ya está agendado
+        const ibs = ((S.alumnos.get(n.alumno) || {}).inbody || []).filter(x => x && Number(x.peso)).map(x => x.f).sort(); const ult = ibs[ibs.length - 1] || null;
+        const dIB = ult ? Math.round((parseISO(today()) - parseISO(ult)) / 864e5) : null; const ag = (evs || []).filter(e => e.alumno === n.alumno).sort((x, y) => x.fecha.localeCompare(y.fecha))[0] || null;
+        m.set(n.alumno, { dias, enMeta, conMeta: !!mt.kcal, revisar: !!mt.revisar, dIB, nuevoIB: !!(ult && mt.kcal && mt.ib && ult > mt.ib), control: dIB == null || dIB >= 28, agendado: ag }); }); }
     S.nuRes = m; } catch (_) { S.nuRes = new Map(); } S.nuResCargando = false; if (S.view === 'alumnos' || S.view === 'inicio') render(); }
 const nuPill = code => { const r = S.nuRes && S.nuRes.get(code); if (r == null) return ''; if (r.revisar) return ` <button type="button" class="pill" data-act="nu-ir" data-id="${esc(code)}" title="Eligió objetivo: revisa y envía su pauta" style="background:var(--warn-soft);color:var(--warn);border:0;cursor:pointer">🥗 pauta por revisar ›</button>`;
   const x = r.dias; return ` <span class="pill" title="Nutrición: días registrados en los últimos 7" style="background:${x >= 5 ? 'var(--ok-soft)' : x >= 3 ? 'var(--warn-soft)' : 'var(--crit-soft)'};color:${x >= 5 ? 'var(--ok)' : x >= 3 ? 'var(--warn)' : 'var(--crit)'}">🥗 ${x}/7</span>`; };
@@ -3388,6 +3406,7 @@ document.addEventListener('click', e => {
   if (act === 'inb-manual') { e.preventDefault(); e.stopPropagation(); inbodyManual(id); return; }
   if (act === 'nu-on' || act === 'nu-off') { e.preventDefault(); e.stopPropagation(); nuActivar(id, act === 'nu-on', el); return; }
   if (act === 'nu-ir') { e.preventDefault(); e.stopPropagation(); nuIr(id); return; }
+  if (act === 'nu-ctl') { e.preventDefault(); e.stopPropagation(); nuAgendarControl(id, el); return; }
   if (act && act.startsWith('nu-')) { e.preventDefault(); e.stopPropagation(); nuAccion(act, id, el); return; }
   if (act === 'invitar') { e.preventDefault(); e.stopPropagation(); invitarAlumno(id, el); return; }
   if (act === 'ag-abrir') { e.preventDefault(); if (window.tlAbrirAgenda) window.tlAbrirAgenda('prox'); else document.getElementById('tl-agb')?.click(); return; }
