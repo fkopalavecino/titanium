@@ -99,7 +99,6 @@
       { t: 'Merluza a la plancha con quínoa y ensalada', fijo: [[ENS, '', 200]], v: [['Merluza / reineta', 'cocido'], ['Quínoa', 'cocido'], ['Palta']] },
       { t: 'Carne a la cacerola con puré', fijo: [['Zanahoria', 'cocido', 60], ['Cebolla', '', 30], [ENS, '', 100]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Puré de papas (con leche)'], ['Aceite de oliva']] },
       { t: 'Salteado de vacuno al wok con arroz', fijo: [['Pimentón', '', 50], ['Cebolla', '', 40], ['Zanahoria', 'cocido', 40]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Anticuchos de pollo con papas cocidas', fijo: [['Pimentón', '', 60], ['Cebolla', '', 40], [ENS, '', 100]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
       { t: 'Arroz chaufa de pollo', fijo: [['Huevo entero', '', 50], ['Pimentón', '', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Tallarines con salsa de tomate y pollo', fijo: [['Tomate', '', 120], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Fideos / pasta', 'cocido'], ['Aceite de oliva']] },
       { t: 'Lomo saltado liviano', fijo: [['Tomate', '', 80], ['Cebolla', '', 50], ['Pimentón', '', 40]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
