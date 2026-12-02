@@ -469,10 +469,12 @@ function progSes() { const pr = S.a.programa; if (!pr?.familia) return [];
 function progEstado() {
   const pr = S.a.programa; const ses = progSes(); if (!ses.length) return null;
   const ids = new Set(ses.map(([id]) => id)); const pos = new Map(ses.map(([id], i) => [id, i])); const t = today();
+  // rutina de otro nivel del mismo programa: cuenta por su número de día (así no se repite la sesión anterior)
+  const posDe = rid => { if (pos.has(rid)) return pos.get(rid); const o = S.rutinas.get(rid); if (!o || o.familia !== pr.familia) return undefined; const i = ses.findIndex(([, x]) => (x.dia || 0) === (o.dia || 0)); return i < 0 ? undefined : i; };
   let last = -1, hechas = 0;
   for (const r of S.clases) { if (r.fecha > t || (pr.inicio && r.fecha < pr.inicio)) continue;
-    if (r.hora === 'libre' || r.asis === 'ausente' || !(r.asis === 'presente' || r.aprobada || r.rpe != null || (r.ej || []).length)) continue; if (r.rutina && !ids.has(r.rutina)) continue;
-    hechas++; last = r.rutina ? pos.get(r.rutina) : (last + 1) % ses.length; }
+    if (r.hora === 'libre' || r.asis === 'ausente' || !(r.asis === 'presente' || r.aprobada || r.rpe != null || (r.ej || []).length)) continue; if (r.rutina && posDe(r.rutina) === undefined) continue;
+    hechas++; last = r.rutina ? posDe(r.rutina) : (last + 1) % ses.length; }
   const semana = pr.inicio ? Math.max(1, Math.floor(diffDays(pr.inicio, t) / 7) + 1) : 1; const total = Number(pr.semanas) || 6;
   const idx = (last + 1) % ses.length;
   return { pr, ses, next: ses[idx], idx, hechas, semana, total };

@@ -764,12 +764,14 @@ function progEstado(a, fecha) {
   const ids = new Set(ses.map(([id]) => id)); const f = fecha || today();
   let hechas = 0, lastIdx = -1;
   const pos = new Map(ses.map(([id], i) => [id, i]));
+  // sesión hecha con la rutina de otro nivel del mismo programa (ej. le pusiste la Intermedio un día): cuenta por su número de día, así no se repite la anterior
+  const posDe = rid => { if (pos.has(rid)) return pos.get(rid); const o = S.rutinas.get(rid); if (!o || o.familia !== pr.familia) return undefined; const i = ses.findIndex(([, x]) => (x.dia ?? 0) === (o.dia ?? 0)); return i < 0 ? undefined : i; };
   // cuenta como hecha si asistió, si la aprobaste, si el alumno la terminó en su app (marcó RPE) o si anotó ejercicios aunque no la cerrara; las sesiones libres no mueven el programa
   const hecha = r => r && r.asis !== 'ausente' && (r.asis === 'presente' || r.aprobada || (r.rpe != null && r.rpe !== '') || (r.ej || []).length > 0);
   for (const df of [...S.dias.keys()].sort()) { if (df >= f || (pr.inicio && df < pr.inicio)) continue; const d = S.dias.get(df);
     for (const h of Object.keys(d.bloques||{}).sort()) { if (h === 'libre') continue; const r = d.bloques[h][a.codigo];
-      if (!hecha(r) || (r.rutina && !ids.has(r.rutina))) continue;
-      hechas++; lastIdx = r.rutina ? pos.get(r.rutina) : (lastIdx + 1) % ses.length; } }
+      if (!hecha(r) || (r.rutina && posDe(r.rutina) === undefined)) continue;
+      hechas++; lastIdx = r.rutina ? posDe(r.rutina) : (lastIdx + 1) % ses.length; } }
   const total = Number(pr.semanas) || 6;
   const semana = pr.inicio ? Math.max(1, Math.floor(diffDays(pr.inicio, f) / 7) + 1) : 1;
   const idx = (lastIdx + 1) % ses.length;
