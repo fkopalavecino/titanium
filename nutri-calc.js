@@ -280,7 +280,10 @@
   const sinTilde = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   // cambia el alimento en el título si aparece (Salmón al horno con camote → Pollo al horno con camote)
   function retitular(t, viejo, nuevo) { if (!t) return t; const cands = [viejo.toLowerCase().replace(/\s*\(.*\)/, ''), corto(viejo), corto(viejo).split(' ')[0]].filter(x => x && x.length > 2);
-    for (const c of cands) { const st = sinTilde(t), i = st.indexOf(sinTilde(c)); if (i >= 0) { let nw = corto(nuevo); if (i === 0) nw = nw[0].toUpperCase() + nw.slice(1); const pl = (st.slice(i + c.length).match(/^(es|s)(?![a-z])/) || [''])[0]; return t.slice(0, i) + nw + t.slice(i + c.length + pl.length); } }
+    for (const c of cands) { const st = sinTilde(t), i = st.indexOf(sinTilde(c)); if (i >= 0) { let nw = corto(nuevo); if (i === 0) nw = nw[0].toUpperCase() + nw.slice(1); const pl = (st.slice(i + c.length).match(/^(es|s)(?![a-z])/) || [''])[0]; let r = t.slice(0, i) + nw + t.slice(i + c.length + pl.length);
+        // la preparación tiene que calzar con el alimento nuevo: el atún en lata no va «a la plancha»
+        if (/Atún|Jurel|Clara|Huevo|Jamón|Quesillo|Queso|Yogur|Tofu/.test(nuevo)) r = r.replace(/\s+(a la plancha|al horno|asad[oa]s?|al jugo|grillad[oa]s?|a la parrilla)(?=\s|,|$)/i, '');
+        return r; } }
     return null; }
   // ¿la opción da los mismos macros de la comida? (kcal ±8 %, proteína ±15 %)
   function err(items, meta) { const t = suma(items); return Math.abs(t.kcal - meta.kcal) / Math.max(1, meta.kcal) + Math.abs(t.prot - meta.prot) / Math.max(10, meta.prot); }
