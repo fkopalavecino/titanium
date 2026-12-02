@@ -516,7 +516,7 @@ const CORPORAL_RE = /\bbandas?\b|dominada|pull-?up|chin-?up|fondos|\bdips\b|flex
 // orden: tiempo explícito en la dosis > reps explícitas en la dosis > nombre del ejercicio
 const SEG2_RE = /(\d+)(?:\s*[–-]\s*\d+)?\s*(s|seg(?:undos?)?|"|min(?:utos?)?)(?![a-z])/i;
 // saltos / pliometría: solo reps, sin kg
-const SALTO_RE = /salto|jump|pogo|brinco|pliom[eé]tric|skipping|step-?up explosivo|burpee/i;
+const SALTO_RE = /salto|flexi[oó]n(?:es)?\b.*pausa|jump|pogo|brinco|pliom[eé]tric|skipping|step-?up explosivo|burpee/i;
 const AYUDA_RE = /\bbandas?\b|dominada|pull-?up|chin-?up|fondos|\bdips\b|muscle-?up|flexiones|flexi[oó]n de brazos|push-?up|n[oó]rdico/i;
 function tipoEj(e) { const t = tipoEj0(e); if (t !== 'tiempo' && SALTO_RE.test(e.nombre || '')) return 'reps';
   // peso corporal: dominadas, fondos, flexiones, nórdico… muestran el botón Libre/Banda/Lastre; el resto (superman, toque de hombro…) solo reps
