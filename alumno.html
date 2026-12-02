@@ -2717,9 +2717,9 @@ setInterval(() => { const els = document.querySelectorAll('[data-nucd]'); if (!e
   if (fin && !(document.activeElement && document.activeElement.matches('input,textarea'))) render(true); }, 1000);
 // recetas de cada comida: primero las de la pauta del profe y después otras preparaciones que cuadran igual (fijas por el día)
 const NU_REC_N = 5; // recetas por comida
-const NU_PL_K = d => 'tl-nu-pl-' + d;
+const NU_PL_K = d => 'tl-nu-pl2-' + d; // v2: recetas clásicas (2 dic 2026)
 function nuExtrasTodo() { const f = today(); let m = {}; try { m = JSON.parse(localStorage.getItem(NU_PL_K(f)) || '{}'); } catch (_) {} return m; }
-function nuGuardarExtrasTodo(m) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('tl-nu-pl-') && k !== NU_PL_K(today())) localStorage.setItem(k, '{}'); } localStorage.setItem(NU_PL_K(today()), JSON.stringify(m)); } catch (_) {} }
+function nuGuardarExtrasTodo(m) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('tl-nu-pl') && k !== NU_PL_K(today())) localStorage.setItem(k, '{}'); } localStorage.setItem(NU_PL_K(today()), JSON.stringify(m)); } catch (_) {} }
 function nuExtras(ci) { const P = S.nu?.pauta, N = NUT(); if (!P || !N) return []; const c = P.comidas[ci]; if (!c) return [];
   const falta = Math.max(0, NU_REC_N - c.ops.length); if (!falta) return [];
   const firma = c.k + '|' + (c.meta?.kcal || 0) + '|' + c.ops.map(o => o.t || '').join('/') + '|' + nuExcl().join(','); const m = nuExtrasTodo();
