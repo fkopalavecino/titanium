@@ -116,7 +116,7 @@
     once: [
       { t: 'Marraqueta con atún, tomate y palta', fijo: [['Tomate', '', 60]], v: [['Atún en agua (escurrido)'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Pan con palta y huevo', fijo: [['Huevo entero', '', 50]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Barros Jarpa liviano (jamón y queso)', ord: 5, fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
+      { t: 'Barros Jarpa liviano (jamón y queso)', fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
       { t: 'Sándwich de pavo, lechuga y palta', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Palta']] },
       { t: 'Wrap de pollo con lechuga, tomate y palta', fijo: [['Lechuga', '', 30], ['Tomate', '', 50]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Hallulla con quesillo y tomate', fijo: [['Tomate', '', 60]], v: [['Quesillo'], ['Pan hallulla'], ['Palta']] },
@@ -124,6 +124,7 @@
       { t: 'Sándwich de pollo, tomate y mayo light', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Pechuga de pollo', 'cocido'], ['Pan marraqueta'], ['Mayonesa light']] },
       { t: 'Bowl de yogur griego con avena, frutas y nueces', prim: 1, ord: 1, fijo: [['Plátano', '', 50], ['Frutillas', '', 60]], v: [['Yogur griego natural 0%'], ['Avena en hojuelas'], ['Nueces']] },
       { t: 'Batido de whey con leche y plátano', std: 1, ord: 3, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Omelette con tomate y tostada', ord: 5, fijo: [['Huevo entero', '', 100], ['Tomate', '', 60], ['Espinaca', '', 30]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Porridge de avena con leche y plátano', ord: 4, fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Pan pita con tofu, pepino y palta', veg: 1, fijo: [['Pepino', '', 60], ['Tomate', '', 50]], v: [['Tofu'], ['Pan pita integral'], ['Palta']] },
     ],
