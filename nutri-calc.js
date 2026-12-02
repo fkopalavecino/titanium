@@ -130,14 +130,13 @@
     ],
     cena: [
       { t: 'Ensalada de fideos con pollo, tomate y palta', fijo: [['Tomate', '', 80], ['Zapallo italiano', '', 60], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Fideos / pasta', 'cocido'], ['Palta']] },
-      { t: 'Wrap de pollo con verduras salteadas', std: 1, fijo: [['Pimentón', '', 50], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
+      { t: 'Wrap de pollo con verduras salteadas', std: 1, ord: 2, fijo: [['Pimentón', '', 50], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Pollo al horno con papitas doradas y ensalada', prim: 1, ord: 1, fijo: [[ENS, '', 150]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Carne molida con arroz y ensalada', fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Carne molida con arroz y ensalada', std: 1, ord: 3, fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Huevos con ensalada, pan y palta', fijo: [[ENS, '', 150], ['Huevo entero', '', 100]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Salmón con quínoa y brócoli', fijo: [['Brócoli', 'cocido', 150]], v: [['Salmón', 'cocido'], ['Quínoa', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Tortilla de claras con verduras y papas', fijo: [['Huevo entero', '', 50], ['Espinaca', '', 40], ['Champiñones', '', 60], ['Pimentón', '', 40]], v: [['Clara de huevo'], ['Papa', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Merluza al horno con camote y porotos verdes', fijo: [['Porotos verdes', 'cocido', 150]], v: [['Merluza / reineta', 'cocido'], ['Camote', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Fajitas de vacuno con pimentón y palta', elab: 1, fijo: [['Pimentón', '', 80], ['Cebolla', '', 40]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
+      { t: 'Omelette de verduras con pan', ord: 5, sinPostre: 1, fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40], ['Tomate', '', 60], ['Pimentón', '', 40]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Merluza al horno con camote y porotos verdes', ord: 4, fijo: [['Porotos verdes', 'cocido', 150]], v: [['Merluza / reineta', 'cocido'], ['Camote', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pavo salteado con arroz integral y verduras', fijo: [['Zapallo italiano', '', 100], ['Zanahoria', 'cocido', 50]], v: [['Pechuga de pavo', 'cocido'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pollo al jugo con fideos integrales y champiñones', fijo: [['Champiñones', '', 80], ['Espinaca', '', 40]], v: [['Pechuga de pollo', 'cocido'], ['Fideos integrales', 'cocido'], ['Aceite de oliva']] },
       { t: 'Ensalada chilena con pollo y papas', fijo: [['Tomate', '', 120], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
@@ -152,7 +151,7 @@
   const PASO = n => UNI[n] ? UNI[n][0] : /Aceite|Mantequilla de maní|Almendras|Nueces|Maní|chía|Linaza|whey|Proteína vegetal/.test(n) ? 5 : 10;
   const FRUTA = /Plátano|Manzana|Pera|Piña|Mandarina|Naranja|Kiwi|Durazno|Uvas|Mango|Melón|Sandía|Arándanos|Frutillas|Frambuesas/;
   const POSTRE = ['Naranja', 'Manzana', 'Pera', 'Mandarina', 'Kiwi', 'Durazno', 'Plátano'];
-  ['almuerzo', 'cena'].forEach(k => (T[k] || []).forEach((t, i) => { if (!t.fijo.some(([n]) => FRUTA.test(n))) t.fijo.push([POSTRE[i % POSTRE.length], '', 120]); }));
+  ['almuerzo', 'cena'].forEach(k => (T[k] || []).forEach((t, i) => { if (!t.sinPostre && !t.fijo.some(([n]) => FRUTA.test(n))) t.fijo.push([POSTRE[i % POSTRE.length], '', 120]); }));
   const TOPE = n => /Aceite/.test(n) ? 25 : /Tofu/.test(n) ? 250 : /Tempeh|Seitán|Edamame/.test(n) ? 200 : /Lentejas|Porotos|Garbanzos/.test(n) ? 350 : /cottage/.test(n) ? 300 : FRUTA.test(n) ? 250 : /Pan de molde|Pan pita/.test(n) ? 150 : /whey|Proteína vegetal/.test(n) ? 50 : /Jamón de pavo/.test(n) ? 120 : /Quesillo/.test(n) ? 200 : /Tortilla de trigo/.test(n) ? 80 : /Galletas de arroz/.test(n) ? 54 : /Plátano|Manzana|Pera|Piña|Mandarina|Arándanos/.test(n) ? 250 : /Chía|chía/.test(n) ? 30 : /Mantequilla de maní|Almendras|Nueces|Maní/.test(n) ? 40 : /Palta/.test(n) ? 120 : /Clara/.test(n) ? 330 : /Huevo entero/.test(n) ? 200 : /Pan/.test(n) ? 200 : /Avena/.test(n) ? 120 : /Yogur/.test(n) ? 400 : 450;
   const mac = (f, g) => ({ kcal: f.kcal * g / 100, prot: f.prot * g / 100, carb: f.carb * g / 100, gras: f.gras * g / 100 });
   function suma(items) { return items.reduce((t, it) => { const f = food(it.n, it.e); if (!f) return t; const m = mac(f, it.g); return { kcal: t.kcal + m.kcal, prot: t.prot + m.prot, carb: t.carb + m.carb, gras: t.gras + m.gras }; }, { kcal: 0, prot: 0, carb: 0, gras: 0 }); }
