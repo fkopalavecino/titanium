@@ -636,6 +636,7 @@ const compTxt = (r, dif) => { if (!r) return ''; const s = v => String(Math.roun
   return p.join(' · ') + (r.exacto ? '' : ' <span style="opacity:.7">(' + (dif ? dif(r.f) : r.f) + ')</span>'); };
 
 document.addEventListener('change', async ev => { const f = ev.target; if (f.id !== 'inb-file' || !f.files?.[0]) return;
+  if ((S.a?.inbody || []).some(x => x && x.pend)) { f.value = ''; toast('Ya tienes un InBody esperando aprobación de tu profe'); return; }
   const file = f.files[0]; S.ibNew = { file, estado: 'leyendo', vals: {}, f: today(), prev: URL.createObjectURL(file), sexo: (S.inbody.slice().reverse().find(x => x.sexo) || {}).sexo || '' }; S.v = 'progreso'; render();
   document.getElementById('ib-card')?.scrollIntoView({ block: 'start' });
   try { const r = await window.tlInbodyLeer(file, pct => { const e = document.getElementById('ib-pct'); if (e) e.textContent = pct + ' %'; });
@@ -1775,7 +1776,8 @@ V.progreso = () => {
     <div class="small muted">Última medición ${esc(fmtD(m1.f))}${md.length > 1 ? ' · comparado con ' + esc(fmtD(m0.f)) : ''}</div></section>` : '';
   const C = IBC(); const ib = S.inbody; const ibL = ib[ib.length - 1];
   const profeIB = esc(String(S.cfg?.coach || 'tu profe').split(' ')[0]);
-  const upBtn = (txt, pri) => `<div class="small muted" style="text-align:center">📋 Tu InBody y tu cintura los registra ${profeIB} el día de tu evaluación.</div>`;
+  const ibHayPend = (S.a?.inbody || []).some(x => x && x.pend);
+  const upBtn = (txt, pri) => ibHayPend ? `<div class="small muted" style="text-align:center">⏳ Podrás subir otro InBody cuando tu profe apruebe el que enviaste.</div>` : `<span style="position:relative;display:block" class="btn ${pri ? 'pri' : ''}"><span style="display:flex;align-items:center;justify-content:center;min-height:46px">📷 ${txt.replace(/^＋\s*/, '')}</span><input type="file" accept="image/*" id="inb-file" style="position:absolute;inset:0;opacity:0;cursor:pointer"></span><div class="small muted" style="text-align:center">Tu profe lo revisa y lo aprueba antes de que cuente.</div>`;
   const upBtnViejo = (txt, pri) => `<label class="btn ${pri ? 'pri' : ''}" style="position:relative;overflow:hidden">${txt}<input type="file" accept="image/*" id="inb-file" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>`;
   let inbCard;
   if (S.ibNew && S.ibNew.estado === 'leyendo') inbCard = `<section class="card" id="ib-card"><h2>InBody</h2><div class="row" style="align-items:center;gap:14px"><img src="${S.ibNew.prev}" alt="" style="width:64px;height:84px;object-fit:cover;border-radius:8px"><div><b>Leyendo tus datos…</b><div class="small muted">Esto toma unos segundos · <span id="ib-pct">0 %</span></div></div></div></section>`;
@@ -1820,7 +1822,7 @@ V.progreso = () => {
       ${S.ibVer === 'hist' && ib.length > 1 ? `<div style="display:grid;gap:6px">${ib.slice().reverse().map(x => `<div class="row small" style="align-items:center"><span style="display:flex;align-items:center;gap:8px">${S.urls[x.img] ? `<img src="${esc(S.urls[x.img])}" data-zoom="1" alt="Informe ${esc(fmtD(x.f))}" style="width:30px;height:40px;object-fit:cover;border-radius:5px;cursor:zoom-in">` : ''}${esc(fmtD(x.f))}</span><span class="muted">${[['peso', 'kg'], ['pgc', '%'], ['mme', 'kg músc.']].filter(([k]) => x[k] != null).map(([k, u]) => fmtN(x[k], 1) + ' ' + u).join(' · ') || 'sin datos'}</span>${ibDelBtn(x, true)}</div>`).join('')}</div>` : ''}
       ${S.ibVer === 'inf' && S.urls[ibL.img] ? `<img src="${esc(S.urls[ibL.img])}" data-zoom="1" alt="Informe InBody ${esc(fmtD(ibL.f))}" style="width:100%;max-height:280px;object-fit:contain;border-radius:10px;background:var(--sunk);cursor:zoom-in">` : ''}
       ${ibDelBtn(ibL, false)}${upBtn('＋ Subir nuevo InBody', false)}</section>`; }
-  const tab = S.ptab || (S.fotoUp ? 'fotos' : S.evalFirst ? 'cuerpo' : 'entreno');
+  const tab = S.ptab || (S.fotoUp ? 'fotos' : (S.evalFirst || !(S.inbody || []).length) ? 'cuerpo' : 'entreno');
   const TABS = [['entreno', '💪 Entreno'], ['cuerpo', '📊 Cuerpo'], ['fotos', '📸 Fotos']];
   const nom = n => n.replace(/^\d+[ab]? · /, '');
   const PR = progresoEj(best);
@@ -1900,17 +1902,14 @@ function detalleEj(e, nom) {
   <section class="card">${e.seg ? '' : `<div class="chips"><button class="chip" data-pmet="kg" aria-pressed="${!fz}">Peso</button><button class="chip" data-pmet="fz" aria-pressed="${fz}">Fuerza estimada</button></div>`}${chart}${fz ? '<div class="small muted" style="font-size:12px">Fuerza estimada: lo que podrías levantar a 1 repetición, calculado con tus kilos y repeticiones.</div>' : ''}</section>
   <section class="card"><h2>Historial</h2>${e.dias.slice().reverse().map(d => `<div class="row small" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(DL[dayKey(d.f)] + ' ' + fmtD(d.f))}</span><b style="white-space:nowrap" class="${d.rec ? 'red' : ''}">${esc(fmtSet(d.s))}${d.rec ? ' · Récord' : ''}</b></div>`).join('')}</section>`;
 }
-function inbodyPerfilCard() { const ls = (S.a?.inbody || []).filter(x => x && Number(x.peso)); const pend = ls.some(x => x.pend); const ok = ls.filter(x => !x.pend).sort((a, b) => String(b.f || '').localeCompare(String(a.f || '')))[0];
-  const up = t => `<span style="position:relative;display:block" class="btn ${ok ? '' : 'pri'}"><span style="display:flex;align-items:center;justify-content:center;min-height:46px">${t}</span><input type="file" accept="image/*" id="inb-file" style="position:absolute;inset:0;opacity:0;cursor:pointer"></span>`;
-  return `<section class="card" style="gap:8px"><h2>📊 Mi InBody</h2>${pend ? '<div class="small" style="color:var(--warn)">⏳ Tienes un InBody en revisión. Tu profe tiene que aprobarlo.</div>' : ok ? `<div class="small muted">Último: ${esc(ok.f || '')} · ${esc(String(ok.peso))} kg${ok.pgc != null ? ' · ' + esc(String(ok.pgc)) + '% grasa' : ''}</div>${up('📷 Subir un InBody nuevo')}` : `<div class="small muted">Sube la foto de tu InBody / BodyGo. Tu profe lo revisa y lo aprueba.</div>${up('📷 Subir mi InBody')}`}</section>`; }
 V.plan = () => {
-  const p = planActual(); if (!p) return `<h1>Mi perfil</h1>${perfilCard()}${inbodyPerfilCard()}${fichaCard()}${avisosCard()}<div class="card"><div class="muted">Todavía no tienes un plan registrado. Habla con Franco.</div></div><button class="btn" data-tour="1">▶ Ver el tour de la app</button><button class="btn" style="background:transparent;border:0;color:#a69ea3;text-decoration:underline;min-height:40px" onclick="if(confirm('¿Cerrar sesión? Tendrás que pedir un código nuevo para volver a entrar.'))tlLogout()">Cerrar sesión</button>`;
+  const p = planActual(); if (!p) return `<h1>Mi perfil</h1>${perfilCard()}${fichaCard()}${avisosCard()}<div class="card"><div class="muted">Todavía no tienes un plan registrado. Habla con Franco.</div></div><button class="btn" data-tour="1">▶ Ver el tour de la app</button><button class="btn" style="background:transparent;border:0;color:#a69ea3;text-decoration:underline;min-height:40px" onclick="if(confirm('¿Cerrar sesión? Tendrás que pedir un código nuevo para volver a entrar.'))tlLogout()">Cerrar sesión</button>`;
   const usadas = presentes(p.inicio, p.fin ? addDays(p.fin, -1) : null); const tot = p.clases || S.a.clases || 0; const ab = abonado(p); const saldo = Math.max(0, (p.monto || 0) - ab);
   // días fijos; si entrena fuera del horario normal, se toman de sus clases agendadas de las próximas 2 semanas
   const fijos = (S.a.bloques || []).length ? S.a.bloques : [...new Set((S.clases || []).filter(r => r.extra && !r.quitado && !(r.reag_de && r.reag_de.recup) && r.fecha >= today() && r.fecha <= addDays(today(), 13) && /^\d\d:\d\d$/.test(r.hora)).map(r => dayKey(r.fecha) + '-' + r.hora))]
     .sort((a, b) => ['lun','mar','mie','jue','vie','sab','dom'].indexOf(a.split('-')[0]) - ['lun','mar','mie','jue','vie','sab','dom'].indexOf(b.split('-')[0]));
   const dias = ONL() ? (S.a.dias_online || []).map(d => DL[d]).join(' · ') : fijos.map(k => DL[k.split('-')[0]] + ' ' + k.split('-')[1]).join(' · ');
-  return `<h1>Mi perfil</h1>${perfilCard()}${inbodyPerfilCard()}${fichaCard()}${avisosCard()}${pagosCard(p, usadas, tot, ab, saldo, dias)}<button class="btn" data-tour="1">▶ Ver el tour de la app</button>`;
+  return `<h1>Mi perfil</h1>${perfilCard()}${fichaCard()}${avisosCard()}${pagosCard(p, usadas, tot, ab, saldo, dias)}<button class="btn" data-tour="1">▶ Ver el tour de la app</button>`;
 };
 function weekStrip(wk, sel, attr) { const t = today();
   return `<div class="wk">${Array.from({ length: 7 }, (_, i) => addDays(wk, i)).map(f => { const its = clasesDia(f); const done = its.some(x => terminada(x.rec)); const ne = evDia(f).length;
