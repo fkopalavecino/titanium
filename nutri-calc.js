@@ -69,13 +69,13 @@
       { t: 'Marraqueta con huevos revueltos y palta', prim: 1, ord: 1, fijo: [['Huevo entero', '', 100], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Panqueques de avena con plátano y frutillas', ord: 4, elab: 1, fijo: [['Plátano', '', 60], ['Frutillas', '', 80], ['Huevo entero', '', 50], ['Miel', '', 10]], v: [['Clara de huevo'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Huevos revueltos con espinaca y queso + tostada', fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
-      { t: 'Pan con jamón, queso, tomate y palta', ord: 5, fijo: [['Tomate', '', 50], ['Palta', '', 40]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
+      { t: 'Pan con jamón, queso, tomate y palta', fijo: [['Tomate', '', 50], ['Palta', '', 40]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
       { t: 'Yogur con avena, frutillas y nueces', fijo: [['Frutillas', '', 100]], v: [['Yogur griego natural 0%'], ['Avena en hojuelas'], ['Nueces']] },
       { t: 'Tostadas con palta y huevo', fijo: [['Huevo entero', '', 100]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Palta']] },
       { t: 'Avena cocida con leche, manzana y canela', fijo: [['Manzana', '', 100], ['Leche descremada', '', 150]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Almendras']] },
       { t: 'Huevos a la copa con pan y jamón', fijo: [['Huevo entero', '', 100], ['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
       { t: 'Pan con quesillo y tomate', fijo: [['Tomate', '', 80]], v: [['Quesillo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Omelette de espinaca con tostada', fijo: [['Huevo entero', '', 50], ['Espinaca', '', 40], ['Champiñones', '', 60]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Palta']] },
+      { t: 'Omelette de espinaca y tomate con tostada', ord: 5, fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Batido de whey con leche, plátano y avena', std: 1, ord: 3, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Batido de proteína vegetal, avena y plátano con chía', veg: 1, fijo: [['Plátano', '', 80]], v: [['Proteína vegetal (polvo)'], ['Avena en hojuelas'], ['Semillas de chía']] },
     ],
@@ -116,7 +116,7 @@
     once: [
       { t: 'Marraqueta con atún, tomate y palta', fijo: [['Tomate', '', 60]], v: [['Atún en agua (escurrido)'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Pan con palta y huevo', fijo: [['Huevo entero', '', 50]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Barros Jarpa liviano (jamón y queso)', fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
+      { t: 'Barros Jarpa liviano (jamón y queso)', ord: 5, fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
       { t: 'Sándwich de pavo, lechuga y palta', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Palta']] },
       { t: 'Wrap de pollo con lechuga, tomate y palta', fijo: [['Lechuga', '', 30], ['Tomate', '', 50]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Hallulla con quesillo y tomate', fijo: [['Tomate', '', 60]], v: [['Quesillo'], ['Pan hallulla'], ['Palta']] },
@@ -124,14 +124,14 @@
       { t: 'Sándwich de pollo, tomate y mayo light', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Pechuga de pollo', 'cocido'], ['Pan marraqueta'], ['Mayonesa light']] },
       { t: 'Bowl de yogur griego con avena, frutas y nueces', prim: 1, ord: 1, fijo: [['Plátano', '', 50], ['Frutillas', '', 60]], v: [['Yogur griego natural 0%'], ['Avena en hojuelas'], ['Nueces']] },
       { t: 'Batido de whey con leche y plátano', std: 1, ord: 3, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
-      { t: 'Omelette con tomate y tostada', ord: 5, fijo: [['Huevo entero', '', 100], ['Tomate', '', 60], ['Espinaca', '', 30]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Omelette con tomate y tostada', fijo: [['Huevo entero', '', 100], ['Tomate', '', 60], ['Espinaca', '', 30]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Porridge de avena con leche y plátano', ord: 4, fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Pan pita con tofu, pepino y palta', veg: 1, fijo: [['Pepino', '', 60], ['Tomate', '', 50]], v: [['Tofu'], ['Pan pita integral'], ['Palta']] },
     ],
     cena: [
       { t: 'Ensalada de fideos con pollo, tomate y palta', fijo: [['Tomate', '', 80], ['Zapallo italiano', '', 60], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Fideos / pasta', 'cocido'], ['Palta']] },
       { t: 'Wrap de pollo con verduras salteadas', std: 1, fijo: [['Pimentón', '', 50], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
-      { t: 'Pollo con papas y ensalada', prim: 1, fijo: [[ENS, '', 150]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Pollo al horno con papitas doradas y ensalada', prim: 1, ord: 1, fijo: [[ENS, '', 150]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
       { t: 'Carne molida con arroz y ensalada', fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Huevos con ensalada, pan y palta', fijo: [[ENS, '', 150], ['Huevo entero', '', 100]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Salmón con quínoa y brócoli', fijo: [['Brócoli', 'cocido', 150]], v: [['Salmón', 'cocido'], ['Quínoa', 'cocido'], ['Aceite de oliva']] },
@@ -214,8 +214,15 @@
       return [...ajustar(vs.filter(v => v.r !== 'p'), [fijo, ...fijos], meta, titulo)]; }
     // medio vaso de leche no es un vaso de leche: si queda muy poca, se saca
     if (pv && pv.n === 'Leche descremada' && pv.g < 100 && fijos.some(x => x.r === 'f' && REAL[x.n])) return ajustar(vs.filter(v => v.r !== 'p'), fijos, meta, titulo);
-    return [...vars, ...fijos];
+    return afinar([...vars, ...fijos], meta);
   }
+  // afinado final: mueve de a un paso (½ marraqueta, 5 g de aceite…) lo que acerque las calorías a la meta sin desarmar la proteína
+  function afinar(items, meta) { if (!meta || !meta.kcal) return items; const sc = it => { const t = suma(it); return Math.abs(t.kcal - meta.kcal) + 4 * Math.max(0, Math.abs(t.prot - meta.prot) - Math.max(3, meta.prot * 0.05)); };
+    let cur = items.map(x => Object.assign({}, x)), best = sc(cur);
+    for (let it = 0; it < 12; it++) { let mej = null;
+      cur.forEach((x, i) => { if (!'pcg'.includes(x.r)) return; const st = PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (g < st || g > TOPE(x.n) || (REAL[x.n] && g > REAL[x.n])) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = sc(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
+      if (!mej) break; cur = mej.c2; best = mej.v; }
+    return cur; }
   // máximo por comida que se ve como una porción normal, y con qué se completa la proteína si hace falta más
   const REAL = { 'Clara de huevo': 99, 'Quesillo': 100, 'Jamón de pavo': 60, 'Queso gauda / mantecoso': 60, 'Leche descremada': 250 };
   const COMP = { 'Clara de huevo': ['Leche descremada', 'Jamón de pavo'], 'Quesillo': ['Leche descremada', 'Jamón de pavo'], 'Jamón de pavo': ['Leche descremada'], 'Queso gauda / mantecoso': ['Jamón de pavo', 'Leche descremada'], 'Leche descremada': ['Jamón de pavo'] };
