@@ -141,13 +141,18 @@
       for (let i = 0; i < n; i++) if (i !== c) { const k = a[i][c] / a[c][c]; for (let j = c; j <= n; j++) a[i][j] -= k * a[c][j]; } }
     return a.map((row, i) => row[n] / row[i]); }
   // reparte los gramos de los alimentos variables (con su rol p/c/g) para llegar a los macros de la comida
-  function ajustar(vs, fijos, meta) {
+  function nombrado(n, t) { if (!t) return false; const tt = sinTilde(t);
+    if (/^Pan|Tortilla de trigo|Galletas/.test(n) && /tostada|sandwich|marraqueta|hallulla|wrap|pan |pan$|galleta/.test(tt)) return true;
+    return [corto(n), corto(n).split(' ')[0]].some(c => c.length > 2 && tt.includes(sinTilde(c))); }
+  function ajustar(vs, fijos, meta, titulo) {
     const fm = suma(fijos); const fs = vs.map(v => food(v.n, v.e)).filter(Boolean); const roles = vs.filter(v => food(v.n, v.e)).map(v => v.r);
     while (fs.length < 3) { fs.push({ n: '_', e: '', prot: 0, carb: 0, gras: 0 }); roles.push(null); }
     const obj = [meta.prot - fm.prot, meta.carb - fm.carb, meta.gras - fm.gras];
     const redo = (x, i) => { const st = PASO(fs[i].n); let g = Math.round(x / st) * st; if (g === 0 && x >= st * 0.35) g = st; return g; };
     // la proteína que da nombre al plato nunca desaparece: aporta al menos ~30 % de la proteína de la comida
-    const lo = fs.map((f, i) => roles[i] === 'p' && f.prot > 4 && meta.prot > 0 ? Math.round(meta.prot * 0.3 / (f.prot / 100)) : 0);
+    // y ningún alimento que da nombre al plato queda en 0 g (tostadas sin pan, «con nueces» sin nueces): mínimo de una porción chica
+    const lo = fs.map((f, i) => f.n === '_' ? 0 : roles[i] === 'p' && f.prot > 4 && meta.prot > 0 ? Math.round(meta.prot * 0.3 / (f.prot / 100))
+      : !nombrado(f.n, titulo) ? 0 : roles[i] === 'c' && meta.carb > 0 ? (UNI[f.n] ? UNI[f.n][0] * (/Galletas/.test(f.n) ? 2 : 1) : FRUTA.test(f.n) ? 50 : 20) : roles[i] === 'g' && meta.gras > 0 ? (PASO(f.n) === 5 ? 5 : 10) : 0);
     let x = resolver(fs, obj, lo);
     // 1º se redondean los alimentos por unidad (claras, pan) y se reajustan los demás para compensar
     const uni = fs.map((f, i) => !!UNI[f.n] && x[i] > 0);
@@ -162,7 +167,7 @@
   function opcion(tpl, meta) {
     const esc = Math.min(1, meta.kcal / 550); // en comidas chicas los fijos (huevos, fruta) se achican
     const fijos = tpl.fijo.map(([n, e, g]) => { const st = PASO(n); return { n, e: e || '', g: Math.max(st, Math.round(g * esc / st) * st), r: rolFijo(n, e) }; });
-    return { t: tpl.t, items: ajustar(tpl.v.map(([n, e], i) => ({ n, e: e || '', r: 'pcg'[i] })), fijos, meta) };
+    return { t: tpl.t, items: ajustar(tpl.v.map(([n, e], i) => ({ n, e: e || '', r: 'pcg'[i] })), fijos, meta, tpl.t) };
   }
   /* ---------- variar: cambiar un alimento por otro del mismo tipo manteniendo los macros ---------- */
   const CAT = {
@@ -176,22 +181,77 @@
   const en = (k, n, e) => CAT[k].some(([a, b]) => a === n && (b || '') === (e || ''));
   function rolFijo(n, e) { return en('v', n, e) ? 'v' : en('fr', n, e) ? 'fr' : 'f'; }
   // rol de un alimento ya puesto (las pautas antiguas no lo traen guardado)
-  function rol(it) { if (it.r && CAT[it.r]) return it.r; if (en('v', it.n, it.e)) return 'v'; const f = food(it.n, it.e); if (!f) return 'f';
+  function rol(it) { if (it.r && CAT[it.r]) return it.r; if (en('v', it.n, it.e) || CAT.v.some(([a]) => a === it.n)) return 'v'; if (/^(Huevo entero|Clara de huevo)$/.test(it.n)) return 'p'; const f = food(it.n, it.e); if (!f) return 'f';
     const k = [f.prot * 4, f.carb * 4, f.gras * 9]; const i = k.indexOf(Math.max(...k)); return 'pcg'[i]; }
   function alternativas(it) { const r = it.r && CAT[it.r] ? it.r : rol(it); if (!CAT[r]) return []; return CAT[r].filter(([n, e]) => !(n === it.n && (e || '') === (it.e || ''))).map(([n, e]) => ({ n, e: e || '', r })); }
   // cambia el alimento ii de la opción por (n, e) y reajusta los gramos para mantener los macros de la comida
   const rolDe = x => (x.r && (CAT[x.r] || x.r === 'f')) ? x.r : rol(x);
   // separa variables (una por rol p/c/g) y fijos, y reajusta
-  function reajustar(items, meta) { const vs = [], fijos = [], vistos = new Set();
+  function reajustar(items, meta, titulo) { const vs = [], fijos = [], vistos = new Set();
     items.forEach(x => { const r = rolDe(x); if ('pcg'.includes(r) && r.length === 1 && !vistos.has(r)) { vistos.add(r); vs.push(Object.assign({}, x, { r })); } else fijos.push(Object.assign({}, x, { r })); });
-    return { items: ajustar(vs, fijos.filter(x => x.g > 0), meta) }; }
+    return { items: ajustar(vs, fijos.filter(x => x.g > 0), meta, titulo) }; }
   // cambia el alimento ii de la opción por (n, e) y reajusta los gramos para mantener los macros de la comida
-  function cambiar(op, ii, n, e, meta) {
+  function cambiar(op, ii, n, e, meta, ck) {
     const it = op.items[ii]; const r = rolDe(it); const nuevo = { n, e: e || '', r };
     if (r === 'v' || r === 'fr' || r === 'f') { // fijos: verdura con los mismos gramos; fruta con las mismas kcal
       const fo = food(it.n, it.e), fnw = food(n, e); const st = PASO(n);
       nuevo.g = r !== 'v' && fo && fnw && fnw.kcal ? Math.max(st, Math.round(it.g * fo.kcal / fnw.kcal / st) * st) : it.g; }
-    const o = reajustar(op.items.map((x, i) => i === ii ? nuevo : x), meta); op.items = o.items; delete op.t; return op; }
+    const tN = retitular(op.t, it.n, n) || op.t; let items = reajustar(op.items.map((x, i) => i === ii ? nuevo : x), meta, tN).items;
+    // si falta un rol variable (ej. el carbohidrato era la fruta), el fijo que más aporta ese macro pasa a ajustarse
+    if (meta && !cuadra(items, meta)) { const roles = new Set(items.map(rolDe));
+      const prom = items.map(x => { const r = rolDe(x); if (r === 'v' || 'pcg'.includes(r)) return x; const nr = rol(Object.assign({}, x, { r: undefined }));
+        if ('pcg'.includes(nr) && !roles.has(nr)) { roles.add(nr); return Object.assign({}, x, { r: nr }); } return x; });
+      const alt = reajustar(prom, meta, tN).items; if (err(alt, meta) < err(items, meta)) items = alt; }
+    // si el alimento que salió traía la grasa (ej. salmón) y la opción no tiene otra fuente, se agrega una para no perder kcal
+    if (meta && !items.some(x => rolDe(x) === 'g') && meta.gras - suma(items).gras > 4) {
+      const gk = /desayuno|once|colacion/.test(ck || '') ? 'Almendras' : 'Aceite de oliva';
+      if (food(gk)) { const alt = reajustar([...items, { n: gk, e: '', r: 'g', g: 10 }], meta, tN).items; if (err(alt, meta) < err(items, meta)) items = alt; } }
+    const t0 = op.t, viejo = it.n; op.items = items; const nt = retitular(t0, viejo, n); if (nt) op.t = nt; else if (!t0) delete op.t; return op; }
+  /* ---------- sabor: que los cambios respeten el tipo de plato ---------- */
+  // dulce (bowl, batido, avena) / salado (huevos, sándwich, tostadas saladas) / neutro (sirve en ambos)
+  const S_DUL = /Yogur|whey|Proteína vegetal|Avena|Frutillas|Arándanos|Frambuesas|Plátano|Manzana|Pera|Naranja|Mandarina|Kiwi|Durazno|Uvas|Piña|Mango|Melón|Sandía|Dátiles|Mantequilla de maní|chía|Linaza/;
+  const S_SAL = /Atún|Jurel|Jamón|Pechuga|Trutro|Carne|Vacuno|cerdo|Salmón|Merluza|Quesillo|Queso gauda|Tomate|Palta|Aceite|Aceitunas|Espinaca|Champiñones|Lechuga|Pepino|Cebolla|Pimentón|Tofu|Tempeh|Seitán|soya|Ensalada|Brócoli|Zapallo|Repollo|Zanahoria|Porotos|Lentejas|Garbanzos|Arroz|Fideos|Quínoa|Papa|Camote|Cuscús|Mote|Choclo/;
+  const saborDe = n => S_DUL.test(n) ? 'd' : S_SAL.test(n) ? 's' : 'n';
+  function saborOp(items, sin) { let d = 0, sl = 0; items.forEach((x, i) => { if (i === sin) return; const k = saborDe(x.n); if (k === 'd') d++; else if (k === 's') sl++; }); return d && !sl ? 'd' : sl && !d ? 's' : d || sl ? 'm' : 'n'; }
+  // ¿el alimento nuevo calza con el sabor del plato? (sin contar el que se saca)
+  function calzaSabor(items, ii, n) { const fam = saborOp(items, ii), k = saborDe(n), sale = saborDe(items[ii].n);
+    if (/Clara|Huevo/.test(n)) return fam !== 'd' && fam !== 'm';
+    if (k === 'n') return true; if (fam === 'n') return true; if (fam === 'm') return k === sale; return k === fam; }
+  // reglas por tipo de plato: el reemplazo debe ser del mismo «formato» (pan por pan, avena/fruta por avena/fruta, carnes en guisos…)
+  const gC = n => /Pan|Galletas|Tortilla/.test(n) ? 'pan' : (/Avena|Dátiles/.test(n) || FRUTA.test(n)) ? 'dul' : /Lentejas|Porotos|Garbanzos/.test(n) ? 'leg' : 'alm';
+  const gG = n => /Palta|Aceite|Aceitunas|Queso/.test(n) ? 's' : 'd';
+  function compat(op, ii, n, ck) { const it = op.items[ii]; if (!it) return true; const r = rolDe(it), t = op.t || '', fuerte = /almuerzo|cena/.test(ck || '');
+    const huevo = x => /Clara|Huevo/.test(x);
+    if (huevo(it.n) && /tortilla de claras|omelette|huevo|revuelto|panqueque/i.test(t)) return huevo(n); // platos de huevo siguen siendo de huevo
+    if (/Avena/.test(it.n) && /panqueque|avena proteica/i.test(t)) return false; // sin avena ya no es el plato
+    if (!calzaSabor(op.items, ii, n)) return false;
+    if (r === 'p') {
+      if (huevo(n) && !huevo(it.n) && (fuerte || saborOp(op.items, ii) !== 's')) return false; // huevo solo en platos salados de desayuno/once o reemplazando huevo
+      if (fuerte) { if (/Atún|Jurel/.test(n) && !/Atún|Jurel/.test(it.n) && !/ensalada/i.test(t)) return false; // conservas solo donde ya había conserva o en ensaladas
+        if (/boloñesa|charquicán|fajita|guisad|salteado|lentejas|porotos|garbanzos/i.test(t) && !/pollo|pavo|Carne|Vacuno|cerdo|soya|Seitán|Tempeh|Tofu/.test(n)) return false; } }
+    if (r === 'c') { const a = gC(it.n), b = gC(n); if (!fuerte) return a === b;
+      if (/boloñesa/i.test(t)) return /Fideos/.test(n); if (/charquicán/i.test(t)) return /Papa|Camote|Choclo/.test(n);
+      if (a === 'leg' || a === 'pan') return b === a; return b === 'alm' || b === 'leg'; }
+    if (r === 'g') return gG(n) === gG(it.n);
+    return true; }
+  // nombre corto para el título del plato
+  const CORTO = { 'Pechuga de pollo': 'pollo', 'Trutro de pollo sin piel': 'trutro de pollo', 'Pechuga de pavo': 'pavo', 'Carne molida 5% grasa': 'carne molida', 'Vacuno magro (posta, lomo)': 'vacuno', 'Lomo de cerdo': 'cerdo', 'Merluza / reineta': 'merluza', 'Atún en agua (escurrido)': 'atún', 'Jurel en lata': 'jurel', 'Clara de huevo': 'claras', 'Huevo entero': 'huevo', 'Yogur griego natural 0%': 'yogur griego', 'Queso cottage': 'cottage', 'Jamón de pavo': 'pavo', 'Proteína whey (polvo)': 'proteína', 'Proteína vegetal (polvo)': 'proteína vegetal', 'Proteína de soya texturizada': 'soya', 'Arroz blanco': 'arroz', 'Fideos / pasta': 'fideos', 'Avena en hojuelas': 'avena', 'Pan marraqueta': 'marraqueta', 'Pan hallulla': 'hallulla', 'Pan de molde integral': 'pan integral', 'Pan pita integral': 'pan pita', 'Tortilla de trigo (wrap)': 'wrap', 'Galletas de arroz': 'galletas de arroz', 'Mote de trigo': 'mote', 'Aceite de oliva': 'aceite de oliva', 'Maní tostado': 'maní', 'Mantequilla de maní': 'maní', 'Semillas de chía': 'chía', 'Linaza molida': 'linaza', 'Queso gauda / mantecoso': 'queso' };
+  const corto = n => (CORTO[n] || n.replace(/\s*\(.*\)/, '')).toLowerCase();
+  const sinTilde = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // cambia el alimento en el título si aparece (Salmón al horno con camote → Pollo al horno con camote)
+  function retitular(t, viejo, nuevo) { if (!t) return t; const cands = [corto(viejo), viejo.toLowerCase(), corto(viejo).split(' ')[0]].filter(x => x && x.length > 2);
+    for (const c of cands) { const i = sinTilde(t).indexOf(sinTilde(c)); if (i >= 0) { let nw = corto(nuevo); if (i === 0) nw = nw[0].toUpperCase() + nw.slice(1); return t.slice(0, i) + nw + t.slice(i + c.length); } }
+    return null; }
+  // ¿la opción da los mismos macros de la comida? (kcal ±8 %, proteína ±15 %)
+  function err(items, meta) { const t = suma(items); return Math.abs(t.kcal - meta.kcal) / Math.max(1, meta.kcal) + Math.abs(t.prot - meta.prot) / Math.max(10, meta.prot); }
+  function cuadra(items, meta) { const t = suma(items); return Math.abs(t.kcal - meta.kcal) <= Math.max(25, meta.kcal * 0.08) && Math.abs(t.prot - meta.prot) <= Math.max(5, meta.prot * 0.15); }
+  // alternativas que calzan con la comida (no whey en el almuerzo ni carne molida en el desayuno)
+  // y, si se pasa la opción y la meta, solo las que logran los mismos macros al cambiarlas
+  function alternativasPara(it, ck, op, meta) { const ls = alternativas(it); const r = it.r && CAT[it.r] ? it.r : rol(it); const ok = /desayuno|once|colacion/.test(ck || '') ? DES_OK : COM_OK;
+    let f = ok[r] ? ls.filter(x => ok[r].test(x.n)) : ls; if (!f.length) f = ls;
+    if (op) { const ii = op.items.indexOf(it); if (ii >= 0) f = f.filter(x => compat(op, ii, x.n, ck)); }
+    if (op && meta) { const ii = op.items.indexOf(it); if (ii >= 0) f = f.filter(x => { const c = JSON.parse(JSON.stringify(op)); cambiar(c, ii, x.n, x.e, meta, ck); return cuadra(c.items, meta); }); }
+    return f; }
   // metas nuevas sobre una pauta ya armada: mismos platos y alimentos, gramos reajustados
   function reescalar(pauta, metas) { const cs = COMIDAS[pauta.comidas.length === 5 ? 5 : 4];
     pauta.comidas.forEach((c, i) => { const p = c.p || (cs[i] || [])[2]; if (!p) return; c.p = p;
@@ -218,6 +278,7 @@
     const comidaFuerte = comida === 'almuerzo' || comida === 'cena';
     const pick = (r, it) => { let ls = alternativas(it).filter(x => !excluido(x.n, ex));
       if (r === 'p') ls = ls.filter(x => (comidaFuerte ? COM_P : DES_P).test(x.n)); else if (r === 'c') ls = ls.filter(x => (comidaFuerte ? COM_C : DES_C).test(x.n)); else ls = ls.filter(x => (comidaFuerte ? /Aceite de oliva|Palta|Aceitunas/ : /Almendras|Nueces|Maní|Mantequilla de maní|Palta|chía|Linaza/).test(x.n));
+      const ii = o.items.indexOf(it); if (ii >= 0) { const sf = ls.filter(x => compat(Object.assign({}, o, { t: op.t }), ii, x.n, comida)); if (sf.length) ls = sf; }
       return ls.length ? ls[Math.floor(Math.random() * ls.length)] : null; };
     let o = { items: op.items.map(x => Object.assign({}, x, { r: rolDe(x) })) };
     ['p', 'c', 'g'].forEach(r => { if (r === 'g' && Math.random() < 0.5) return; const i = o.items.findIndex(x => x.r === r); if (i < 0) return; const nw = pick(r, o.items[i]); if (nw) o = cambiar(o, i, nw.n, nw.e, meta); });
@@ -279,8 +340,9 @@
     for (let vuelta = 0; vuelta < 8; vuelta++) { const i = op.items.findIndex(x => excluido(x.n, ex)); if (i < 0) break; const r = rolDe(op.items[i]);
       if (r === 'f') { op = quitar(op, i, meta); continue; }
       const ok = (fuerte ? COM_OK : DES_OK)[r]; let ls = CAT[r] ? alternativas(Object.assign({}, op.items[i], { r })).filter(x => !excluido(x.n, ex)) : []; const pref = ok ? ls.filter(x => ok.test(x.n)) : []; if (pref.length) ls = pref;
+      { const sf = ls.filter(x => compat(op, i, x.n, comida)); if (sf.length) ls = sf; } // que calce con el plato (palta → aceite en lo salado, no nueces)
       if (!ls.length) { op = quitar(op, i, meta); continue; }
-      const elegido = ls[Math.floor(Math.random() * ls.length)]; op = cambiar(op, i, elegido.n, elegido.e, meta); }
+      const elegido = ls[Math.floor(Math.random() * ls.length)]; op = cambiar(op, i, elegido.n, elegido.e, meta, comida); }
     return op; }
   /* ---------- día de descanso: ¾ de los carbohidratos ---------- */
   const DESC = 0.75;
@@ -396,5 +458,5 @@ ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><
     const st = document.createElement('style'); st.id = 'tl-print-css';
     st.textContent = '#tl-print{display:none}@media print{@page{size:A4;margin:0}html,body{background:#0e0c0f!important;margin:0!important;padding:0!important;zoom:1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#tl-print){display:none!important}#tl-print{display:block!important}}';
     document.head.appendChild(st); setTimeout(() => window.print(), 60); } // queda oculto en pantalla; se borra al cerrar la vista
-  window.TL_NUTRI = { verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
+  window.TL_NUTRI = { alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
 })();
