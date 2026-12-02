@@ -7,7 +7,7 @@
     ['peso', 'Peso', 'kg', ['peso corporal', 'peso', 'weight'], [25, 250], 1, null],
     ['pgc', '% Grasa', '%', ['porcentaje de grasa corporal', 'porcentaje de grasa', 'pgc', 'percent body fat', 'pbf', 'grasa corporal %', 'grasa corporal'], [3, 70], 1, 'baja'],
     ['mgc', 'Masa grasa', 'kg', [], [1, 200], 1, 'baja', 'calc'],
-    ['mlg', 'Masa libre de grasa', 'kg', ['masa libre de grasa', 'peso corporal sin grasa', 'peso sin grasa', 'masa magra', 'fat free mass', 'ffm', 'lean body mass'], [15, 160], 1, 'sube'],
+    ['mlg', 'Masa libre de grasa', 'kg', ['masa libre de grasa', 'peso corporal libre de grasa', 'libre de grasa', 'peso corporal sin grasa', 'peso sin grasa', 'masa magra', 'fat free mass', 'ffm', 'lean body mass'], [15, 160], 1, 'sube'],
     ['mme', 'Músculo esquelético', 'kg', ['masa muscular esqueletica', 'musculo esqueletico', 'skeletal muscle mass', 'smm', 'masa muscular'], [8, 90], 1, 'sube'],
     ['pmm', '% Músculo', '%', [], [5, 80], 1, 'sube', 'calc'],
     ['visceral', 'Grasa visceral', 'nivel', ['nivel de grasa visceral', 'grasa visceral', 'visceral fat level', 'visceral'], [1, 30], 0, 'baja'],
@@ -87,7 +87,7 @@
       }
     }
     // Sin fila de peso: se reconstruye con «peso sin grasa» + kg de grasa de la misma fila del % (Fitdays).
-    const ml = t.replace(/\(?\s*\d{1,3}(?:[.,]\d+)?\s*[~–-]\s*\d{1,3}(?:[.,]\d+)?\s*\)?/g, ' ').match(/(?:peso corporal sin grasa|peso sin grasa|masa libre de grasa|masa magra)\D{0,12}(\d{2,3}(?:[.,]\d)?)/);
+    const ml = t.replace(/\(?\s*\d{1,3}(?:[.,]\d+)?\s*[~–-]\s*\d{1,3}(?:[.,]\d+)?\s*\)?/g, ' ').match(/(?:peso corporal sin grasa|peso sin grasa|libre de grasa|masa magra)\D{0,12}(\d{2,3}(?:[.,]\d)?)/);
     if (!out.peso && ml && colas.pgc) { const magra = num(ml[1]);
       for (const kg of colas.pgc) { const p = magra + kg, pct = kg / p * 100;
         if (p >= 25 && p <= 250 && colas.pgc.some(n => n !== kg && Math.abs(n - pct) <= 0.6)) { out.peso = Math.round(p * 10) / 10; break; } } }
