@@ -217,9 +217,9 @@
   }
   // afinado final: mueve de a un paso (½ marraqueta, 5 g de aceite…) lo que acerque las calorías a la meta sin desarmar la proteína
   function afinar(items, meta) { if (!meta || !meta.kcal) return items; const sc = it => { const t = suma(it); return Math.abs(t.kcal - meta.kcal) + 4 * Math.max(0, Math.abs(t.prot - meta.prot) - Math.max(3, meta.prot * 0.05)); };
-    let cur = items.map(x => Object.assign({}, x)), best = sc(cur);
+    let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : PASO(x.n)); // la palta que da nombre no baja de ¼
     for (let it = 0; it < 12; it++) { let mej = null;
-      cur.forEach((x, i) => { if (!'pcg'.includes(x.r)) return; const st = PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (g < st || g > TOPE(x.n) || (REAL[x.n] && g > REAL[x.n])) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = sc(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
+      cur.forEach((x, i) => { if (!'pcg'.includes(x.r)) return; const st = PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (g < piso[i] || g > TOPE(x.n) || (REAL[x.n] && g > REAL[x.n])) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = sc(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
       if (!mej) break; cur = mej.c2; best = mej.v; }
     return cur; }
   // máximo por comida que se ve como una porción normal, y con qué se completa la proteína si hace falta más
