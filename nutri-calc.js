@@ -128,7 +128,7 @@
     ],
     cena: [
       { t: 'Ensalada de fideos con pollo, tomate y palta', fijo: [['Tomate', '', 80], ['Zapallo italiano', '', 60], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Fideos / pasta', 'cocido'], ['Palta']] },
-      { t: 'Wrap de pollo con verduras salteadas', fijo: [['Pimentón', '', 50], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
+      { t: 'Wrap de pollo con verduras salteadas', std: 1, fijo: [['Pimentón', '', 50], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Pollo con papas y ensalada', fijo: [[ENS, '', 150]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
       { t: 'Carne molida con arroz y ensalada', fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Huevos con ensalada, pan y palta', fijo: [[ENS, '', 150], ['Huevo entero', '', 100]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
@@ -314,7 +314,7 @@
   const famBase = n => /Arroz/.test(n) ? 'arroz' : /Papa|Puré|Camote/.test(n) ? 'papa' : /Fideos/.test(n) ? 'pasta' : /Lentejas|Porotos|Garbanzos/.test(n) ? 'legumbre' : /Quínoa|Cuscús|Mote/.test(n) ? 'grano' : /Choclo/.test(n) ? 'choclo' : /^Pan|Tortilla de trigo|Galletas/.test(n) ? 'pan' : /Avena|Granola/.test(n) ? 'avena' : /Yogur/.test(n) ? 'yogur' : n;
   const famProt = n => (n.match(/pollo|pavo|Carne|Vacuno|cerdo|Salmón|Merluza|Atún|Jurel|Huevo|Clara|Yogur|Quesillo|whey|Tofu|Tempeh|Edamame|vegetal|Jamón/) || [n])[0].replace(/Clara/, 'Huevo').replace(/Carne/, 'Vacuno').replace(/Salmón|Merluza|Atún|Jurel/, 'pez');
   function elegir(k, ex, cant, no) { const veg = esVeg(ex); no = no || [];
-    const ls = (T[k] || []).filter(t => (!t.veg || veg) && !no.includes(t.t)).map(t => ({ t, s: malos(t, ex, k) - (veg && t.veg ? 0.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
+    const ls = (T[k] || []).filter(t => (!t.veg || veg) && !no.includes(t.t)).map(t => ({ t, s: malos(t, ex, k) - (veg && t.veg ? 0.5 : 0) - (t.std ? 0.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
     const fam = n => (n.match(/pollo|pavo|Carne|Vacuno|cerdo|Salmón|Merluza|Atún|Jurel|Huevo|Clara|Yogur|cottage|Quesillo|whey|Tofu|Tempeh|Edamame|vegetal/) || [n])[0].replace(/Clara/, 'Huevo').replace(/Carne/, 'Vacuno').replace(/Salmón|Merluza|Atún|Jurel/, 'pez');
     const out = [], prot = new Set(), base = new Set();
     ls.forEach(t => { const f = fam(t.v[0][0]), b = famBase(t.v[1][0]); if (out.length < cant && !prot.has(f) && !base.has(b)) { out.push(t); prot.add(f); base.add(b); } });
