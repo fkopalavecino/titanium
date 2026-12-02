@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202a"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202ze"></script>
+<script src="nutri-calc.js?v=20261202zf"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2703,7 +2703,7 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
       ${op0.t ? `<div style="font-weight:800;font-size:18px;color:var(--red-t)">${esc(op0.t)}</div>` : ''}
       ${malo ? '<div class="small warn">⚠️ Tiene algo que no comes: elige otra receta.</div>' : ''}
       <div style="display:grid">${items}</div>
-      ${(() => { const mk = nuMetaComida(ci, c, f), dif = Math.round(tt.kcal - mk.kcal), ok = Math.abs(dif) <= Math.max(40, mk.kcal * 0.08);
+      ${(() => { const mk = nuMetaComida(ci, c, f), dif = Math.round(tt.kcal - mk.kcal), ok = Math.abs(dif) <= 10;
         return `<div style="border:1px solid ${ok ? 'var(--ok)' : 'var(--warn)'};border-radius:12px;padding:8px 12px;display:grid;gap:2px">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">Esta receta: ${nuNf.format(tt.kcal)} kcal</b><span style="font-size:13px;font-weight:700;color:${ok ? 'var(--ok)' : 'var(--warn)'}">${ok ? '✓ igual a tu meta' : (dif > 0 ? '+' : '') + nuNf.format(dif) + ' kcal'}</span></div>
           <div class="muted" style="font-size:13px">Meta ${esc(c.l.toLowerCase())}: ${nuNf.format(mk.kcal)} kcal · Receta: P ${nuNf.format(tt.prot)} / ${nuNf.format(mk.prot)} · C ${nuNf.format(tt.carb)} / ${nuNf.format(mk.carb)} · G ${nuNf.format(tt.gras)} / ${nuNf.format(mk.gras)} g</div></div>`; })()}

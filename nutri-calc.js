@@ -132,11 +132,13 @@
       { t: 'Ensalada de fideos con pollo, tomate y palta', fijo: [['Tomate', '', 80], ['Zapallo italiano', '', 60], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Fideos / pasta', 'cocido'], ['Palta']] },
       { t: 'Wrap de pollo con verduras salteadas', std: 1, ord: 2, fijo: [['Pimentón', '', 50], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Pollo al horno con papitas doradas y ensalada', prim: 1, ord: 1, fijo: [[ENS, '', 150]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Carne molida con arroz y ensalada', std: 1, ord: 3, fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Carne molida con arroz y ensalada', fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Huevos con ensalada, pan y palta', fijo: [[ENS, '', 150], ['Huevo entero', '', 100]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Salmón con quínoa y brócoli', fijo: [['Brócoli', 'cocido', 150]], v: [['Salmón', 'cocido'], ['Quínoa', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Omelette de verduras con pan', ord: 5, sinPostre: 1, fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40], ['Tomate', '', 60], ['Pimentón', '', 40]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Merluza al horno con camote y porotos verdes', ord: 4, fijo: [['Porotos verdes', 'cocido', 150]], v: [['Merluza / reineta', 'cocido'], ['Camote', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Panqueques de avena con plátano y frutillas', std: 1, ord: 3, fijo: [['Plátano', '', 60], ['Frutillas', '', 80], ['Huevo entero', '', 50], ['Miel', '', 10]], v: [['Clara de huevo'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Sándwich de pollo desmenuzado con tomate y palta', std: 1, ord: 5, sinPostre: 1, fijo: [['Tomate', '', 60], ['Lechuga', '', 20]], v: [['Pechuga de pollo', 'cocido'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Omelette de verduras con pan', std: 1, ord: 4, sinPostre: 1, fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40], ['Tomate', '', 60], ['Pimentón', '', 40]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Merluza al horno con camote y porotos verdes', fijo: [['Porotos verdes', 'cocido', 150]], v: [['Merluza / reineta', 'cocido'], ['Camote', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pavo salteado con arroz integral y verduras', fijo: [['Zapallo italiano', '', 100], ['Zanahoria', 'cocido', 50]], v: [['Pechuga de pavo', 'cocido'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pollo al jugo con fideos integrales y champiñones', fijo: [['Champiñones', '', 80], ['Espinaca', '', 40]], v: [['Pechuga de pollo', 'cocido'], ['Fideos integrales', 'cocido'], ['Aceite de oliva']] },
       { t: 'Ensalada chilena con pollo y papas', fijo: [['Tomate', '', 120], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
@@ -148,7 +150,7 @@
   };
   // unidades (se redondea a unidades enteras o medias) y topes razonables
   const UNI = { 'Huevo entero': [50, 'huevo', 'huevos'], 'Clara de huevo': [33, 'clara', 'claras'], 'Pan marraqueta': [50, '½ marraqueta', ''], 'Pan de molde integral': [30, 'rebanada', 'rebanadas'], 'Pan hallulla': [45, '½ hallulla', ''], 'Pan de masa madre': [40, 'rebanada', 'rebanadas'], 'Pan amasado': [50, '½ pan amasado', ''], 'Pan de molde blanco': [27, 'rebanada', 'rebanadas'], 'Tortilla de trigo (wrap)': [20, '½ tortilla', ''], 'Galletas de arroz': [9, 'galleta', 'galletas'] };
-  const PASO = n => UNI[n] ? UNI[n][0] : /Aceite|Mantequilla de maní|Almendras|Nueces|Maní|chía|Linaza|whey|Proteína vegetal/.test(n) ? 5 : 10;
+  const PASO = n => UNI[n] ? UNI[n][0] : /Aceite|Mantequilla de maní|Almendras|Nueces|Maní|chía|Linaza|whey|Proteína vegetal|Queso|Jamón|Quesillo/.test(n) ? 5 : 10;
   const FRUTA = /Plátano|Manzana|Pera|Piña|Mandarina|Naranja|Kiwi|Durazno|Uvas|Mango|Melón|Sandía|Arándanos|Frutillas|Frambuesas/;
   const POSTRE = ['Naranja', 'Manzana', 'Pera', 'Mandarina', 'Kiwi', 'Durazno', 'Plátano'];
   ['almuerzo', 'cena'].forEach(k => (T[k] || []).forEach((t, i) => { if (!t.sinPostre && !t.fijo.some(([n]) => FRUTA.test(n))) t.fijo.push([POSTRE[i % POSTRE.length], '', 120]); }));
@@ -217,9 +219,11 @@
   }
   // afinado final: mueve de a un paso (½ marraqueta, 5 g de aceite…) lo que acerque las calorías a la meta sin desarmar la proteína
   function afinar(items, meta) { if (!meta || !meta.kcal) return items; const sc = it => { const t = suma(it); return Math.abs(t.kcal - meta.kcal) + 4 * Math.max(0, Math.abs(t.prot - meta.prot) - Math.max(3, meta.prot * 0.05)); };
-    let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : PASO(x.n)); // la palta que da nombre no baja de ¼
-    for (let it = 0; it < 12; it++) { let mej = null;
-      cur.forEach((x, i) => { if (!'pcg'.includes(x.r)) return; const st = PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (g < piso[i] || g > TOPE(x.n) || (REAL[x.n] && g > REAL[x.n])) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = sc(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
+    let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : PASO(x.n));
+    // leche y fruta también se pueden mover un poco (±40 %, de a 10 g) para cerrar los últimos kcal
+    const fino = cur.map(x => ('f' === x.r || 'fr' === x.r) && /Leche|Plátano|Frutillas|Manzana|Pera|Naranja|Kiwi|Mandarina|Durazno|Arándanos/.test(x.n) ? [Math.round(x.g * 0.6), Math.round(x.g * 1.4)] : null); // la palta que da nombre no baja de ¼
+    for (let it = 0; it < 30; it++) { let mej = null;
+      cur.forEach((x, i) => { if (!'pcg'.includes(x.r) && !fino[i]) return; const st = fino[i] ? 10 : PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (fino[i] ? (g < fino[i][0] || g > fino[i][1]) : (g < piso[i] || g > TOPE(x.n))) return; if (REAL[x.n] && g > REAL[x.n]) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = sc(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
       if (!mej) break; cur = mej.c2; best = mej.v; }
     return cur; }
   // máximo por comida que se ve como una porción normal, y con qué se completa la proteína si hace falta más
@@ -481,7 +485,7 @@
   // con la meta del día, busca cuánto bajar los carbos para quedar lo más cerca posible; si igual no calza, reajusta la receta entera
   function opAjustada(op, f, meta) { if (!op) return op; if (!meta || !meta.kcal) return escalaC(op, f);
     let mejor = null, md = Infinity; for (let k = 0; k <= 60; k++) { const ff = f * (0.7 + k * 0.01), o = escalaC(op, ff), d = Math.abs(suma(o.items).kcal - meta.kcal) + (Math.abs(ff - f) * 40); if (d < md) { md = d; mejor = o; } }
-    const t = suma(mejor.items); if (Math.abs(t.kcal - meta.kcal) <= Math.max(30, meta.kcal * 0.05)) return mejor;
+    mejor = { t: op.t, items: afinar(mejor.items, meta) }; const t = suma(mejor.items); if (Math.abs(t.kcal - meta.kcal) <= 10) return mejor;
     const r = reajustar(mejor.items, meta, op.t); return Math.abs(suma(r.items).kcal - meta.kcal) < Math.abs(t.kcal - meta.kcal) ? { t: op.t, items: r.items } : mejor; }
   function opDescanso(op, meta) { return opAjustada(op, DESC, meta); }
   /* ---------- evolución entre los dos últimos InBody y sugerencia ---------- */
