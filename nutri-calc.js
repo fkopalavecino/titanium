@@ -194,7 +194,7 @@
     // y ningún alimento que da nombre al plato queda en 0 g (tostadas sin pan, «con nueces» sin nueces): mínimo de una porción chica
     const esComp = fijos.some(x => x.r === 'f' && REAL[x.n]); // la proteína que completa (jamón, leche) no tiene mínimo
     const lo = fs.map((f, i) => f.n === '_' ? 0 : roles[i] === 'p' && f.prot > 4 && meta.prot > 0 && !esComp ? Math.round(meta.prot * 0.3 / (f.prot / 100))
-      : !nombrado(f.n, titulo) ? 0 : roles[i] === 'c' && meta.carb > 0 ? (UNI[f.n] ? UNI[f.n][0] * (/Galletas/.test(f.n) ? 2 : 1) : FRUTA.test(f.n) ? 50 : 20) : roles[i] === 'g' && meta.gras > 0 ? (PASO(f.n) === 5 ? 5 : f.n === 'Palta' ? 30 : 10) : 0);
+      : !nombrado(f.n, titulo) ? 0 : roles[i] === 'c' && meta.carb > 0 ? (UNI[f.n] ? UNI[f.n][0] * (/Galletas|Tortilla/.test(f.n) ? 2 : 1) : FRUTA.test(f.n) ? 50 : 20) : roles[i] === 'g' && meta.gras > 0 ? (PASO(f.n) === 5 ? 5 : f.n === 'Palta' ? 30 : 10) : 0);
     const esc = Math.max(1, (meta.kcal || 0) / 550); // personas que comen mucho: porciones máximas más grandes
     let x = resolver(fs, obj, lo, esc);
     // 1º se redondean los alimentos por unidad (claras, pan) y se reajustan los demás para compensar
@@ -219,7 +219,7 @@
   }
   // afinado final: mueve de a un paso (½ marraqueta, 5 g de aceite…) lo que acerque las calorías a la meta sin desarmar la proteína
   function afinar(items, meta) { if (!meta || !meta.kcal) return items; const sc = it => { const t = suma(it); return Math.abs(t.kcal - meta.kcal) + 4 * Math.max(0, Math.abs(t.prot - meta.prot) - Math.max(3, meta.prot * 0.05)); };
-    let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : PASO(x.n));
+    let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : /Tortilla/.test(x.n) && x.g >= 40 ? 40 : PASO(x.n));
     // leche y fruta también se pueden mover un poco (±40 %, de a 10 g) para cerrar los últimos kcal
     const fino = cur.map(x => !x.fx && ('f' === x.r || 'fr' === x.r) && /Leche|Plátano|Frutillas|Manzana|Pera|Naranja|Kiwi|Mandarina|Durazno|Arándanos/.test(x.n) ? [Math.round(x.g * 0.6), Math.round(x.g * 1.4)] : null); // la palta que da nombre no baja de ¼
     for (let it = 0; it < 30; it++) { let mej = null;
@@ -464,9 +464,12 @@
       const pref = ok ? ls.filter(x => ok.test(x.n)) : []; if (pref.length) ls = pref;
       // palta en panes y sándwiches → queso; en platos → aceite de oliva
       if (/Palta/.test(op.items[i].n)) { const pan = /pan|marraqueta|hallulla|tostada|sándwich|sandwich|wrap|galleta|barros|fajita/i.test(op.t || '') || op.items.some(x => /^Pan|Tortilla de trigo|Galletas/.test(x.n));
-        const pr = ls.filter(x => pan ? /Queso/.test(x.n) : /Aceite/.test(x.n)); if (pr.length) ls = pr; }
+        const pr = ls.filter(x => pan ? /Queso/.test(x.n) : /Aceite de oliva/.test(x.n)); if (pr.length) ls = pr;
+        else if (pan && !excluido('Queso gauda / mantecoso', ex)) ls = [{ n: 'Queso gauda / mantecoso', e: '', r }]; else if (!excluido('Aceite de oliva', ex)) ls = [{ n: 'Aceite de oliva', e: '', r }]; }
       if (!ls.length) { op = quitar(op, i, meta); continue; }
       const elegido = ls[Math.floor(Math.random() * ls.length)]; op = cambiar(op, i, elegido.n, elegido.e, meta, comida); }
+    // si al sacar algo se fue el vaso de leche, el nombre no lo promete
+    if (/\+ vaso de leche/.test(op.t || '') && !op.items.some(x => /Leche/.test(x.n) && x.g >= 100)) op = Object.assign({}, op, { t: op.t.replace(/\s*\+ vaso de leche/, '') });
     return op; }
   /* ---------- día de entreno: más carbohidratos antes y después de entrenar (mismo total del día) ---------- */
   const HORA_COM = { desayuno: 480, colacion: 660, almuerzo: 810, once: 1050, cena: 1230 }; // 08:00, 11:00, 13:30, 17:30, 20:30
