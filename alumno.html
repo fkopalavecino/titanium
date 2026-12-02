@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202a"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202zh"></script>
+<script src="nutri-calc.js?v=20261202zi"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2586,8 +2586,20 @@ function nuSetTipoDia(f, t) { const m = nuDT(); const v = nuDTv(m[f]); if (v && 
 function nuHoraEntreno(f) { if (nuTipoDia(f) !== 'entreno') return null; try { return (bloquesDe(f) || []).find(h => /^\d\d:\d\d$/.test(h)) || null; } catch (_) { return null; } }
 function nuFactores(f) { const P = S.nu?.pauta, N = NUT(); if (!P || !N) return []; if (nuTipoDia(f) === 'descanso') return P.comidas.map(() => 1); const h = nuHoraEntreno(f); return h ? N.factoresEntreno(P, h) : P.comidas.map(() => 1); }
 // opción y meta de la comida ci tal como corresponden al día f (descanso: ¾ de carbos; entreno: más carbos antes y después)
-function nuOpDia(ci, op0, f) { const N = NUT(), c = S.nu?.pauta?.comidas?.[ci], mk = c ? nuMetaComida(ci, c, f) : null; if (nuTipoDia(f) === 'descanso') return N.opDescanso(op0, mk); return N.opCarb(op0, nuFactores(f)[ci] || 1, mk); }
-function nuMetaComida(ci, c, f) { const N = NUT(); if (nuTipoDia(f) === 'descanso') return N.metasDescanso(c.meta); return N.metaCarb(c.meta, nuFactores(f)[ci] || 1); }
+function nuOpDia(ci, op0, f) { const N = NUT(), c = S.nu?.pauta?.comidas?.[ci], mk = c ? nuMetaComida(ci, c, f) : null; const fb = nuTipoDia(f) === 'descanso' ? 0.75 : (nuFactores(f)[ci] || 1), r = nuCompensa(f).r;
+  if (r < 1 && !nuComidaHecha(ci, f) && N.opAjustada) return N.opAjustada(op0, fb * r, mk); // comida que se achica porque antes se pasó
+  if (nuTipoDia(f) === 'descanso') return N.opDescanso(op0, mk); return N.opCarb(op0, nuFactores(f)[ci] || 1, mk); }
+function nuMetaBase(ci, c, f) { const N = NUT(); if (nuTipoDia(f) === 'descanso') return N.metasDescanso(c.meta); return N.metaCarb(c.meta, nuFactores(f)[ci] || 1); }
+const nuComidaHecha = (ci, f) => { const c = S.nu?.pauta?.comidas?.[ci]; return !!c && (S.nuLog || []).some(r => r.fecha === f && r.comida === NU_COMLOG(c.k)); };
+// si en lo que va del día se pasó de calorías, las comidas que faltan se achican para cerrar el día cerca de la meta (la proteína se mantiene)
+function nuCompensa(f) { const P = S.nu?.pauta; if (!P || f !== today()) return { r: 1, exceso: 0 }; let comidoK = 0, metaHechas = 0, metaPend = 0; const ks = new Set();
+  P.comidas.forEach((c, ci) => { const mb = nuMetaBase(ci, c, f).kcal || 0; ks.add(NU_COMLOG(c.k)); if (nuComidaHecha(ci, f)) metaHechas += mb; else metaPend += mb; });
+  (S.nuLog || []).filter(r => r.fecha === f).forEach(r => { comidoK += Number(r.kcal || 0); });
+  const exceso = Math.round(comidoK - metaHechas); if (exceso <= 10 || metaPend <= 0) return { r: 1, exceso: Math.max(0, exceso) };
+  return { r: Math.max(0.6, (metaPend - exceso) / metaPend), exceso }; }
+function nuMetaComida(ci, c, f) { const m = nuMetaBase(ci, c, f), { r } = nuCompensa(f); if (r >= 1 || nuComidaHecha(ci, f)) return m;
+  const menos = m.kcal * (1 - r), dc = Math.min(m.carb * 0.6, menos * 0.7 / 4), dg = Math.min(m.gras * 0.5, (menos - dc * 4) / 9); // baja carbohidratos y grasa, no proteína
+  return Object.assign({}, m, { kcal: Math.round(m.kcal - menos), carb: Math.round(m.carb - dc), gras: Math.round(m.gras - dg) }); }
 function nuMetaDia(f) { const m = S.nu?.meta || {}; if (!m.kcal || nuTipoDia(f) !== 'descanso' || !NUT()) return m; return Object.assign({}, m, NUT().metasDescanso(m)); }
 function nuTipoSel(f, chico) { const tipo = nuTipoDia(f), lib = nuTipoElegido(f) ? nuTipoMinLibre(f) : NU_DT_MIN, fs = chico ? 12 : 14;
   if (nuTipoElegido(f) && lib <= 0) return `<span title="Se elige una vez al día" style="display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--sunk);font:600 ${fs}px Barlow,sans-serif;white-space:nowrap">${tipo === 'descanso' ? '😴 Descanso' : '🏋️ Entreno'} 🔒</span>`;
@@ -2724,6 +2736,7 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
       ${tabs}
       ${op0.t ? `<div style="font-weight:800;font-size:18px;color:var(--red-t)">${esc(op0.t)}</div>` : ''}
       ${malo ? '<div class="small warn">⚠️ Tiene algo que no comes: elige otra receta.</div>' : ''}
+      ${(() => { const cp = nuCompensa(f); if (cp.r >= 1 || hecha) return ''; const mb = nuMetaBase(ci, c, f).kcal, mk = nuMetaComida(ci, c, f).kcal; return `<div style="border:1px solid var(--warn);border-radius:12px;padding:8px 12px;font-size:14px">⚖️ Hoy vas <b>+${nuNf.format(cp.exceso)} kcal</b> sobre lo planeado. Para cerrar el día en tu meta, esta comida baja de ${nuNf.format(mb)} a <b>${nuNf.format(mk)} kcal</b> (menos carbohidratos y grasa; la proteína se mantiene).</div>`; })()}
       <div style="display:grid">${items}</div>
       ${(() => { const mk = nuMetaComida(ci, c, f), dif = Math.round(tt.kcal - mk.kcal), ok = Math.abs(dif) <= 10;
         return `<div style="border:1px solid ${ok ? 'var(--ok)' : 'var(--warn)'};border-radius:12px;padding:8px 12px;display:grid;gap:2px">
