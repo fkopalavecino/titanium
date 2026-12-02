@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202a"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261113b"></script>
-<script src="nutri-calc.js?v=20261202f"></script>
+<script src="nutri-calc.js?v=20261202g"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2691,7 +2691,11 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
         : `<button type="button" data-nusw="${ci}|${oi}|${ii}" aria-label="Cambiar ${esc(N.nombre(it.n, it.e))}" class="small" style="display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--fg);padding:6px 0;cursor:pointer;text-align:left;font:inherit">${fila}<span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:999px;border:1px solid ${sw ? 'var(--red)' : 'var(--line)'};color:${sw ? 'var(--red)' : 'var(--muted)'};display:flex;align-items:center;justify-content:center;font-size:14px">⇄</span></button>`;
       const opc = alts.map((x, k) => { let gN = null; try { const cl = JSON.parse(JSON.stringify(op0)); N.cambiar(cl, ii, x.n, x.e, c.meta, c.k); const it2 = nuOpDia(ci, cl, f).items.find(y => y.n === x.n); gN = it2 ? it2.g : null; } catch (_) {}
         return `<button type="button" data-nuswto="${k}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 16px Barlow,sans-serif;cursor:pointer;text-align:left"><span>${esc(N.nombre(x.n, '').replace(/\s*\((cocido|crudo)\)/i, ''))}</span>${gN ? `<span class="muted" style="font-size:15px;white-space:nowrap;text-align:right">${nuNf.format(gN)} g${x.e === 'cocido' ? ' cocido' : ''}${N.enCrudo(x.n, x.e, gN) ? `<span style="display:block;font-size:12px">${nuNf.format(N.enCrudo(x.n, x.e, gN))} g crudo</span>` : ''}</span>` : ''}</button>`; }).join('');
-      return row + (sw ? `<div style="border:1px solid var(--red);border-radius:14px;padding:12px;display:grid;gap:8px;margin:2px 0 8px;background:var(--sunk)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Cambiar ${esc(N.nombre(it.n, '').replace(/\s*\((cocido|crudo)\)/i, ''))} por:</b><button type="button" data-nuswx="1" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:none;color:inherit;font-size:16px;cursor:pointer" aria-label="Cerrar">✕</button></div>${alts.length ? `<div style="display:grid;gap:6px">${opc}</div><div class="muted" style="font-size:14px">Los gramos se ajustan solos para que la comida siga dando lo mismo.</div>` : '<div style="font-size:15px" class="muted">Es la base de esta receta. Si no te gusta, elige otra receta arriba.</div>'}</div>` : ''); }).join('');
+      const esFr = N.FRUTA.test(it.n) && N.rol(it) !== 'c' && !hecha; let ctrl = '';
+      if (esFr) { const fb = N.food(it.n, it.e) || {}; const st = Math.max(25, Math.round((fb.pg || 100) / 2 / 5) * 5);
+        const bt = (d, l) => `<button type="button" data-nufr="${ci}|${oi}|${ii}|${d}" aria-label="${d > 0 ? 'Más' : 'Menos'} ${esc(N.nombre(it.n, ''))}" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 20px Barlow,sans-serif;cursor:pointer">${l}</button>`;
+        ctrl = `<div style="display:flex;align-items:center;gap:10px;padding:0 0 8px"><span class="muted" style="font-size:13px;flex:1">🍎 Cantidad de fruta</span>${bt(-1, '−')}<b style="min-width:64px;text-align:center;font-size:14px">${esc((N.medida(it.n, it.e, it.g) || nuNf.format(it.g) + ' g').replace(/^≈ /, ''))}</b>${bt(1, '+')}</div>`; void st; }
+      return row + ctrl + (sw ? `<div style="border:1px solid var(--red);border-radius:14px;padding:12px;display:grid;gap:8px;margin:2px 0 8px;background:var(--sunk)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Cambiar ${esc(N.nombre(it.n, '').replace(/\s*\((cocido|crudo)\)/i, ''))} por:</b><button type="button" data-nuswx="1" style="width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:none;color:inherit;font-size:16px;cursor:pointer" aria-label="Cerrar">✕</button></div>${alts.length ? `<div style="display:grid;gap:6px">${opc}</div><div class="muted" style="font-size:14px">Los gramos se ajustan solos para que la comida siga dando lo mismo.</div>` : '<div style="font-size:15px" class="muted">Es la base de esta receta. Si no te gusta, elige otra receta arriba.</div>'}</div>` : ''); }).join('');
     return `<div style="border-top:1px solid var(--line)">${head}<div style="padding:0 16px 16px;display:grid;gap:8px">
       ${tabs}
       ${op0.t ? `<div style="font-weight:800;font-size:18px;color:var(--red-t)">${esc(op0.t)}</div>` : ''}
@@ -2835,6 +2839,18 @@ document.addEventListener('click', async ev => { const t = ev.target;
     const { error } = await sb.rpc('nutri_set_pauta', { p_pauta: P }); if (error) { P.base = P.comidas; P.comidas = ant; render(true); toast('No se pudo guardar: ' + error.message); return; } toast('Volviste a tu pauta original ✓'); return; }
   const swb = t.closest('[data-nusw]'); if (swb) { const [ci, oi, ii] = swb.dataset.nusw.split('|').map(Number); const o = S.nuSw; S.nuSw = o && o.ci === ci && o.oi === oi && o.ii === ii ? null : { ci, oi, ii }; render(true); return; }
   if (t.closest('[data-nuswx]')) { S.nuSw = null; render(true); return; }
+  const nfr = t.closest('[data-nufr]'); if (nfr && S.nu?.pauta) { const [ci, oi, ii, d] = nfr.dataset.nufr.split('|').map(Number); const N = NUT(), c = S.nu.pauta.comidas[ci]; if (!c) return;
+    const extra = oi >= c.ops.length; let exAll = null; if (extra) { nuExtras(ci); exAll = nuExtrasTodo(); }
+    const op = extra ? exAll[ci]?.ops?.[oi - c.ops.length] : c.ops[oi]; const it = op && op.items[ii]; if (!it) return;
+    const fb = N.food(it.n, it.e) || {}; const pg = fb.pg || 100, st = Math.max(25, Math.round(pg / 2 / 5) * 5);
+    const ng = Math.min(pg * 2, Math.max(st, Math.round((it.g + d * st) / 5) * 5)); if (ng === it.g) { toast(d > 0 ? 'Ese es el máximo de fruta para esta comida' : 'Ese es el mínimo'); return; }
+    const ant = JSON.parse(JSON.stringify(op)); it.g = ng; if (!it.r || it.r === 'c') it.r = 'fr';
+    const nuevo = N.reajustar(op.items, c.meta, op.t).items;
+    if (nuevo.length < op.items.length || nuevo.some(x => !x.g)) { Object.assign(op, ant); toast('Ese es el máximo de fruta para esta comida'); render(true); return; }
+    op.items = nuevo;
+    if (extra) { nuGuardarExtrasTodo(exAll); render(true); return; }
+    if (!S.nu.pauta.base) S.nu.pauta.base = JSON.parse(JSON.stringify(S.nu.pauta.comidas)); render(true);
+    const { error } = await sb.rpc('nutri_set_pauta', { p_pauta: S.nu.pauta }); if (error) { c.ops[oi] = ant; render(true); toast('No se pudo guardar: ' + error.message); } return; }
   const swt = t.closest('[data-nuswto]'); if (swt && S.nuSw && S.nu?.pauta) { const N = NUT(), s0 = S.nuSw, c = S.nu.pauta.comidas[s0.ci]; const extra = !!c && s0.oi >= c.ops.length; let exAll = null;
     if (extra) { nuExtras(s0.ci); exAll = nuExtrasTodo(); }
     const op = !c ? null : extra ? exAll[s0.ci]?.ops?.[s0.oi - c.ops.length] : c.ops[s0.oi]; if (!op || !op.items[s0.ii]) { S.nuSw = null; render(true); return; }
