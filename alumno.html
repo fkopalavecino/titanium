@@ -512,12 +512,12 @@ const conDato = z => !!z && (z.kg != null || z.r != null || z.t != null || z.b !
 const sinDesc = d => String(d || '').replace(/(desc(?:anso)?\.?|luego|pausa)\s*\d+(?:[:.]\d+)?\s*(?:s|seg|min|m|')(?![a-z])/gi, '').replace(/\d+(?:[:.]\d+)?\s*(?:s|seg|min)\s*de\s*(pausa|descanso)/gi, '');
 const SEG_RE = /×\s*(\d+)(?:\s*[–-]\s*\d+)?\s*(s|seg(?:undos?)?|"|min(?:utos?)?)(?![a-z])/i;
 const TIEMPO_RE = /plancha(?!.*copenhag)|plank|hollow|isom[eé]tric|wall ?sit|sentadilla en (la )?pared|colgad|dead ?hang|l-?sit/i;
-const CORPORAL_RE = /dominada|pull-?up|chin-?up|fondos|\bdips\b|flexiones|flexi[oó]n de brazos|push-?up|remo invertido|muscle-?up|copenhag|n[oó]rdico|superman|toque de hombro|elevaci[oó]n de piernas|\btrx\b|anillas?\b|anillos?\b|\brings?\b/i;
+const CORPORAL_RE = /\bbandas?\b|dominada|pull-?up|chin-?up|fondos|\bdips\b|flexiones|flexi[oó]n de brazos|push-?up|remo invertido|muscle-?up|copenhag|n[oó]rdico|superman|toque de hombro|elevaci[oó]n de piernas|\btrx\b|anillas?\b|anillos?\b|\brings?\b/i;
 // orden: tiempo explícito en la dosis > reps explícitas en la dosis > nombre del ejercicio
 const SEG2_RE = /(\d+)(?:\s*[–-]\s*\d+)?\s*(s|seg(?:undos?)?|"|min(?:utos?)?)(?![a-z])/i;
 // saltos / pliometría: solo reps, sin kg
 const SALTO_RE = /salto|jump|pogo|brinco|pliom[eé]tric|skipping|step-?up explosivo|burpee/i;
-const AYUDA_RE = /dominada|pull-?up|chin-?up|fondos|\bdips\b|muscle-?up|flexiones|flexi[oó]n de brazos|push-?up|n[oó]rdico/i;
+const AYUDA_RE = /\bbandas?\b|dominada|pull-?up|chin-?up|fondos|\bdips\b|muscle-?up|flexiones|flexi[oó]n de brazos|push-?up|n[oó]rdico/i;
 function tipoEj(e) { const t = tipoEj0(e); if (t !== 'tiempo' && SALTO_RE.test(e.nombre || '')) return 'reps';
   // peso corporal: dominadas, fondos, flexiones, nórdico… muestran el botón Libre/Banda/Lastre; el resto (superman, toque de hombro…) solo reps
   if (t === 'corporal' && !AYUDA_RE.test(e.nombre || '') && !/lastre|lastrad|chaleco|con peso|\+\s*\d+\s*kg/i.test((e.nombre || '') + ' ' + (e.dosis || '')) && !(typeof prevSets === 'function' && prevSets(e.nombre).some(x => x && (x.kg > 0 || x.b != null)))) return 'reps';

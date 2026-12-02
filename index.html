@@ -1376,7 +1376,7 @@ const fmtSet = x => x.t != null ? x.t + ' s' : x.b != null ? ['banda ' + (BANDAS
 const setsOf = x => x?.sets?.length ? x.sets.map(s => s || {}) : (x && (x.kg != null || x.r != null) ? [{kg: x.kg ?? null, r: x.r ?? null}] : x && x.t != null ? [{t: x.t}] : []);
 const fmtSets = x => { const ss = setsOf(x).filter(s => s.kg != null || s.r != null || s.t != null || s.b != null); return ss.length > 1 ? ss.map(s => s.t != null ? s.t + ' s' : s.b != null ? 'banda ' + (BANDAS_P[s.b] || s.b) + '×' + (s.r ?? '–') : (s.kg != null ? String(s.kg).replace('.', ',') : '–') + '×' + (s.r ?? '–')).join(' · ') : fmtSet(x); };
 // carga sugerida (misma regla que la app del alumno, en sug-carga.js): última vez que hizo ese ejercicio antes de f|hora
-const CORP_RE = /dominada|pull-?up|chin-?up|fondos|\bdips\b|flexiones|flexi[oó]n de brazos|push-?up|remo invertido|muscle-?up|copenhag|n[oó]rdico|superman|toque de hombro|elevaci[oó]n de piernas|\btrx\b|anillas?\b|anillos?\b|\brings?\b/i;
+const CORP_RE = /\bbandas?\b|dominada|pull-?up|chin-?up|fondos|\bdips\b|flexiones|flexi[oó]n de brazos|push-?up|remo invertido|muscle-?up|copenhag|n[oó]rdico|superman|toque de hombro|elevaci[oó]n de piernas|\btrx\b|anillas?\b|anillos?\b|\brings?\b/i;
 let _dd = {n: -1, k: []}; const diasDesc = () => { if (_dd.n !== S.dias.size || _dd.m !== S.dias) _dd = {n: S.dias.size, m: S.dias, k: [...S.dias.keys()].sort().reverse()}; return _dd.k; };
 function prevRecP(code, n, antes) { const nn = window.TLSug ? TLSug.norm(n) : n; let alt = null;
   for (const df of diasDesc()) { if (df > antes.slice(0, 10)) continue; const d = S.dias.get(df); for (const h of Object.keys(d.bloques || {}).sort().reverse()) { if (df + '|' + h >= antes) continue;
