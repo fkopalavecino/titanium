@@ -433,11 +433,17 @@
     const tot = cs.reduce((s, c) => s + (c.meta.carb || 0), 0), sk = cs.reduce((s, c, i) => s + (k.has(i) ? c.meta.carb || 0 : 0), 0), rest = tot - sk;
     const baja = rest > 0 ? Math.max(0.6, (tot - sk * SUBE) / rest) : 1; return cs.map((c, i) => k.has(i) ? SUBE : baja); }
   const metaCarb = (m, f) => !m || f === 1 ? m : { kcal: Math.round(m.kcal + (m.carb || 0) * (f - 1) * 4), prot: m.prot, carb: Math.round((m.carb || 0) * f), gras: m.gras };
-  function opCarb(op, f) { if (!op || f === 1) return op; return { t: op.t, items: op.items.map(x => { if (rol(x) !== 'c') return x; const st = PASO(x.n); return Object.assign({}, x, { g: Math.max(st, Math.round(x.g * f / st) * st) }); }) }; }
+  function opCarb(op, f, meta) { if (!op || f === 1) return op; return opAjustada(op, f, meta); }
   /* ---------- día de descanso: ¾ de los carbohidratos ---------- */
   const DESC = 0.75;
   const metasDescanso = m => m && m.kcal ? { kcal: Math.round((m.kcal - m.carb * (1 - DESC) * 4) / 10) * 10, prot: m.prot, carb: Math.round(m.carb * DESC), gras: m.gras } : m;
-  function opDescanso(op) { return { t: op.t, items: op.items.map(x => { if (rol(x) !== 'c') return x; const st = PASO(x.n); return Object.assign({}, x, { g: Math.max(st, Math.round(x.g * DESC / st) * st) }); }) }; }
+  function escalaC(op, f) { return { t: op.t, items: op.items.map(x => { if (rol(x) !== 'c') return x; const st = PASO(x.n); return Object.assign({}, x, { g: Math.max(st, Math.round(x.g * f / st) * st) }); }) }; }
+  // con la meta del día, busca cuánto bajar los carbos para quedar lo más cerca posible; si igual no calza, reajusta la receta entera
+  function opAjustada(op, f, meta) { if (!op) return op; if (!meta || !meta.kcal) return escalaC(op, f);
+    let mejor = null, md = Infinity; for (let k = 0; k <= 60; k++) { const ff = f * (0.7 + k * 0.01), o = escalaC(op, ff), d = Math.abs(suma(o.items).kcal - meta.kcal) + (Math.abs(ff - f) * 40); if (d < md) { md = d; mejor = o; } }
+    const t = suma(mejor.items); if (Math.abs(t.kcal - meta.kcal) <= Math.max(30, meta.kcal * 0.05)) return mejor;
+    const r = reajustar(mejor.items, meta, op.t); return Math.abs(suma(r.items).kcal - meta.kcal) < Math.abs(t.kcal - meta.kcal) ? { t: op.t, items: r.items } : mejor; }
+  function opDescanso(op, meta) { return opAjustada(op, DESC, meta); }
   /* ---------- evolución entre los dos últimos InBody y sugerencia ---------- */
   // compara el InBody elegido (f, o el último) con el anterior a él
   function evolucion(inbody, obj, f) {
