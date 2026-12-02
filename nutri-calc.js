@@ -201,15 +201,20 @@
       x = fijo; }
     const vars = fs.map((f, i) => f.n === '_' ? null : { n: f.n, e: f.e, g: redo(x[i], i), r: roles[i] }).filter(it => it && it.g > 0);
     // porción real: nadie se come 7 claras o 230 g de quesillo de una; el resto de la proteína la pone otro alimento que calce
-    const pv = vars.find(v => v.r === 'p'), cap = pv && REAL[pv.n], comp = pv && COMP[pv.n];
-    if (cap && pv.g > cap * 1.15 && comp && !vs.some(v => v.n === comp) && !fijos.some(v => v.n === comp)) {
-      const fijo = Object.assign({}, pv, { g: cap, r: 'f' });
-      return ajustar(vs.map(v => v.r === 'p' ? { n: comp, e: '', r: 'p' } : v), [fijo, ...fijos], meta, titulo); }
+    const pv = vars.find(v => v.r === 'p'), cap = pv && REAL[pv.n];
+    if (cap && pv.g > cap * 1.1) { const fijo = Object.assign({}, pv, { g: cap, r: 'f' });
+      const dulce = /panqueque|avena|porridge|plátano|miel|yogur|licuado|frutilla|batido/i.test(titulo || '');
+      const comp = (dulce ? ['Leche descremada'] : COMP[pv.n] || []).find(n => !vs.some(v => v.n === n) && !fijos.some(v => v.n === n));
+      if (comp) return ajustar(vs.map(v => v.r === 'p' ? { n: comp, e: '', r: 'p' } : v), [fijo, ...fijos], meta, titulo);
+      // ya no queda con qué completar: se deja la porción real y el resto lo ajustan pan y grasa
+      return [...ajustar(vs.filter(v => v.r !== 'p'), [fijo, ...fijos], meta, titulo)]; }
+    // medio vaso de leche no es un vaso de leche: si queda muy poca, se saca
+    if (pv && pv.n === 'Leche descremada' && pv.g < 150 && fijos.some(x => x.r === 'f' && REAL[x.n])) return ajustar(vs.filter(v => v.r !== 'p'), fijos, meta, titulo);
     return [...vars, ...fijos];
   }
   // máximo por comida que se ve como una porción normal, y con qué se completa la proteína si hace falta más
-  const REAL = { 'Clara de huevo': 99, 'Quesillo': 120, 'Jamón de pavo': 100, 'Queso gauda / mantecoso': 60 };
-  const COMP = { 'Clara de huevo': 'Jamón de pavo', 'Quesillo': 'Jamón de pavo', 'Jamón de pavo': 'Quesillo', 'Queso gauda / mantecoso': 'Jamón de pavo' };
+  const REAL = { 'Clara de huevo': 99, 'Quesillo': 100, 'Jamón de pavo': 60, 'Queso gauda / mantecoso': 60, 'Leche descremada': 300 };
+  const COMP = { 'Clara de huevo': ['Jamón de pavo', 'Leche descremada'], 'Quesillo': ['Jamón de pavo', 'Leche descremada'], 'Jamón de pavo': ['Leche descremada'], 'Queso gauda / mantecoso': ['Jamón de pavo', 'Leche descremada'] };
   function opcion(tpl, meta) {
     const esc = Math.min(1, meta.kcal / 550); // en comidas chicas los fijos (huevos, fruta) se achican
     const fijos = tpl.fijo.map(([n, e, g]) => { const st = PASO(n); return { n, e: e || '', g: Math.max(st, Math.round(g * esc / st) * st), r: rolFijo(n, e) }; });
@@ -217,11 +222,14 @@
     return { t: conComp(tpl.t, items), items };
   }
   // si se completó la proteína con jamón o quesillo, el nombre lo dice («Pan con quesillo, jamón y tomate»)
-  function conComp(t, items) { const W = [], lt = t.toLowerCase(); const pv = items.find(x => x.r === 'p');
-    if (pv && Object.values(COMP).includes(pv.n) && items.some(x => x.r === 'f' && COMP[x.n] === pv.n)) { const w = pv.n === 'Jamón de pavo' ? 'jamón' : pv.n.toLowerCase(); if (!lt.includes(w) && !(w === 'jamón' && lt.includes('pavo'))) W.push(w); }
-    if (items.some(x => x.n === 'Palta' && x.g >= 30) && !lt.includes('palta')) W.push('palta'); if (!W.length) return t;
+  function conComp(t, items) { const W = [], lt = t.toLowerCase(); const comp = new Set(Object.values(COMP).flat());
+    const capado = items.some(x => x.r === 'f' && REAL[x.n]);
+    if (capado) items.forEach(x => { if (!comp.has(x.n) || x.n === 'Leche descremada' || !(x.g > 0)) return; const w = x.n === 'Jamón de pavo' ? 'jamón' : x.n === 'Clara de huevo' ? 'claras' : x.n.toLowerCase(); if (!lt.includes(w) && !(w === 'jamón' && lt.includes('pavo')) && !(w === 'claras' && lt.includes('huevo'))) W.push(w); });
+    if (items.some(x => x.n === 'Palta' && x.g >= 30) && !lt.includes('palta')) W.push('palta');
+    const leche = capado && items.some(x => x.n === 'Leche descremada' && x.g >= 150) && !lt.includes('leche') ? ' + vaso de leche' : '';
+    if (!W.length) return t + leche;
     const i = t.lastIndexOf(' y '); if (i > 0) t = t.slice(0, i) + ', ' + t.slice(i + 3);
-    return t + (W.length > 1 ? ', ' + W.slice(0, -1).join(', ') : '') + ' y ' + W[W.length - 1]; }
+    return t + (W.length > 1 ? ', ' + W.slice(0, -1).join(', ') : '') + ' y ' + W[W.length - 1] + leche; }
   /* ---------- variar: cambiar un alimento por otro del mismo tipo manteniendo los macros ---------- */
   const CAT = {
     p: [['Pechuga de pollo', 'cocido'], ['Pechuga de pavo', 'cocido'], ['Trutro de pollo sin piel', 'cocido'], ['Carne molida 5% grasa', 'cocido'], ['Vacuno magro (posta, lomo)', 'cocido'], ['Lomo de cerdo', 'cocido'], ['Merluza / reineta', 'cocido'], ['Salmón', 'cocido'], ['Atún en agua (escurrido)'], ['Jurel en lata'], ['Clara de huevo'], ['Huevo entero'], ['Yogur griego natural 0%'], ['Yogur proteico'], ['Quesillo'], ['Jamón de pavo'], ['Proteína whey (polvo)'], ['Tofu'], ['Tempeh'], ['Seitán'], ['Proteína de soya texturizada', 'crudo'], ['Edamame', 'cocido'], ['Proteína vegetal (polvo)']],
