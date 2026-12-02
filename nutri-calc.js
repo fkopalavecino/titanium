@@ -355,7 +355,7 @@
   // más platos ya armados para una comida (distintos a los de la pauta), cada uno cuadrando con la meta
   function platosExtra(k, meta, ex, usados, max, opsYa) { const out = []; max = max || 6;
     const P = new Set(), B = new Set(); (opsYa || []).forEach(o => { const v = (o.items || []).filter(x => 'pc'.includes(rolDe(x))); v.forEach(x => { if (rolDe(x) === 'p') P.add(famProt(x.n)); if (rolDe(x) === 'c') B.add(famBase(x.n)); }); });
-    const cand = elegir(k, ex || [], 99, usados || []).map((t, i) => ({ t, i, s: (P.has(famProt(t.v[0][0])) ? 1 : 0) + (B.has(famBase(t.v[1][0])) ? 1 : 0) - (t.elab ? 1.5 : 0) - (t.ord >= 4 ? 5 - t.ord / 10 : 0) })).sort((a, b) => a.s - b.s || a.i - b.i);
+    const cand = elegir(k, ex || [], 99, usados || []).map((t, i) => ({ t, i, s: (P.has(famProt(t.v[0][0])) ? 1 : 0) + (B.has(famBase(t.v[1][0])) ? 1 : 0) - (t.elab ? 1.5 : 0) })).sort((a, b) => ((a.t.ord >= 4 ? a.t.ord : 99) - (b.t.ord >= 4 ? b.t.ord : 99)) || a.s - b.s || a.i - b.i);
     for (const { t } of cand) { if (out.length >= max) break; if (malos(t, ex || [], k) >= 1) continue;
       const o = limpiar(opcion(t, meta), meta, k, ex || []); if (!cuadra(o.items, meta) && !((t.ord || t.prim || t.std) && casi(o.items, meta))) continue; out.push(o);
       o.items.forEach(x => { if (rolDe(x) === 'p') P.add(famProt(x.n)); if (rolDe(x) === 'c') B.add(famBase(x.n)); }); }
