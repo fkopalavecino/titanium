@@ -244,7 +244,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>window.TL_MODE = 'alumno';</script>
 <script src="supa-shim.js"></script>
-<script src="inbody-ocr.js?v=20261202c"></script>
+<script src="inbody-ocr.js?v=20261202d"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
 <script src="nutri-calc.js?v=20261202zl"></script>
@@ -637,7 +637,7 @@ const compTxt = (r, dif) => { if (!r) return ''; const s = v => String(Math.roun
 
 document.addEventListener('change', async ev => { const f = ev.target; if (f.id !== 'inb-file' || !f.files?.[0]) return;
   if ((S.a?.inbody || []).some(x => x && x.pend)) { f.value = ''; toast('Ya tienes un InBody esperando aprobación de tu profe'); return; }
-  const file = f.files[0]; S.ibNew = { file, estado: 'leyendo', vals: {}, f: today(), prev: URL.createObjectURL(file), sexo: (S.inbody.slice().reverse().find(x => x.sexo) || {}).sexo || '' }; S.v = 'progreso'; render();
+  const file = f.files[0]; S.ibNew = { file, estado: 'leyendo', vals: {}, f: today(), prev: URL.createObjectURL(file), sexo: (S.inbody.slice().reverse().find(x => x.sexo) || {}).sexo || S.nu?.meta?.sexo || '' }; S.v = 'progreso'; render();
   document.getElementById('ib-card')?.scrollIntoView({ block: 'start' });
   try { const r = await window.tlInbodyLeer(file, pct => { const e = document.getElementById('ib-pct'); if (e) e.textContent = pct + ' %'; });
     const { fecha: fIb, talla: _t, sexo: sxIb, ...vl } = r.vals || {}; if (fIb && fIb <= today()) S.ibNew.f = fIb; if (sxIb === 'h' || sxIb === 'm') S.ibNew.sexo = sxIb;
