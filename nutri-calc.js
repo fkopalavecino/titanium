@@ -355,6 +355,9 @@
     const plural = k > 1 ? un.replace(/^[a-záéíóúñ]+/i, plu) : un;
     return '≈ ' + FR(k) + ' ' + plural + pl;
   }
+  // gramos en crudo de un alimento pesado cocido (por calorías: el agua de cocción no aporta); null si no aplica
+  function enCrudo(n, e, g) { if (e !== 'cocido' || !g) return null; const fc = food(n, 'cocido'), fr = food(n, 'crudo'); if (!fc || !fr || fr.e !== 'crudo' || !fr.kcal || !fc.kcal) return null;
+    const r = g * fc.kcal / fr.kcal; return Math.max(5, Math.round(r / 5) * 5); }
   const nombre = (n, e) => n.replace(' (escurrido)', '') + (e === 'cocido' ? ' (cocido)' : e === 'crudo' ? ' (crudo)' : '');
 
 
@@ -440,7 +443,7 @@
     const datos = [['Nombre', per.nombre], ['Fecha', fd(pauta.fecha)], ['Edad', per.edad ? per.edad + ' años' : ''], ['Estatura', per.estatura ? per.estatura + ' cm' : ''],
       ['Peso', per.peso ? String(per.peso).replace('.', ',') + ' kg' : ''], ['% Grasa', per.pgc != null ? String(per.pgc).replace('.', ',') + ' %' : ''], ['Masa muscular', per.mme ? String(per.mme).replace('.', ',') + ' kg' : ''],
       ['Objetivo', (OBJ[metas.obj] || {}).l || '']].filter(x => x[1]);
-    const cel = op => { const t = suma(op.items); return `<td>${op.t ? `<div class="pl">${esc(op.t)}</div>` : ''}<ul>${op.items.map(it => `<li><b>${nf(it.g)} g</b> ${esc(nombre(it.n, it.e))}${medida(it.n, it.e, it.g) ? ` <span>(${esc(medida(it.n, it.e, it.g))})</span>` : ''}</li>`).join('')}</ul><div class="tt">${nf(t.kcal)} kcal · P ${nf(t.prot)} · C ${nf(t.carb)} · G ${nf(t.gras)}</div></td>`; };
+    const cel = op => { const t = suma(op.items); return `<td>${op.t ? `<div class="pl">${esc(op.t)}</div>` : ''}<ul>${op.items.map(it => `<li><b>${nf(it.g)} g</b> ${esc(nombre(it.n, it.e))}${medida(it.n, it.e, it.g) ? ` <span>(${esc(medida(it.n, it.e, it.g))})</span>` : ''}${enCrudo(it.n, it.e, it.g) ? ` <span style="color:#f2b44f">= ${nf(enCrudo(it.n, it.e, it.g))} g en crudo</span>` : ''}</li>`).join('')}</ul><div class="tt">${nf(t.kcal)} kcal · P ${nf(t.prot)} · C ${nf(t.carb)} · G ${nf(t.gras)}</div></td>`; };
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Pauta nutricional · ${esc(per.nombre)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#0e0c0f;color:#f2eef0;margin:0;font:13px/1.4 Barlow,system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -461,7 +464,7 @@ ul{margin:0;padding:0;list-style:none}li{padding:2px 0}li span{color:#a69ea3}.tt
 ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><span>≈ ${nf(c.meta.kcal)} kcal · P ${nf(c.meta.prot)} · C ${nf(c.meta.carb)} · G ${nf(c.meta.gras)} — elige 1 opción</span></div>
 <table><tr><th>Opción 1</th><th>Opción 2</th><th>Opción 3</th></tr><tr>${c.ops.map(cel).join('')}</tr></table></div>`).join('')}
 <div class="ft" style="color:#a69ea3;font-size:12px;line-height:1.5;display:grid;gap:4px;max-width:560px;margin-left:auto;margin-right:auto"><div>🏋️ <b>Días de entreno:</b> más carbohidratos en la comida antes y después de entrenar (tu app ajusta las porciones).</div><div>😴 <b>Días de descanso:</b> come ¾ de los carbohidratos (arroz, papa, pan, avena, fruta) ≈ ${nf(metasDescanso(metas).kcal)} kcal.</div>${per.excluir && per.excluir.length ? '<div>🚫 No incluye: ' + esc(per.excluir.map(k => exLabel(k).replace(/^\S+\s/, '')).join(', ')) + '.</div>' : ''}</div>
-<div class="ft">Pesos en gramos según se indica (cocido o crudo). Verduras libres. Agua 2–3 litros al día. · Titanium Sport Center · ${esc(per.coach || 'Franco Palavecino')}</div></div>
+<div class="ft">Pesos en gramos según se indica: «cocido» = pesado ya cocinado; al lado va su equivalente en crudo. Verduras libres. Agua 2–3 litros al día. · Titanium Sport Center · ${esc(per.coach || 'Franco Palavecino')}</div></div>
 <button class="noprint" onclick="window.print()">Guardar PDF / Imprimir</button></body></html>`;
   }
 
@@ -525,5 +528,5 @@ ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><
     const st = document.createElement('style'); st.id = 'tl-print-css';
     st.textContent = '#tl-print{display:none}@media print{@page{size:A4;margin:0}html,body{background:#0e0c0f!important;margin:0!important;padding:0!important;zoom:1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#tl-print){display:none!important}#tl-print{display:block!important}}';
     document.head.appendChild(st); setTimeout(() => window.print(), 60); } // queda oculto en pantalla; se borra al cerrar la vista
-  window.TL_NUTRI = { platosExtra, rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
+  window.TL_NUTRI = { enCrudo, platosExtra, rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
 })();
