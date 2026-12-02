@@ -2643,12 +2643,6 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
   if (!P) return `<section class="card"><h2>Mi pauta</h2><div class="muted small">${m0.revisar ? 'Tu profe está revisando tu objetivo y te enviará tu pauta pronto.' : 'Aún no tienes una pauta.'}</div></section>`;
   if (S.nuCompra) return nuCompraHTML();
   const f = today();
-  // primera vez del día: preguntar si entrena o descansa (ajusta los carbohidratos de las comidas)
-  const yaElegido = nuTipoElegido(f); if (!yaElegido || S.nuAsk) { let h = null; try { h = (bloquesDe(f) || []).find(x => /^\d\d:\d\d$/.test(x)) || null; } catch (_) {}
-    const big = (k, i, l, d) => `<button type="button" data-nutipo="${k}" aria-pressed="${yaElegido === k}" style="min-height:96px;border-radius:16px;border:${yaElegido === k ? '2px solid var(--red)' : '1px solid var(--line)'};background:var(--sunk);color:var(--fg);display:grid;place-items:center;gap:2px;padding:12px;cursor:pointer;font:inherit"><span style="font-size:32px;line-height:1">${i}</span><b style="font:800 20px 'Barlow Condensed',sans-serif">${l}</b><span class="small muted" style="font-size:12px">${d}</span></button>`;
-    return `<section class="card" style="gap:12px;text-align:center"><div class="eyebrow">${esc(fmtD(f))}</div><h2 style="margin:0">¿Hoy entrenas o descansas?</h2>
-      <div class="small muted">${h ? `Tienes clase hoy a las <b style="color:var(--fg)">${esc(h)}</b>. ` : ''}Con tu respuesta ajusto tus calorías y porciones de hoy.${yaElegido ? ` Marcaste <b style="color:var(--fg)">${yaElegido === 'descanso' ? 'descanso' : 'entreno'}</b>: tócalo de nuevo si sigue igual.` : ''}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${big('entreno', '🏋️', 'Entreno', 'más carbohidratos antes y después')}${big('descanso', '😴', 'Descanso', 'carbohidratos a ¾')}</div></section>`; }
   const tipo = nuTipoDia(f), desc = tipo === 'descanso', m = nuMetaDia(f), ex = nuExcl();
   const hoy = (S.nuLog || []).filter(r => r.fecha === f), t = nuTot(hoy);
   const hEnt = desc ? null : nuHoraEntreno(f), rEnt = hEnt ? N.rolEntreno(P, hEnt) : {};
@@ -2700,6 +2694,19 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
 // snacks / extras fuera de la pauta (solo si la pauta no tiene colación)
 function nuExtrasHTML(P, hoy) { if (P.comidas.some(c => NU_COMLOG(c.k) === 'snack')) return ''; const ls = hoy.filter(r => r.comida === 'snack'); const tk = nuTot(ls);
   return `<section class="card" style="gap:6px"><div class="row" style="align-items:center"><h2 style="font-size:18px;margin:0">🍎 Snacks y extras</h2><span class="small muted">${ls.length ? nuNf.format(tk.kcal) + ' kcal' : 'fuera de tu pauta'}</span></div>${ls.map(nuFilaLog).join('')}<button type="button" data-nuadd="snack" style="border:1px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:700 13px Barlow,sans-serif;min-height:40px;cursor:pointer">➕ Anotar un snack</button></section>`; }
+// ventana emergente al entrar a Nutri: «¿Hoy entrenas o descansas?»
+function nuPreguntaModal() { const f = today(); if (!S.nu?.pauta || !S.nu?.meta?.kcal) return ''; const ya = nuTipoElegido(f); if (ya && !S.nuAsk) return '';
+  let h = null; try { h = (bloquesDe(f) || []).find(x => /^\d\d:\d\d$/.test(x)) || null; } catch (_) {}
+  const mE = S.nu.meta, mD = NUT() ? NUT().metasDescanso(mE) : mE;
+  const big = (k, i, l, kc) => `<button type="button" data-nutipo="${k}" aria-pressed="${ya === k}" style="min-height:120px;border-radius:18px;border:${ya === k ? '2px solid var(--red)' : '1px solid var(--line)'};background:var(--sunk);color:var(--fg);display:grid;place-items:center;gap:4px;padding:14px 8px;cursor:pointer;font:inherit"><span style="font-size:38px;line-height:1">${i}</span><b style="font:800 22px 'Barlow Condensed',sans-serif">${l}</b><span class="muted" style="font-size:14px">${nuNf.format(kc || 0)} kcal</span></button>`;
+  return `<div role="dialog" aria-modal="true" aria-label="¿Hoy entrenas o descansas?" style="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px">
+    <div style="width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px 18px;display:grid;gap:14px;text-align:center;position:relative">
+      ${ya ? '<button type="button" data-nuaskx="1" aria-label="Cerrar" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--fg);font-size:16px;cursor:pointer">✕</button>' : ''}
+      <div class="eyebrow">${esc(fmtD(f))}</div>
+      <h2 style="margin:0;font-size:26px">¿Hoy entrenas o descansas?</h2>
+      <div class="muted" style="font-size:15px">${h ? `Tienes clase hoy a las <b style="color:var(--fg)">${esc(h)}</b>. ` : ''}Con tu respuesta ajusto tus calorías y porciones de hoy.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${big('entreno', '🏋️', 'Entreno', mE.kcal)}${big('descanso', '😴', 'Descanso', mD.kcal)}</div>
+    </div></div>`; }
 // tarjeta de Inicio: la próxima comida de la pauta, para seguirla con un toque
 function nuHoyCard() { try { const N = NUT(), P = S.nu?.pauta; if (!N || !P || !(P.comidas || []).length) return ''; const f = today();
   if (!nuTipoElegido(f)) return `<section class="card" style="gap:10px"><div class="row" style="align-items:center"><h2 style="margin:0;font-size:20px">🍽️ Tu pauta de hoy</h2></div><div class="small muted">¿Hoy entrenas o descansas? Así ajusto tus porciones.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn" data-nutipo="entreno" style="min-height:46px">🏋️ Entreno</button><button type="button" class="btn" data-nutipo="descanso" style="min-height:46px">😴 Descanso</button></div></section>`;
@@ -2783,10 +2790,11 @@ V.nutri = () => {
   if (pide && !(S.nu.meta || {}).kcal) return nuObjetivoHTML() + nuNoComoHTML(nuExcl().length > 0); // primera vez: objetivo (y lo que no come)
   const espera = !tieneP && (S.nu.meta || {}).revisar ? `<section class="card" style="border-color:var(--warn)"><h2>📋 Mi pauta</h2><div class="small muted">Tu profe está revisando tu objetivo (<b style="color:var(--fg)">${esc(NUT().OBJ[S.nu.meta.obj]?.l || '')}</b>). Cuando la envíe, aquí verás cada comida con 3 opciones y sus gramos. Mientras, ya tienes tu meta diaria abajo.</div></section>${nuNoComoHTML(false)}` : '';
   const ctl = tab !== 'pauta' && nuCtlLinea() ? `<div class="small muted" style="padding:0 4px">${nuCtlLinea()}</div>` : '';
-  return (pide ? nuObjetivoHTML() : noIB) + espera + ctl + seg + (tab === 'pauta' ? nuPautaHTML() : tab === 'sem' ? nuSemanaHTML(nuMetaDia(today())) : tab === 'rec' ? nuRecetarioHTML() : nuRegistroHTML());
+  return (pide ? nuObjetivoHTML() : noIB) + espera + ctl + seg + nuPreguntaModal() + (tab === 'pauta' ? nuPautaHTML() : tab === 'sem' ? nuSemanaHTML(nuMetaDia(today())) : tab === 'rec' ? nuRecetarioHTML() : nuRegistroHTML());
 };
 document.addEventListener('click', async ev => { const t = ev.target;
   if (t.closest('[data-irnutri]')) { irANutri(); return; }
+  if (t.closest('[data-nuaskx]')) { S.nuAsk = false; render(true); return; }
   const nho = t.closest('[data-nuhoyop]'); if (nho) { const [ci, k] = nho.dataset.nuhoyop.split('|').map(Number); S.nuOpt = Object.assign({}, S.nuOpt, { [ci]: k }); render(true); return; }
   const nop = t.closest('[data-nuopen]'); if (nop) { const ci = +nop.dataset.nuopen; const cur = S.nuOpen === undefined ? null : S.nuOpen; S.nuOpen = nop.getAttribute('aria-expanded') === 'true' ? -1 : ci; S.nuSw = null; render(true); return; }
   const nopt = t.closest('[data-nuopt]'); if (nopt) { const [ci, k] = nopt.dataset.nuopt.split('|').map(Number); S.nuOpt = Object.assign({}, S.nuOpt, { [ci]: k }); S.nuSw = null; render(true); return; }
