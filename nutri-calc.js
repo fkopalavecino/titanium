@@ -219,7 +219,7 @@
   // si se completó la proteína con jamón o quesillo, el nombre lo dice («Pan con quesillo, jamón y tomate»)
   function conComp(t, items) { const W = [], lt = t.toLowerCase(); const pv = items.find(x => x.r === 'p');
     if (pv && Object.values(COMP).includes(pv.n) && items.some(x => x.r === 'f' && COMP[x.n] === pv.n)) { const w = pv.n === 'Jamón de pavo' ? 'jamón' : pv.n.toLowerCase(); if (!lt.includes(w) && !(w === 'jamón' && lt.includes('pavo'))) W.push(w); }
-    if (items.some(x => x.n === 'Palta' && x.g > 0) && !lt.includes('palta')) W.push('palta'); if (!W.length) return t;
+    if (items.some(x => x.n === 'Palta' && x.g >= 30) && !lt.includes('palta')) W.push('palta'); if (!W.length) return t;
     const i = t.lastIndexOf(' y '); if (i > 0) t = t.slice(0, i) + ', ' + t.slice(i + 3);
     return t + (W.length > 1 ? ', ' + W.slice(0, -1).join(', ') : '') + ' y ' + W[W.length - 1]; }
   /* ---------- variar: cambiar un alimento por otro del mismo tipo manteniendo los macros ---------- */
