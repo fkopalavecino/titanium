@@ -2701,7 +2701,11 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
       ${op0.t ? `<div style="font-weight:800;font-size:18px;color:var(--red-t)">${esc(op0.t)}</div>` : ''}
       ${malo ? '<div class="small warn">⚠️ Tiene algo que no comes: elige otra receta.</div>' : ''}
       <div style="display:grid">${items}</div>
-      <div style="font-size:14px" class="muted">${hecha ? '<span class="ok">✓ Anotaste esta opción</span>' : 'Toca ⇄ para cambiar un alimento por otro'}</div>
+      ${(() => { const mk = nuMetaComida(ci, c, f), dif = Math.round(tt.kcal - mk.kcal), ok = Math.abs(dif) <= Math.max(40, mk.kcal * 0.08);
+        return `<div style="border:1px solid ${ok ? 'var(--ok)' : 'var(--warn)'};border-radius:12px;padding:8px 12px;display:grid;gap:2px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">Esta receta: ${nuNf.format(tt.kcal)} kcal</b><span style="font-size:13px;font-weight:700;color:${ok ? 'var(--ok)' : 'var(--warn)'}">${ok ? '✓ igual a tu meta' : (dif > 0 ? '+' : '') + nuNf.format(dif) + ' kcal'}</span></div>
+          <div class="muted" style="font-size:13px">Meta ${esc(c.l.toLowerCase())}: ${nuNf.format(mk.kcal)} kcal · Receta: P ${nuNf.format(tt.prot)} / ${nuNf.format(mk.prot)} · C ${nuNf.format(tt.carb)} / ${nuNf.format(mk.carb)} · G ${nuNf.format(tt.gras)} / ${nuNf.format(mk.gras)} g</div></div>`; })()}
+      <div style="font-size:14px" class="muted">${hecha ? '<span class="ok">✓ Anotaste esta receta</span>' : 'Toca ⇄ para cambiar un alimento por otro: los gramos se recalculan para mantener el total.'}</div>
       ${(() => { const fuera = lista.filter(r => !r.pauta_op); return fuera.length ? `<div style="display:grid"><div class="small muted" style="font-size:12px">Fuera de tu pauta</div>${fuera.map(nuFilaLog).join('')}</div>` : ''; })()}
       <button type="button" data-nuadd="${esc(ck)}" style="justify-self:end;border:0;background:none;color:var(--muted);font:600 14px Barlow,sans-serif;padding:2px 0;cursor:pointer;text-decoration:underline">Comí otra cosa</button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${hecha ? `<button type="button" class="btn" data-nudeshacer="${ci}|${oi}" style="grid-column:1/-1;min-height:44px">↺ Deshacer</button>` : `<button type="button" class="btn pri" data-nucomi="${ci}|${oi}" style="grid-column:1/-1;min-height:50px;font-size:17px">✓ Comí esto</button>`}</div>
@@ -2855,12 +2859,12 @@ document.addEventListener('click', async ev => { const t = ev.target;
     if (extra) { nuExtras(s0.ci); exAll = nuExtrasTodo(); }
     const op = !c ? null : extra ? exAll[s0.ci]?.ops?.[s0.oi - c.ops.length] : c.ops[s0.oi]; if (!op || !op.items[s0.ii]) { S.nuSw = null; render(true); return; }
     if (extra) { const alt = N.alternativasPara(op.items[s0.ii], c.k, op, c.meta).filter(x => !N.excluido(x.n, nuExcl()))[+swt.dataset.nuswto]; if (!alt) return;
-      N.cambiar(op, s0.ii, alt.n, alt.e, c.meta, c.k); nuGuardarExtrasTodo(exAll); S.nuSw = null; render(true); toast(N.nombre(alt.n, alt.e) + ': gramos ajustados ✓'); return; }
+      N.cambiar(op, s0.ii, alt.n, alt.e, c.meta, c.k); nuGuardarExtrasTodo(exAll); S.nuSw = null; render(true); toast(`${N.nombre(alt.n, alt.e)} ✓ · receta ${nuNf.format(N.suma(nuOpDia(s0.ci, op, today()).items).kcal)} kcal (meta ${nuNf.format(nuMetaComida(s0.ci, c, today()).kcal)})`); return; }
     const alt = N.alternativasPara(op.items[s0.ii], c.k, op, c.meta).filter(x => !N.excluido(x.n, nuExcl()))[+swt.dataset.nuswto]; if (!alt) return;
     const ant = JSON.parse(JSON.stringify(op)); if (!S.nu.pauta.base) S.nu.pauta.base = JSON.parse(JSON.stringify(S.nu.pauta.comidas));
     N.cambiar(op, s0.ii, alt.n, alt.e, c.meta, c.k); S.nuSw = null; render(true);
     const { error } = await sb.rpc('nutri_set_pauta', { p_pauta: S.nu.pauta }); if (error) { c.ops[s0.oi] = ant; render(true); toast('No se pudo guardar: ' + error.message); return; }
-    toast(N.nombre(alt.n, alt.e) + ': gramos ajustados ✓'); return; }
+    toast(`${N.nombre(alt.n, alt.e)} ✓ · receta ${nuNf.format(N.suma(nuOpDia(s0.ci, op, today()).items).kcal)} kcal (meta ${nuNf.format(nuMetaComida(s0.ci, c, today()).kcal)})`); return; }
   const vr = t.closest('[data-nuvar]'); if (vr) { const [ci, oi] = vr.dataset.nuvar.split('|').map(Number); const N = NUT(); const c = S.nu.pauta.comidas[ci]; const ant = c.ops[oi];
     if (!S.nu.pauta.base) S.nu.pauta.base = JSON.parse(JSON.stringify(S.nu.pauta.comidas));
     c.ops[oi] = N.variar(ant, c.meta, c.k, nuExcl(), c.ops.map(x => x.t)); render(true); vr.disabled = true;
