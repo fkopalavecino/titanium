@@ -522,6 +522,27 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = x => r(x).toLocaleString('es-CL');
   const MK = '<svg viewBox="123 138 394 461" style="width:46px;height:auto"><path fill="#ea203a" fill-rule="evenodd" d="M480,198 393,198 393,534 512,431 512,323 478,352 478,415 431,456 427,457 427,233 453,232 478,288 478,308 512,279ZM160,198 123,285 213,363 213,456 210,457 162,415 162,352 128,323 128,431 247,534 247,342 165,271 183,232 212,232 213,279 247,308 247,198Z"/><path fill="#cbcbcb" fill-rule="evenodd" d="M516,138 333,138 333,539 320,554 307,539 307,138 124,138 160,172 273,173 273,557 320,598 367,557 367,173 479,172Z"/></svg>';
+  // consejos extra al entrenamiento según objetivo y días que entrena (se muestran en la app y al final del PDF)
+  function consejos(meta) { const m = meta || {}, obj = m.obj || 'recomp', d = m.dias || '3-5', poco = d === 'sed' || d === '1-3';
+    const L = []; const add = (ic, t, x) => L.push({ ic, t, d: x });
+    if (obj === 'bajar') {
+      add('👟', 'Pasos diarios', 'Apunta a 8.000–10.000 pasos al día. Si hoy haces menos, súbelos de a poco (unos 1.000 más por semana).');
+      add('🚶', poco ? 'Muévete los días sin clase' : 'Días sin clase, actividad suave', poco ? 'Suma 2 o 3 caminatas de 30–40 min a ritmo en que puedas conversar (o bici suave). Con pocos días de entreno, esto marca la diferencia.' : 'Una caminata de 30 min o bici suave los días que no entrenas ayuda sin quitarte energía para la clase.');
+      add('🍗', 'Proteína en cada comida', 'Cumplir tu proteína te ayuda a mantener músculo mientras bajas grasa y a tener menos hambre durante el día.');
+      add('😴', 'Duerme 7–8 horas', 'Dormir poco aumenta el hambre y los antojos, y baja tu rendimiento. Es parte del plan, igual que comer y entrenar.');
+    } else if (obj === 'subir') {
+      add('🍽️', 'No te saltes comidas', 'Para ganar músculo hay que llegar a tus calorías. Si te cuesta, el batido de la pauta es la forma más fácil de sumar.');
+      add('🏋️', poco ? 'Cada sesión cuenta' : 'Sube tus cargas', poco ? 'Con 1 a 3 días, prioriza los ejercicios base y anota tus cargas para ir subiendo semana a semana.' : 'Anota tus cargas en la app y busca subir un poco (peso o repeticiones) cada semana.');
+      add('👟', 'Actividad moderada', 'Entre 6.000 y 8.000 pasos al día es suficiente: más cardio del necesario hace más difícil subir de peso.');
+      add('😴', 'Duerme 7–9 horas', 'El músculo se construye descansando. Dormir bien es tan importante como entrenar.');
+    } else {
+      add('👟', 'Pasos diarios', 'Apunta a 7.000–9.000 pasos al día para mantenerte activo fuera de las clases.');
+      add(poco ? '🚶' : '🏋️', poco ? 'Muévete los días sin clase' : 'Entrena con intención', poco ? 'Suma 1 o 2 caminatas de 30 min o bici suave a la semana; con pocos días de entreno ayuda mucho.' : 'Anota tus cargas en la app y busca progresar: eso es lo que construye músculo.');
+      add('🍗', 'Proteína en cada comida', 'Te ayuda a ' + (obj === 'recomp' ? 'bajar grasa y subir músculo a la vez' : 'mantener tu músculo') + ' y a llegar a la siguiente comida sin tanta hambre.');
+      add('😴', 'Duerme 7–8 horas', 'Descansar bien mejora tu energía, tu recuperación y el control del hambre.');
+    }
+    return L; }
+
   function pdfHTML(pauta, metas, per) {
     const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const fd = s => { const [y, m, d] = String(s).split('-').map(Number); return d + ' de ' + MES[m - 1] + ' de ' + y; };
@@ -542,12 +563,14 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px so
 ul{margin:0;padding:0;list-style:none}li{padding:2px 0}li span{color:#a69ea3}.tt{margin-top:6px;padding-top:5px;border-top:1px dashed #2f2a2e;color:#a69ea3;font-size:11.5px}
 .pl{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.03em;color:#f2eef0;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid #d71f30}.ft{margin-top:18px;color:#6d656a;font-size:11px;text-align:center}.blk{break-inside:avoid}
 @media print{.pg{max-width:none;padding:9mm 9mm 6mm}.blk{padding-top:7mm}.blk .ml{margin-top:0}.noprint{display:none}}
+.cx{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cx div{background:#1b181c;border:1px solid #2f2a2e;border-radius:10px;padding:10px 12px}.cx b{display:block;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.03em;margin-bottom:3px}.cx span{color:#c9c1c6;font-size:12.5px}
 .noprint{position:fixed;right:16px;bottom:16px;background:#d71f30;color:#fff;border:0;border-radius:12px;padding:14px 20px;font:700 16px Barlow,sans-serif;cursor:pointer}</style></head>
 <body><div class="pg"><div class="hd">${MK}<div><div class="sub">Titanium Sport Center</div><h1>Pauta nutricional</h1></div></div>
 <h2>Datos personales</h2><table class="dt">${datos.reduce((rows, d, i) => { if (i % 2 === 0) rows.push([]); rows[rows.length - 1].push(d); return rows; }, []).map(row => `<tr>${row.map(([l, v]) => `<td>${esc(l)}</td><td>${esc(v)}</td>`).join('')}${row.length < 2 ? '<td></td><td></td>' : ''}</tr>`).join('')}</table>
 <h2>Metas diarias</h2><div class="mt"><div><b>${nf(metas.kcal)}</b><span>kcal</span></div><div><b style="color:#ff5a68">${nf(metas.prot)} g</b><span>Proteína</span></div><div><b style="color:#f3b45b">${nf(metas.carb)} g</b><span>Carbohidratos</span></div><div><b style="color:#7cc0ff">${nf(metas.gras)} g</b><span>Grasas</span></div></div>
 ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><span>≈ ${nf(c.meta.kcal)} kcal · P ${nf(c.meta.prot)} · C ${nf(c.meta.carb)} · G ${nf(c.meta.gras)} — elige 1 receta</span></div>
 <table><tr><th>Receta 1</th><th>Receta 2</th><th>Receta 3</th></tr><tr>${c.ops.map(cel).join('')}</tr></table></div>`).join('')}
+<div class="blk"><div class="ml"><h2>💡 Consejos extra</h2><span>Además de tu entrenamiento</span></div><div class="cx">${consejos(metas).map(c => `<div><b>${c.ic} ${esc(c.t)}</b><span>${esc(c.d)}</span></div>`).join('')}</div></div>
 <div class="ft" style="color:#a69ea3;font-size:12px;line-height:1.5;display:grid;gap:4px;max-width:560px;margin-left:auto;margin-right:auto"><div>🏋️ <b>Días de entreno:</b> más carbohidratos en la comida antes y después de entrenar (tu app ajusta las porciones).</div><div>😴 <b>Días de descanso:</b> come ¾ de los carbohidratos (arroz, papa, pan, avena, fruta) ≈ ${nf(metasDescanso(metas).kcal)} kcal.</div>${per.excluir && per.excluir.length ? '<div>🚫 No incluye: ' + esc(per.excluir.map(k => exLabel(k).replace(/^\S+\s/, '')).join(', ')) + '.</div>' : ''}</div>
 <div class="ft">Pesos en gramos según se indica: «cocido» = pesado ya cocinado; al lado va su equivalente en crudo. Verduras libres. Agua 2–3 litros al día. · Titanium Sport Center · ${esc(per.coach || 'Franco Palavecino')}</div></div>
 <button class="noprint" onclick="window.print()">Guardar PDF / Imprimir</button></body></html>`;
@@ -613,5 +636,5 @@ ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><
     const st = document.createElement('style'); st.id = 'tl-print-css';
     st.textContent = '#tl-print{display:none}@media print{@page{size:A4;margin:0}html,body{background:#0e0c0f!important;margin:0!important;padding:0!important;zoom:1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#tl-print){display:none!important}#tl-print{display:block!important}}';
     document.head.appendChild(st); setTimeout(() => window.print(), 60); } // queda oculto en pantalla; se borra al cerrar la vista
-  window.TL_NUTRI = { opAjustada, reajustar, FRUTA, enCrudo, platosExtra, rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
+  window.TL_NUTRI = { consejos, opAjustada, reajustar, FRUTA, enCrudo, platosExtra, rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
 })();

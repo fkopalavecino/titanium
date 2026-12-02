@@ -606,7 +606,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261129a"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zn"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20261129a"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zo"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -2108,7 +2108,7 @@ async function nuGuardar(code, el, conPauta) { const ed = NU_ED[code]; const m =
   toast(conPauta ? 'Pauta enviada ✓ Le llega un aviso a su celular' : 'Metas guardadas ✓'); S.nuRes = null; delete NU_ED[code]; nuPanel(code);
   if (conPauta) try { fetch(CP_FN, { method: 'POST', headers: CP_H, body: JSON.stringify({ modo: 'nutri_pauta', alumno: code }) }).catch(() => {}); } catch (_) {} }
 function nuPdf(code) { const ed = NU_ED[code]; const m = nuLeerMetas(code); if (!ed.pauta || !m) { toast('Primero genera la pauta', true); return; }
-  NUC().verPDF(NUC().pdfHTML(ed.pauta, Object.assign({}, m, { obj: ed.o.obj }), Object.assign(nuPersona(code), { excluir: ed.excl }))); }
+  NUC().verPDF(NUC().pdfHTML(ed.pauta, Object.assign({}, m, { obj: ed.o.obj, dias: ed.o.dias }), Object.assign(nuPersona(code), { excluir: ed.excl }))); }
 async function nuActivar(code, on, el) { const nom = firstName((S.alumnos.get(code) || {}).nombre || '');
   if (!on && !confirm(`¿Desactivar nutrición para ${nom}? Se oculta la pestaña en su app; su registro, metas y pauta quedan guardados.`)) return;
   el.disabled = true; const { error } = await window.__sb.from('nutricion').upsert({ alumno: code, activo: on, updated_at: new Date().toISOString() }, { onConflict: 'alumno' }); el.disabled = false;

@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202d"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202zn"></script>
+<script src="nutri-calc.js?v=20261202zo"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2618,6 +2618,9 @@ function nuTipoSel(f, chico) { const tipo = nuTipoDia(f), lib = nuTipoElegido(f)
   return `<div style="display:flex;gap:2px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:2px">${[['entreno', '🏋️ Entreno'], ['descanso', '😴 Descanso']].map(([k, l]) => `<button type="button" data-nutipo="${k}" aria-pressed="${tipo === k}" style="min-height:30px;padding:0 ${chico ? 7 : 10}px;border:0;border-radius:999px;background:${tipo === k ? 'var(--surface)' : 'transparent'};color:${tipo === k ? 'var(--fg)' : 'var(--muted)'};font:600 ${fs}px Barlow,sans-serif;cursor:pointer;white-space:nowrap">${l}</button>`).join('')}${nuTipoElegido(f) ? `<span title="Tiempo para cambiarlo; después queda fijo hasta mañana" style="align-self:center;padding:0 7px 0 2px;font:700 ${fs}px Barlow,sans-serif;color:var(--warn);white-space:nowrap">⏱ ${nuCD(f)}</span>` : ''}</div>`; }
 const nuTipoChip = f => { if (nuTipoElegido(f) && nuTipoMinLibre(f) <= 0) return nuTipoSel(f); const t = nuTipoDia(f); return `<div class="seg" role="tablist" style="margin:0"><button role="tab" data-nutipo="entreno" aria-selected="${t === 'entreno'}">🏋️ Día de entreno</button><button role="tab" data-nutipo="descanso" aria-selected="${t === 'descanso'}">😴 Descanso</button></div>`; };
 const nuExcl = () => (S.nu?.prefs?.excluir || []);
+function nuConsejosHTML() { const N = NUT(); if (!N || !N.consejos) return ''; const L = N.consejos(S.nu?.meta);
+  return `<details class="card" style="gap:8px"><summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>💡 Consejos extra</span><span class="small muted">además del entreno ▾</span></summary>
+    <div style="display:grid;gap:10px">${L.map(c => `<div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:22px;line-height:1">${c.ic}</span><div><b>${esc(c.t)}</b><div class="small muted">${esc(c.d)}</div></div></div>`).join('')}</div></details>`; }
 function nuNoComoHTML(abierto) { const N = NUT(), ex = nuExcl();
   return `<details class="card" ${abierto ? 'open' : ''} style="gap:8px"><summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center">🚫 Alimentos que no como <span class="small muted" style="font-weight:500">${N.dietaDe(ex) ? esc(N.DIETAS[N.dietaDe(ex)][0]) : ex.length ? ex.length + ' marcado' + (ex.length === 1 ? '' : 's') : 'ninguno'}</span></summary>
     <div class="small muted">¿Sigues una dieta? Un toque y tu pauta se arma sin carnes (y sin huevo ni lácteos si eres vegana/o), con tofu, legumbres, soya, tempeh o seitán.</div>
@@ -2763,7 +2766,7 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${hecha ? `<button type="button" class="btn" data-nudeshacer="${ci}|${oi}" style="grid-column:1/-1;min-height:44px">↺ Deshacer</button>` : `<button type="button" class="btn pri" data-nucomi="${ci}|${oi}" style="grid-column:1/-1;min-height:50px;font-size:17px">✓ Comí esto</button>`}</div>
     </div></div>`; }).join('');
   return `${m0.revisar ? '<div class="note small">⏳ Tu profe está revisando tu nuevo objetivo; esta es tu pauta actual.</div>' : ''}${prog}
-    <section class="card" style="padding:0;gap:0;overflow:hidden">${meals.replace(/^<div style="border-top:1px solid var\(--line\)">/, '<div>')}</section>${nuNoComoHTML(false)}`; }
+    <section class="card" style="padding:0;gap:0;overflow:hidden">${meals.replace(/^<div style="border-top:1px solid var\(--line\)">/, '<div>')}</section>${nuConsejosHTML()}${nuNoComoHTML(false)}`; }
 // snacks / extras fuera de la pauta (solo si la pauta no tiene colación)
 function nuExtrasHTML(P, hoy) { if (P.comidas.some(c => NU_COMLOG(c.k) === 'snack')) return ''; const ls = hoy.filter(r => r.comida === 'snack'); const tk = nuTot(ls);
   return `<section class="card" style="gap:6px"><div class="row" style="align-items:center"><h2 style="font-size:18px;margin:0">🍎 Snacks y extras</h2><span class="small muted">${ls.length ? nuNf.format(tk.kcal) + ' kcal' : 'fuera de tu pauta'}</span></div>${ls.map(nuFilaLog).join('')}<button type="button" data-nuadd="snack" style="border:1px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:700 13px Barlow,sans-serif;min-height:40px;cursor:pointer">➕ Anotar un snack</button></section>`; }
