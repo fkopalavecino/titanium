@@ -222,9 +222,12 @@
     let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : /Tortilla/.test(x.n) && x.g >= 40 ? 40 : PASO(x.n));
     // leche y fruta también se pueden mover un poco (±40 %, de a 10 g) para cerrar los últimos kcal
     const fino = cur.map(x => !x.fx && ('f' === x.r || 'fr' === x.r) && /Leche|Plátano|Frutillas|Manzana|Pera|Naranja|Kiwi|Mandarina|Durazno|Arándanos/.test(x.n) ? [Math.round(x.g * 0.6), Math.round(x.g * 1.4)] : null); // la palta que da nombre no baja de ¼
-    for (let it = 0; it < 30; it++) { let mej = null;
-      cur.forEach((x, i) => { if (!'pcg'.includes(x.r) && !fino[i]) return; const st = fino[i] ? 10 : PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (fino[i] ? (g < fino[i][0] || g > fino[i][1]) : (g < piso[i] || g > TOPE(x.n))) return; if (REAL[x.n] && g > REAL[x.n]) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = sc(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
-      if (!mej) break; cur = mej.c2; best = mej.v; }
+    const pasada = f => { best = f(cur); for (let it = 0; it < 30; it++) { let mej = null;
+      cur.forEach((x, i) => { if (!'pcg'.includes(x.r) && !fino[i]) return; const st = fino[i] ? 10 : PASO(x.n); [-st, st].forEach(d => { const g = x.g + d; if (fino[i] ? (g < fino[i][0] || g > fino[i][1]) : (g < piso[i] || (g > TOPE(x.n) && d > 0))) return; if (REAL[x.n] && g > REAL[x.n] && d > 0) return; const c2 = cur.map((y, j) => j === i ? Object.assign({}, y, { g }) : y); const v = f(c2); if (v < best - 0.5 && (!mej || v < mej.v)) mej = { v, c2 }; }); });
+      if (!mej) break; cur = mej.c2; best = mej.v; } };
+    pasada(sc);
+    // si cuidando la proteína no se llega a ±10 kcal, manda la caloría (la proteína queda un poco más baja)
+    if (Math.abs(suma(cur).kcal - meta.kcal) > 10) pasada(it => Math.abs(suma(it).kcal - meta.kcal));
     return cur; }
   // máximo por comida que se ve como una porción normal, y con qué se completa la proteína si hace falta más
   const REAL = { 'Clara de huevo': 99, 'Quesillo': 100, 'Jamón de pavo': 60, 'Queso gauda / mantecoso': 60, 'Leche descremada': 250 };

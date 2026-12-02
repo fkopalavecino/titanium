@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202d"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202zl"></script>
+<script src="nutri-calc.js?v=20261202zm"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2882,7 +2882,7 @@ function nuCrearCalc() { const N = NUT(), cr = nuCrea, c = S.nu.pauta.comidas[cr
   const ini = x => { const r = N.rol({ n: x.n, e: x.e }); return { n: x.n, e: x.e, g: r === 'p' ? 120 : r === 'c' ? 100 : r === 'g' ? 15 : r === 'v' ? 80 : 100 }; };
   try { cr.res = N.reajustar(cr.items.map(ini), nuMetaComida(cr.ci, c, today()), cr.t || '').items; } catch (e) { cr.res = null; toast('No pude calcularla: prueba con otros ingredientes'); } }
 function nuRecetarioHTML() { const N = NUT(), rs = S.nuRecs || [], fil = S.nuRecFil || '', ex = nuExcl();
-  if (!rs.length) return nuFavsHTML() + `<section class="card"><h2>🍲 Recetario</h2><div class="small muted">Tu profe aún no carga recetas.</div></section>`;
+  if (!rs.length) return nuFavsHTML(); // sin recetario extra del profe: solo favoritas y «Crear mi receta» (las 5 recetas por comida están en Pauta)
   const tip = S.nuRecTipo || ''; const vis = rs.filter(r => (!fil || (r.comidas || []).includes(fil)) && (!tip || r.tipo === tip));
   const chips = `<div class="chips" style="flex-wrap:wrap"><button class="chip" data-nurecfil="" aria-pressed="${!fil}">Todas</button>${NU_COM.map(([k, l, ic]) => `<button class="chip" data-nurecfil="${k}" aria-pressed="${fil === k}">${ic} ${l}</button>`).join('')}</div><div class="chips">${[['', 'Dulces y saladas'], ['dulce', '🍫 Dulces'], ['salada', '🧂 Saladas']].map(([k, l]) => `<button class="chip" data-nurectipo="${k}" aria-pressed="${tip === k}">${l}</button>`).join('')}</div>`;
   const cards = vis.map(r => { const ab = S.nuRecAb === r.id, com = nuRecCom(r), f = ab ? nuRecFactor(r, com) : 1, its = nuRecEsc(r, f), t = N.suma(its); const malo = (r.items || []).some(it => N.excluido(it.n, ex));
