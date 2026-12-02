@@ -2359,7 +2359,7 @@ document.addEventListener('click', async ev => {
   const rsel = ev.target.closest('[data-rsel]'); if (rsel) { if (rsel.dataset.rsel === rutinaDeHoy().id) return; S.rutSel = rsel.dataset.rsel; S.rpe = null; blkAbiertos.clear(); render(); return; }
   if (ev.target.closest('[data-sesx]')) { S.evSel = null; S.foco = null; S.ses = null; S.rutSel = null; S.rpe = null; S.v = 'agenda'; blkAbiertos.clear(); render(); window.scrollTo(0, 0); return; }
   const go = ev.target.closest('[data-go],[data-v]'); if (go && go.closest('#tabs') && (go.dataset.go || go.dataset.v) === 'rutina' && S.v === 'rutina' && S.foco != null) { window.scrollTo(0, 0); return; }
-  if (go && (go.dataset.go || go.closest('#tabs'))) { S.evSel = null; S.foco = null; if ((go.dataset.go || go.dataset.v) === 'rutina') { S.ses = null; S.rutSel = null; } S.v = go.dataset.go || go.dataset.v; S.evalFirst = false; if (S.v === 'rutina') blkAbiertos.clear(); render(); return; }
+  if (go && (go.dataset.go || go.closest('#tabs'))) { if ((go.dataset.go || go.dataset.v) === 'nutri' && S.v !== 'nutri') { S.nuAsk = true; S.nuTab = 'pauta'; } S.evSel = null; S.foco = null; if ((go.dataset.go || go.dataset.v) === 'rutina') { S.ses = null; S.rutSel = null; } S.v = go.dataset.go || go.dataset.v; S.evalFirst = false; if (S.v === 'rutina') blkAbiertos.clear(); render(); return; }
   const apd = ev.target.closest('[data-apdel]'); if (apd) { const n = apd.dataset.apdel, i = Number(apd.dataset.api);
     const L = ((colectarEj().find(x => x.n === n) || {}).ap || []).map(z => Object.assign({}, z)); if (i < L.length) L.splice(i, 1);
     const rd = rutinaDeHoy(); const x = (rd.rec?.ej || []).find(z => z.n === n); if (x) { if (L.length) x.ap = L; else delete x.ap; }
@@ -2644,10 +2644,10 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
   if (S.nuCompra) return nuCompraHTML();
   const f = today();
   // primera vez del día: preguntar si entrena o descansa (ajusta los carbohidratos de las comidas)
-  if (!nuTipoElegido(f)) { let h = null; try { h = (bloquesDe(f) || []).find(x => /^\d\d:\d\d$/.test(x)) || null; } catch (_) {}
-    const big = (k, i, l, d) => `<button type="button" data-nutipo="${k}" style="min-height:96px;border-radius:16px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);display:grid;place-items:center;gap:2px;padding:12px;cursor:pointer;font:inherit"><span style="font-size:32px;line-height:1">${i}</span><b style="font:800 20px 'Barlow Condensed',sans-serif">${l}</b><span class="small muted" style="font-size:12px">${d}</span></button>`;
+  const yaElegido = nuTipoElegido(f); if (!yaElegido || S.nuAsk) { let h = null; try { h = (bloquesDe(f) || []).find(x => /^\d\d:\d\d$/.test(x)) || null; } catch (_) {}
+    const big = (k, i, l, d) => `<button type="button" data-nutipo="${k}" aria-pressed="${yaElegido === k}" style="min-height:96px;border-radius:16px;border:${yaElegido === k ? '2px solid var(--red)' : '1px solid var(--line)'};background:var(--sunk);color:var(--fg);display:grid;place-items:center;gap:2px;padding:12px;cursor:pointer;font:inherit"><span style="font-size:32px;line-height:1">${i}</span><b style="font:800 20px 'Barlow Condensed',sans-serif">${l}</b><span class="small muted" style="font-size:12px">${d}</span></button>`;
     return `<section class="card" style="gap:12px;text-align:center"><div class="eyebrow">${esc(fmtD(f))}</div><h2 style="margin:0">¿Hoy entrenas o descansas?</h2>
-      <div class="small muted">${h ? `Tienes clase hoy a las <b style="color:var(--fg)">${esc(h)}</b>. ` : ''}Con tu respuesta ajusto las porciones de tus comidas de hoy.</div>
+      <div class="small muted">${h ? `Tienes clase hoy a las <b style="color:var(--fg)">${esc(h)}</b>. ` : ''}Con tu respuesta ajusto tus calorías y porciones de hoy.${yaElegido ? ` Marcaste <b style="color:var(--fg)">${yaElegido === 'descanso' ? 'descanso' : 'entreno'}</b>: tócalo de nuevo si sigue igual.` : ''}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${big('entreno', '🏋️', 'Entreno', 'más carbohidratos antes y después')}${big('descanso', '😴', 'Descanso', 'carbohidratos a ¾')}</div></section>`; }
   const tipo = nuTipoDia(f), desc = tipo === 'descanso', m = nuMetaDia(f), ex = nuExcl();
   const hoy = (S.nuLog || []).filter(r => r.fecha === f), t = nuTot(hoy);
@@ -2789,7 +2789,7 @@ document.addEventListener('click', async ev => { const t = ev.target;
   const nop = t.closest('[data-nuopen]'); if (nop) { const ci = +nop.dataset.nuopen; const cur = S.nuOpen === undefined ? null : S.nuOpen; S.nuOpen = nop.getAttribute('aria-expanded') === 'true' ? -1 : ci; S.nuSw = null; render(true); return; }
   const nopt = t.closest('[data-nuopt]'); if (nopt) { const [ci, k] = nopt.dataset.nuopt.split('|').map(Number); S.nuOpt = Object.assign({}, S.nuOpt, { [ci]: k }); S.nuSw = null; render(true); return; }
   const rde = t.closest('[data-nurecde]'); if (rde) { S.nuTab = 'rec'; S.nuRecFil = rde.dataset.nurecde; S.nuCompra = false; render(true); window.scrollTo(0, 0); return; }
-  const tp = t.closest('[data-nutipo]'); if (tp) { const fd = S.nuDia || today(); nuSetTipoDia(fd, tp.dataset.nutipo); S.nuOpen = undefined; render(true); const mk = nuMetaDia(fd).kcal; if (mk) toast(`${tp.dataset.nutipo === 'descanso' ? '😴 Día de descanso' : '🏋️ Día de entreno'}: tu meta de hoy es ${nuNf.format(mk)} kcal`); return; }
+  const tp = t.closest('[data-nutipo]'); if (tp) { const fd = S.nuDia || today(); S.nuAsk = false; nuSetTipoDia(fd, tp.dataset.nutipo); S.nuOpen = undefined; render(true); const mk = nuMetaDia(fd).kcal; if (mk) toast(`${tp.dataset.nutipo === 'descanso' ? '😴 Día de descanso' : '🏋️ Día de entreno'}: tu meta de hoy es ${nuNf.format(mk)} kcal`); return; }
   if (t.closest('[data-nubase]') && S.nu?.pauta?.base) { if (!confirm('¿Volver a la pauta original que te envió tu profe? Se pierden los cambios hechos con 🎲 y 🔄.')) return; const P = S.nu.pauta, ant = P.comidas; P.comidas = JSON.parse(JSON.stringify(P.base)); delete P.base; render(true);
     const { error } = await sb.rpc('nutri_set_pauta', { p_pauta: P }); if (error) { P.base = P.comidas; P.comidas = ant; render(true); toast('No se pudo guardar: ' + error.message); return; } toast('Volviste a tu pauta original ✓'); return; }
   const swb = t.closest('[data-nusw]'); if (swb) { const [ci, oi, ii] = swb.dataset.nusw.split('|').map(Number); const o = S.nuSw; S.nuSw = o && o.ci === ci && o.oi === oi && o.ii === ii ? null : { ci, oi, ii }; render(true); return; }
@@ -3046,7 +3046,7 @@ async function irAClase(k, r) { if (!/^\d{4}-\d\d-\d\d_\d\d:\d\d$/.test(k || '')
   document.getElementById('sheet')?.remove(); S.v = 'agenda'; S.dia = f; S.wk = lunesDe(f); render();
   const est = r === 'voy' ? 'voy' : r === 'no' ? 'no_voy' : null; if (est && S.conf?.get(k) !== est && await confirmarAsis(k, est)) await confirmar(k, est); }
 // aviso «tu pauta está lista»: recarga la nutrición (la pauta recién enviada) y abre Mi pauta
-async function irANutri() { document.getElementById('sheet')?.remove(); document.getElementById('tl-pdfv')?.remove(); await cargarNutri(); S.v = S.nu ? 'nutri' : 'hoy'; S.nuTab = 'pauta'; S.nuDia = null; render(); window.scrollTo({ top: 0 }); }
+async function irANutri() { S.nuAsk = S.v !== 'nutri'; document.getElementById('sheet')?.remove(); document.getElementById('tl-pdfv')?.remove(); await cargarNutri(); S.v = S.nu ? 'nutri' : 'hoy'; S.nuTab = 'pauta'; S.nuDia = null; render(); window.scrollTo({ top: 0 }); }
 const revisarAviso = async () => { const id = await avisoPendiente(); if (!id) return; if (id === 'nutri') irANutri(); else if (String(id).startsWith('clase|')) { const [, k, r] = String(id).split('|'); irAClase(k, r); } else irAEvento(id); };
 const qs0 = new URLSearchParams(location.search); const evq = qs0.get('ev'), clq = qs0.get('clase'); if (qs0.get('msg')) { history.replaceState(null, '', location.pathname); S.v = 'hoy'; }
 if (qs0.get('nutri')) { history.replaceState(null, '', location.pathname); avisoPendiente(); irANutri(); }
