@@ -2359,7 +2359,7 @@ document.addEventListener('click', async ev => {
   const rsel = ev.target.closest('[data-rsel]'); if (rsel) { if (rsel.dataset.rsel === rutinaDeHoy().id) return; S.rutSel = rsel.dataset.rsel; S.rpe = null; blkAbiertos.clear(); render(); return; }
   if (ev.target.closest('[data-sesx]')) { S.evSel = null; S.foco = null; S.ses = null; S.rutSel = null; S.rpe = null; S.v = 'agenda'; blkAbiertos.clear(); render(); window.scrollTo(0, 0); return; }
   const go = ev.target.closest('[data-go],[data-v]'); if (go && go.closest('#tabs') && (go.dataset.go || go.dataset.v) === 'rutina' && S.v === 'rutina' && S.foco != null) { window.scrollTo(0, 0); return; }
-  if (go && (go.dataset.go || go.closest('#tabs'))) { if ((go.dataset.go || go.dataset.v) === 'nutri' && S.v !== 'nutri') { S.nuAsk = true; S.nuTab = 'pauta'; } S.evSel = null; S.foco = null; if ((go.dataset.go || go.dataset.v) === 'rutina') { S.ses = null; S.rutSel = null; } S.v = go.dataset.go || go.dataset.v; S.evalFirst = false; if (S.v === 'rutina') blkAbiertos.clear(); render(); return; }
+  if (go && (go.dataset.go || go.closest('#tabs'))) { if ((go.dataset.go || go.dataset.v) === 'nutri' && S.v !== 'nutri') { S.nuTab = 'pauta'; } S.evSel = null; S.foco = null; if ((go.dataset.go || go.dataset.v) === 'rutina') { S.ses = null; S.rutSel = null; } S.v = go.dataset.go || go.dataset.v; S.evalFirst = false; if (S.v === 'rutina') blkAbiertos.clear(); render(); return; }
   const apd = ev.target.closest('[data-apdel]'); if (apd) { const n = apd.dataset.apdel, i = Number(apd.dataset.api);
     const L = ((colectarEj().find(x => x.n === n) || {}).ap || []).map(z => Object.assign({}, z)); if (i < L.length) L.splice(i, 1);
     const rd = rutinaDeHoy(); const x = (rd.rec?.ej || []).find(z => z.n === n); if (x) { if (L.length) x.ap = L; else delete x.ap; }
@@ -2695,7 +2695,7 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
 function nuExtrasHTML(P, hoy) { if (P.comidas.some(c => NU_COMLOG(c.k) === 'snack')) return ''; const ls = hoy.filter(r => r.comida === 'snack'); const tk = nuTot(ls);
   return `<section class="card" style="gap:6px"><div class="row" style="align-items:center"><h2 style="font-size:18px;margin:0">🍎 Snacks y extras</h2><span class="small muted">${ls.length ? nuNf.format(tk.kcal) + ' kcal' : 'fuera de tu pauta'}</span></div>${ls.map(nuFilaLog).join('')}<button type="button" data-nuadd="snack" style="border:1px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:700 13px Barlow,sans-serif;min-height:40px;cursor:pointer">➕ Anotar un snack</button></section>`; }
 // ventana emergente al entrar a Nutri: «¿Hoy entrenas o descansas?»
-function nuPreguntaModal() { const f = today(); if (!S.nu?.pauta || !S.nu?.meta?.kcal) return ''; const ya = nuTipoElegido(f); if (ya && !S.nuAsk) return '';
+function nuPreguntaModal() { const f = today(); if (!S.nu?.pauta || !S.nu?.meta?.kcal) return ''; const ya = nuTipoElegido(f); if (ya) return ''; // una vez al día: lo elegido queda para todo el día
   let h = null; try { h = (bloquesDe(f) || []).find(x => /^\d\d:\d\d$/.test(x)) || null; } catch (_) {}
   const mE = S.nu.meta, mD = NUT() ? NUT().metasDescanso(mE) : mE;
   const big = (k, i, l, kc) => `<button type="button" data-nutipo="${k}" aria-pressed="${ya === k}" style="min-height:120px;border-radius:18px;border:${ya === k ? '2px solid var(--red)' : '1px solid var(--line)'};background:var(--sunk);color:var(--fg);display:grid;place-items:center;gap:4px;padding:14px 8px;cursor:pointer;font:inherit"><span style="font-size:38px;line-height:1">${i}</span><b style="font:800 22px 'Barlow Condensed',sans-serif">${l}</b><span class="muted" style="font-size:14px">${nuNf.format(kc || 0)} kcal</span></button>`;
@@ -3058,7 +3058,7 @@ async function irAClase(k, r) { if (!/^\d{4}-\d\d-\d\d_\d\d:\d\d$/.test(k || '')
   document.getElementById('sheet')?.remove(); S.v = 'agenda'; S.dia = f; S.wk = lunesDe(f); render();
   const est = r === 'voy' ? 'voy' : r === 'no' ? 'no_voy' : null; if (est && S.conf?.get(k) !== est && await confirmarAsis(k, est)) await confirmar(k, est); }
 // aviso «tu pauta está lista»: recarga la nutrición (la pauta recién enviada) y abre Mi pauta
-async function irANutri() { S.nuAsk = S.v !== 'nutri'; document.getElementById('sheet')?.remove(); document.getElementById('tl-pdfv')?.remove(); await cargarNutri(); S.v = S.nu ? 'nutri' : 'hoy'; S.nuTab = 'pauta'; S.nuDia = null; render(); window.scrollTo({ top: 0 }); }
+async function irANutri() { document.getElementById('sheet')?.remove(); document.getElementById('tl-pdfv')?.remove(); await cargarNutri(); S.v = S.nu ? 'nutri' : 'hoy'; S.nuTab = 'pauta'; S.nuDia = null; render(); window.scrollTo({ top: 0 }); }
 const revisarAviso = async () => { const id = await avisoPendiente(); if (!id) return; if (id === 'nutri') irANutri(); else if (String(id).startsWith('clase|')) { const [, k, r] = String(id).split('|'); irAClase(k, r); } else irAEvento(id); };
 const qs0 = new URLSearchParams(location.search); const evq = qs0.get('ev'), clq = qs0.get('clase'); if (qs0.get('msg')) { history.replaceState(null, '', location.pathname); S.v = 'hoy'; }
 if (qs0.get('nutri')) { history.replaceState(null, '', location.pathname); avisoPendiente(); irANutri(); }
