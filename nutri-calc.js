@@ -345,7 +345,9 @@
     const q = g / f.pg * qty; if (q < 0.15 || q > 8) return '';
     un = un.replace(/^unidad mediana$/, 'unidad').replace(/^unidades$/, 'unidad').replace(/^cucharadas$/, 'cucharada');
     const k = Math.round(q * 4) / 4; const pl = k > 1 && !/^(taza|lata|porción|unidad|lámina|cucharada|cucharadita|puñado|filete|bistec|chuleta|presa|trozo|vaso|copa)$/.test(un) ? '' : '';
-    const plural = k > 1 ? un.replace(/^(taza|lata|porción|unidad|lámina|cucharada|cucharadita|puñado|filete|bistec|chuleta|presa|trozo|vaso|copa)\b/, w => w === 'porción' ? 'porciones' : w === 'unidad' ? 'unidades' : w + 's') : un;
+    // plural de la primera palabra (rebanada → rebanadas, porción → porciones, unidad → unidades, scoop → scoops)
+    const plu = w => /s$/.test(w) ? w : /ón$/.test(w) ? w.slice(0, -2) + 'ones' : /z$/.test(w) ? w.slice(0, -1) + 'ces' : /[aeiouáéíóú]$/.test(w) || w === 'scoop' ? w + 's' : w + 'es';
+    const plural = k > 1 ? un.replace(/^[a-záéíóúñ]+/i, plu) : un;
     return '≈ ' + FR(k) + ' ' + plural + pl;
   }
   const nombre = (n, e) => n.replace(' (escurrido)', '') + (e === 'cocido' ? ' (cocido)' : e === 'crudo' ? ' (crudo)' : '');
