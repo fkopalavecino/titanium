@@ -647,6 +647,7 @@ document.addEventListener('change', async ev => { const f = ev.target; if (f.id 
 document.addEventListener('input', ev => { const i = ev.target; if (i.dataset?.ibk && S.ibNew) S.ibNew.vals[i.dataset.ibk] = i.value; if (i.id === 'ib-f' && S.ibNew) S.ibNew.f = i.value; if (i.id === 'ib-sexo' && S.ibNew) S.ibNew.sexo = i.value; });
 async function guardarInbody(btn) { const n = S.ibNew; if (!n) return; btn.disabled = true; btn.textContent = 'Guardando…';
   try { const d = {}; for (const [k, , , , , , , calc] of IBC()) { if (calc === 'calc') continue; const v = String(n.vals[k] ?? '').trim().replace(',', '.'); if (v !== '' && !isNaN(v)) d[k] = Number(v); } if (n.sexo) d.sexo = n.sexo;
+    if (d.peso && d.pgc != null && d.mlg == null) d.mlg = Math.round(d.peso * (100 - d.pgc)) / 100; // masa libre de grasa: si quedó vacía, se calcula
     const blob = await achicar(n.file, 2000); const id = 'inbody/' + codigo + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now()) + '.jpg';
     const { error: e1 } = await sb.storage.from('fotos').upload(id, blob, { contentType: 'image/jpeg' }); if (e1) throw e1;
     const { error: e2 } = await sb.rpc('agregar_mi_inbody', { p_id: id, p_f: n.f || today(), p_datos: d }); if (e2) throw e2;
