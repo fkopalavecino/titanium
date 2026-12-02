@@ -274,8 +274,8 @@
   const corto = n => (CORTO[n] || n.replace(/\s*\(.*\)/, '')).toLowerCase();
   const sinTilde = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   // cambia el alimento en el título si aparece (Salmón al horno con camote → Pollo al horno con camote)
-  function retitular(t, viejo, nuevo) { if (!t) return t; const cands = [corto(viejo), viejo.toLowerCase(), corto(viejo).split(' ')[0]].filter(x => x && x.length > 2);
-    for (const c of cands) { const i = sinTilde(t).indexOf(sinTilde(c)); if (i >= 0) { let nw = corto(nuevo); if (i === 0) nw = nw[0].toUpperCase() + nw.slice(1); return t.slice(0, i) + nw + t.slice(i + c.length); } }
+  function retitular(t, viejo, nuevo) { if (!t) return t; const cands = [viejo.toLowerCase().replace(/\s*\(.*\)/, ''), corto(viejo), corto(viejo).split(' ')[0]].filter(x => x && x.length > 2);
+    for (const c of cands) { const st = sinTilde(t), i = st.indexOf(sinTilde(c)); if (i >= 0) { let nw = corto(nuevo); if (i === 0) nw = nw[0].toUpperCase() + nw.slice(1); const pl = (st.slice(i + c.length).match(/^(es|s)(?![a-z])/) || [''])[0]; return t.slice(0, i) + nw + t.slice(i + c.length + pl.length); } }
     return null; }
   // ¿la opción da los mismos macros de la comida? (kcal ±8 %, proteína ±15 %)
   function err(items, meta) { const t = suma(items); return Math.abs(t.kcal - meta.kcal) / Math.max(1, meta.kcal) + Math.abs(t.prot - meta.prot) / Math.max(10, meta.prot); }
@@ -307,6 +307,11 @@
     const ls = (T[k] || []).filter(t => (!t.veg || veg) && !no.includes(t.t)).map(t => ({ t, s: malos(t, ex, k) - (veg && t.veg ? 0.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
     const fam = n => (n.match(/pollo|pavo|Carne|Vacuno|cerdo|Salmón|Merluza|Atún|Jurel|Huevo|Clara|Yogur|cottage|Quesillo|whey|Tofu|Tempeh|Edamame|vegetal/) || [n])[0].replace(/Clara/, 'Huevo').replace(/Carne/, 'Vacuno').replace(/Salmón|Merluza|Atún|Jurel/, 'pez');
     const out = [], prot = new Set(); ls.forEach(t => { const f = fam(t.v[0][0]); if (out.length < cant && !prot.has(f)) { out.push(t); prot.add(f); } }); ls.forEach(t => { if (out.length < cant && !out.includes(t)) out.push(t); }); return out; }
+  // más platos ya armados para una comida (distintos a los de la pauta), cada uno cuadrando con la meta
+  function platosExtra(k, meta, ex, usados, max) { const out = []; max = max || 6;
+    for (const t of elegir(k, ex || [], 99, usados || [])) { if (out.length >= max) break; if (malos(t, ex || [], k) >= 1) continue;
+      const o = limpiar(opcion(t, meta), meta, k, ex || []); if (cuadra(o.items, meta)) out.push(o); }
+    return out; }
   // variar toda la opción: otro plato distinto (usados = nombres de las otras opciones de esa comida), con los mismos macros
   function variar(op, meta, comida, ex, usados) {
     // otro plato que no esté ya en la comida y que cuadre con la meta
@@ -520,5 +525,5 @@ ${pauta.comidas.map(c => `<div class="blk"><div class="ml"><h2>${esc(c.l)}</h2><
     const st = document.createElement('style'); st.id = 'tl-print-css';
     st.textContent = '#tl-print{display:none}@media print{@page{size:A4;margin:0}html,body{background:#0e0c0f!important;margin:0!important;padding:0!important;zoom:1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#tl-print){display:none!important}#tl-print{display:block!important}}';
     document.head.appendChild(st); setTimeout(() => window.print(), 60); } // queda oculto en pantalla; se borra al cerrar la vista
-  window.TL_NUTRI = { rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
+  window.TL_NUTRI = { platosExtra, rolEntreno, factoresEntreno, metaCarb, opCarb, alertas, alternativasPara, cuadra, calzaSabor, retitular, verPDF, imprimir, reescalar, EXCL, DIETAS, dietaDe, coincide, exLabel, excluido, limpiar, metasDescanso, opDescanso, evolucion, OBJ, ACT, COMIDAS, CAT_L, datos, basal, calcMetas, generar, suma, medida, nombre, food, pdfHTML, factor, rol, rolDe, alternativas, cambiar, quitar, variar };
 })();
