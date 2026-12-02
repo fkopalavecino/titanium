@@ -65,18 +65,18 @@
   // veg: solo se usa en pautas vegetarianas/veganas. Cada pauta toma 3 platos distintos al azar.
   const T = {
     desayuno: [
-      { t: 'Porridge de avena con leche, plátano y canela', std: 1, ord: 3, fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Porridge de avena con leche, plátano y canela', std: 1, ord: 2, fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Marraqueta con huevos revueltos y palta', prim: 1, ord: 1, fijo: [['Huevo entero', '', 100], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Panqueques de avena y plátano con miel', ord: 4, elab: 1, fijo: [['Plátano', '', 60], ['Huevo entero', '', 50], ['Miel', '', 10]], v: [['Clara de huevo'], ['Avena en hojuelas'], ['Almendras']] },
+      { t: 'Panqueques de avena con plátano y frutillas', ord: 4, elab: 1, fijo: [['Plátano', '', 60], ['Frutillas', '', 80], ['Huevo entero', '', 50], ['Miel', '', 10]], v: [['Clara de huevo'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Huevos revueltos con espinaca y queso + tostada', fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
-      { t: 'Pan con jamón y queso', fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
+      { t: 'Pan con jamón, queso, tomate y palta', ord: 5, fijo: [['Tomate', '', 50], ['Palta', '', 40]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
       { t: 'Yogur con avena, frutillas y nueces', fijo: [['Frutillas', '', 100]], v: [['Yogur griego natural 0%'], ['Avena en hojuelas'], ['Nueces']] },
       { t: 'Tostadas con palta y huevo', fijo: [['Huevo entero', '', 100]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Palta']] },
       { t: 'Avena cocida con leche, manzana y canela', fijo: [['Manzana', '', 100], ['Leche descremada', '', 150]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Almendras']] },
       { t: 'Huevos a la copa con pan y jamón', fijo: [['Huevo entero', '', 100], ['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
-      { t: 'Pan con quesillo y tomate', ord: 5, fijo: [['Tomate', '', 80]], v: [['Quesillo'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Pan con quesillo y tomate', fijo: [['Tomate', '', 80]], v: [['Quesillo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Omelette de espinaca con tostada', fijo: [['Huevo entero', '', 50], ['Espinaca', '', 40], ['Champiñones', '', 60]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Palta']] },
-      { t: 'Batido de whey con leche, plátano y avena', std: 1, ord: 2, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Batido de whey con leche, plátano y avena', std: 1, ord: 3, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Batido de proteína vegetal, avena y plátano con chía', veg: 1, fijo: [['Plátano', '', 80]], v: [['Proteína vegetal (polvo)'], ['Avena en hojuelas'], ['Semillas de chía']] },
     ],
     colacion: [
@@ -205,7 +205,7 @@
     const pv = vars.find(v => v.r === 'p'), cap = pv && REAL[pv.n];
     if (cap && pv.g > cap * 1.1) { const fijo = Object.assign({}, pv, { g: cap, r: 'f' });
       const dulce = /panqueque|avena|porridge|plátano|miel|yogur|licuado|frutilla|batido/i.test(titulo || '');
-      const comp = (dulce ? ['Leche descremada', 'Proteína whey (polvo)'] : COMP[pv.n] || []).find(n => !vs.some(v => v.n === n) && !fijos.some(v => v.n === n));
+      const comp = (dulce ? ['Proteína whey (polvo)', 'Leche descremada'] : COMP[pv.n] || []).find(n => !vs.some(v => v.n === n) && !fijos.some(v => v.n === n));
       if (comp) return ajustar(vs.map(v => v.r === 'p' ? { n: comp, e: '', r: 'p' } : v), [fijo, ...fijos], meta, titulo);
       // ya no queda con qué completar: se deja la porción real y el resto lo ajustan pan y grasa
       return [...ajustar(vs.filter(v => v.r !== 'p'), [fijo, ...fijos], meta, titulo)]; }
@@ -348,14 +348,14 @@
     ls.forEach(t => { const f = fam(t.v[0][0]), b = famBase(t.v[1][0]); if (out.includes(t)) return; if (out.length < cant && !prot.has(f) && !base.has(b)) { out.push(t); prot.add(f); base.add(b); } });
     ls.forEach(t => { const f = fam(t.v[0][0]); if (out.length < cant && !out.includes(t) && !prot.has(f)) { out.push(t); prot.add(f); } });
     ls.forEach(t => { if (out.length < cant && !out.includes(t)) out.push(t); });
-    // orden fijo pedido por el profe (desayuno: 1 pan con huevo y palta, 2 batido de whey, 3 porridge); el resto, como salió
+    // orden fijo pedido por el profe (desayuno: 1 pan con huevo y palta, 2 porridge, 3 batido de whey; 4 panqueques, 5 pan con jamón y queso); el resto, como salió
     return out.map((t, i) => ({ t, i })).sort((a, b) => ((a.t.ord || (a.t.prim ? 1 : 9)) - (b.t.ord || (b.t.prim ? 1 : 9))) || a.i - b.i).map(x => x.t); }
   // más platos ya armados para una comida (distintos a los de la pauta), cada uno cuadrando con la meta
   function platosExtra(k, meta, ex, usados, max, opsYa) { const out = []; max = max || 6;
     const P = new Set(), B = new Set(); (opsYa || []).forEach(o => { const v = (o.items || []).filter(x => 'pc'.includes(rolDe(x))); v.forEach(x => { if (rolDe(x) === 'p') P.add(famProt(x.n)); if (rolDe(x) === 'c') B.add(famBase(x.n)); }); });
     const cand = elegir(k, ex || [], 99, usados || []).map((t, i) => ({ t, i, s: (P.has(famProt(t.v[0][0])) ? 1 : 0) + (B.has(famBase(t.v[1][0])) ? 1 : 0) - (t.elab ? 1.5 : 0) - (t.ord >= 4 ? 5 - t.ord / 10 : 0) })).sort((a, b) => a.s - b.s || a.i - b.i);
     for (const { t } of cand) { if (out.length >= max) break; if (malos(t, ex || [], k) >= 1) continue;
-      const o = limpiar(opcion(t, meta), meta, k, ex || []); if (!cuadra(o.items, meta)) continue; out.push(o);
+      const o = limpiar(opcion(t, meta), meta, k, ex || []); if (!cuadra(o.items, meta) && !((t.ord || t.prim || t.std) && casi(o.items, meta))) continue; out.push(o);
       o.items.forEach(x => { if (rolDe(x) === 'p') P.add(famProt(x.n)); if (rolDe(x) === 'c') B.add(famBase(x.n)); }); }
     return out; }
   // variar toda la opción: otro plato distinto (usados = nombres de las otras opciones de esa comida), con los mismos macros
