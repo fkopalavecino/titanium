@@ -116,14 +116,15 @@
     once: [
       { t: 'Marraqueta con atún, tomate y palta', fijo: [['Tomate', '', 60]], v: [['Atún en agua (escurrido)'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Pan con palta y huevo', fijo: [['Huevo entero', '', 50]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Barros Jarpa liviano (jamón y queso)', prim: 1, fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
+      { t: 'Barros Jarpa liviano (jamón y queso)', ord: 5, fijo: [['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan marraqueta'], ['Queso gauda / mantecoso']] },
       { t: 'Sándwich de pavo, lechuga y palta', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Palta']] },
       { t: 'Wrap de pollo con lechuga, tomate y palta', fijo: [['Lechuga', '', 30], ['Tomate', '', 50]], v: [['Pechuga de pollo', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
       { t: 'Hallulla con quesillo y tomate', fijo: [['Tomate', '', 60]], v: [['Quesillo'], ['Pan hallulla'], ['Palta']] },
-      { t: 'Marraqueta con jurel, tomate y cebolla', fijo: [['Tomate', '', 60], ['Cebolla', '', 20]], v: [['Jurel en lata'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Marraqueta con jurel, palta y tomate', std: 1, ord: 2, fijo: [['Tomate', '', 60]], v: [['Jurel en lata'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Sándwich de pollo, tomate y mayo light', fijo: [['Tomate', '', 50], ['Lechuga', '', 20]], v: [['Pechuga de pollo', 'cocido'], ['Pan marraqueta'], ['Mayonesa light']] },
-      { t: 'Yogur con avena, plátano y nueces', fijo: [['Plátano', '', 60]], v: [['Yogur griego natural 0%'], ['Avena en hojuelas'], ['Nueces']] },
-      { t: 'Porridge de avena con leche y plátano', fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Bowl de yogur griego con avena, frutas y nueces', prim: 1, ord: 1, fijo: [['Plátano', '', 50], ['Frutillas', '', 60]], v: [['Yogur griego natural 0%'], ['Avena en hojuelas'], ['Nueces']] },
+      { t: 'Batido de whey con leche y plátano', std: 1, ord: 3, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Porridge de avena con leche y plátano', ord: 4, fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Pan pita con tofu, pepino y palta', veg: 1, fijo: [['Pepino', '', 60], ['Tomate', '', 50]], v: [['Tofu'], ['Pan pita integral'], ['Palta']] },
     ],
     cena: [
@@ -151,7 +152,7 @@
   const FRUTA = /Plátano|Manzana|Pera|Piña|Mandarina|Naranja|Kiwi|Durazno|Uvas|Mango|Melón|Sandía|Arándanos|Frutillas|Frambuesas/;
   const POSTRE = ['Naranja', 'Manzana', 'Pera', 'Mandarina', 'Kiwi', 'Durazno', 'Plátano'];
   ['almuerzo', 'cena'].forEach(k => (T[k] || []).forEach((t, i) => { if (!t.fijo.some(([n]) => FRUTA.test(n))) t.fijo.push([POSTRE[i % POSTRE.length], '', 120]); }));
-  const TOPE = n => /Aceite/.test(n) ? 25 : /Tofu/.test(n) ? 250 : /Tempeh|Seitán|Edamame/.test(n) ? 200 : /Lentejas|Porotos|Garbanzos/.test(n) ? 350 : /cottage/.test(n) ? 300 : FRUTA.test(n) ? 250 : /Pan de molde|Pan pita/.test(n) ? 150 : /whey|Proteína vegetal/.test(n) ? 50 : /Jamón de pavo/.test(n) ? 120 : /Quesillo/.test(n) ? 200 : /Tortilla de trigo/.test(n) ? 180 : /Galletas de arroz/.test(n) ? 54 : /Plátano|Manzana|Pera|Piña|Mandarina|Arándanos/.test(n) ? 250 : /Chía|chía/.test(n) ? 30 : /Mantequilla de maní|Almendras|Nueces|Maní/.test(n) ? 40 : /Palta/.test(n) ? 120 : /Clara/.test(n) ? 330 : /Huevo entero/.test(n) ? 200 : /Pan/.test(n) ? 200 : /Avena/.test(n) ? 120 : /Yogur/.test(n) ? 400 : 450;
+  const TOPE = n => /Aceite/.test(n) ? 25 : /Tofu/.test(n) ? 250 : /Tempeh|Seitán|Edamame/.test(n) ? 200 : /Lentejas|Porotos|Garbanzos/.test(n) ? 350 : /cottage/.test(n) ? 300 : FRUTA.test(n) ? 250 : /Pan de molde|Pan pita/.test(n) ? 150 : /whey|Proteína vegetal/.test(n) ? 50 : /Jamón de pavo/.test(n) ? 120 : /Quesillo/.test(n) ? 200 : /Tortilla de trigo/.test(n) ? 80 : /Galletas de arroz/.test(n) ? 54 : /Plátano|Manzana|Pera|Piña|Mandarina|Arándanos/.test(n) ? 250 : /Chía|chía/.test(n) ? 30 : /Mantequilla de maní|Almendras|Nueces|Maní/.test(n) ? 40 : /Palta/.test(n) ? 120 : /Clara/.test(n) ? 330 : /Huevo entero/.test(n) ? 200 : /Pan/.test(n) ? 200 : /Avena/.test(n) ? 120 : /Yogur/.test(n) ? 400 : 450;
   const mac = (f, g) => ({ kcal: f.kcal * g / 100, prot: f.prot * g / 100, carb: f.carb * g / 100, gras: f.gras * g / 100 });
   function suma(items) { return items.reduce((t, it) => { const f = food(it.n, it.e); if (!f) return t; const m = mac(f, it.g); return { kcal: t.kcal + m.kcal, prot: t.prot + m.prot, carb: t.carb + m.carb, gras: t.gras + m.gras }; }, { kcal: 0, prot: 0, carb: 0, gras: 0 }); }
   // mínimos cuadrados con pesos por kcal (prot y carb ×4, grasa ×9) sobre las variables libres, con límites
@@ -191,7 +192,7 @@
     // y ningún alimento que da nombre al plato queda en 0 g (tostadas sin pan, «con nueces» sin nueces): mínimo de una porción chica
     const esComp = fijos.some(x => x.r === 'f' && REAL[x.n]); // la proteína que completa (jamón, leche) no tiene mínimo
     const lo = fs.map((f, i) => f.n === '_' ? 0 : roles[i] === 'p' && f.prot > 4 && meta.prot > 0 && !esComp ? Math.round(meta.prot * 0.3 / (f.prot / 100))
-      : !nombrado(f.n, titulo) ? 0 : roles[i] === 'c' && meta.carb > 0 ? (UNI[f.n] ? UNI[f.n][0] * (/Galletas/.test(f.n) ? 2 : 1) : FRUTA.test(f.n) ? 50 : 20) : roles[i] === 'g' && meta.gras > 0 ? (PASO(f.n) === 5 ? 5 : 10) : 0);
+      : !nombrado(f.n, titulo) ? 0 : roles[i] === 'c' && meta.carb > 0 ? (UNI[f.n] ? UNI[f.n][0] * (/Galletas/.test(f.n) ? 2 : 1) : FRUTA.test(f.n) ? 50 : 20) : roles[i] === 'g' && meta.gras > 0 ? (PASO(f.n) === 5 ? 5 : f.n === 'Palta' ? 30 : 10) : 0);
     const esc = Math.max(1, (meta.kcal || 0) / 550); // personas que comen mucho: porciones máximas más grandes
     let x = resolver(fs, obj, lo, esc);
     // 1º se redondean los alimentos por unidad (claras, pan) y se reajustan los demás para compensar
