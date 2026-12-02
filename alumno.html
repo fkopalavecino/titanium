@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202a"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202zf"></script>
+<script src="nutri-calc.js?v=20261202zg"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2861,7 +2861,7 @@ document.addEventListener('click', async ev => { const t = ev.target;
     const op = extra ? exAll[ci]?.ops?.[oi - c.ops.length] : c.ops[oi]; const it = op && op.items[ii]; if (!it) return;
     const fb = N.food(it.n, it.e) || {}; const pg = fb.pg || 100, st = Math.max(25, Math.round(pg / 2 / 5) * 5);
     const ng = Math.min(pg * 2, Math.max(st, Math.round((it.g + d * st) / 5) * 5)); if (ng === it.g) { toast(d > 0 ? 'Ese es el máximo de fruta para esta comida' : 'Ese es el mínimo'); return; }
-    const ant = JSON.parse(JSON.stringify(op)); it.g = ng; if (!it.r || it.r === 'c') it.r = 'fr';
+    const ant = JSON.parse(JSON.stringify(op)); it.g = ng; it.fx = 1; if (!it.r || it.r === 'c') it.r = 'fr'; // la fruta que eligió el alumno no se mueve al afinar
     const nuevo = N.reajustar(op.items, c.meta, op.t).items;
     if (nuevo.length < op.items.length || nuevo.some(x => !x.g)) { Object.assign(op, ant); toast('Ese es el máximo de fruta para esta comida'); render(true); return; }
     op.items = nuevo;
