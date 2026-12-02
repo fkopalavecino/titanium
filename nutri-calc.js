@@ -218,8 +218,10 @@
     return afinar([...vars, ...fijos], meta);
   }
   // afinado final: mueve de a un paso (½ marraqueta, 5 g de aceite…) lo que acerque las calorías a la meta sin desarmar la proteína
+  const MINV = { 'Queso gauda / mantecoso': 15 };
   function afinar(items, meta) { if (!meta || !meta.kcal) return items; const sc = it => { const t = suma(it); return Math.abs(t.kcal - meta.kcal) + 4 * Math.max(0, Math.abs(t.prot - meta.prot) - Math.max(3, meta.prot * 0.05)); };
-    let cur = items.map(x => Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : /Tortilla/.test(x.n) && x.g >= 40 ? 40 : PASO(x.n));
+    // porciones mínimas que se ven como tal (5 g de queso no es una lámina): se suben y el resto se reacomoda
+    let cur = items.map(x => MINV[x.n] && x.g < MINV[x.n] ? Object.assign({}, x, { g: MINV[x.n] }) : Object.assign({}, x)), best = sc(cur); const piso = cur.map(x => MINV[x.n] ? MINV[x.n] : x.n === 'Palta' && x.g >= 30 ? 30 : x.n === 'Jamón de pavo' ? 20 : /Tortilla/.test(x.n) && x.g >= 40 ? 40 : PASO(x.n));
     // leche y fruta también se pueden mover un poco (±40 %, de a 10 g) para cerrar los últimos kcal
     const fino = cur.map(x => !x.fx && ('f' === x.r || 'fr' === x.r) && /Leche|Plátano|Frutillas|Manzana|Pera|Naranja|Kiwi|Mandarina|Durazno|Arándanos/.test(x.n) ? [Math.round(x.g * 0.6), Math.round(x.g * 1.4)] : null); // la palta que da nombre no baja de ¼
     const pasada = f => { best = f(cur); for (let it = 0; it < 30; it++) { let mej = null;
