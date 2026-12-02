@@ -94,7 +94,7 @@
       { t: 'Carne molida con papas y ensalada', std: 1, ord: 2, fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Papa', 'cocido'], ['Palta']] },
       { t: 'Salmón al horno con camote y verduras', fijo: [['Brócoli', 'cocido', 100], ['Zanahoria', 'cocido', 60]], v: [['Salmón', 'cocido'], ['Camote', 'cocido'], ['Aceite de oliva']] },
       { t: 'Charquicán magro de vacuno', elab: 1, fijo: [['Zapallo camote', 'cocido', 100], ['Porotos verdes', 'cocido', 60], ['Cebolla', '', 30]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Lentejas guisadas con pollo y verduras', elab: 1, fijo: [['Zanahoria', 'cocido', 50], ['Pimentón', '', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Lentejas', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Lentejas guisadas con pollo y verduras', std: 1, ord: 3, fijo: [['Zanahoria', 'cocido', 50], ['Pimentón', '', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Lentejas', 'cocido'], ['Aceite de oliva']] },
       { t: 'Fideos integrales a la boloñesa', fijo: [['Tomate', '', 100], ['Champiñones', '', 60], ['Cebolla', '', 30]], v: [['Carne molida 5% grasa', 'cocido'], ['Fideos integrales', 'cocido'], ['Aceite de oliva']] },
       { t: 'Merluza a la plancha con quínoa y ensalada', fijo: [[ENS, '', 200]], v: [['Merluza / reineta', 'cocido'], ['Quínoa', 'cocido'], ['Palta']] },
       { t: 'Carne a la cacerola con puré', elab: 1, fijo: [['Zanahoria', 'cocido', 60], ['Cebolla', '', 30], [ENS, '', 100]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Puré de papas (con leche)'], ['Aceite de oliva']] },
@@ -107,7 +107,8 @@
       { t: 'Cazuela de pollo', elab: 1, fijo: [['Zapallo camote', 'cocido', 80], ['Choclo', 'cocido', 50], ['Porotos verdes', 'cocido', 50], ['Zanahoria', 'cocido', 40]], v: [['Trutro de pollo sin piel', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
       { t: 'Porotos granados con zapallo y pollo a la plancha', elab: 1, fijo: [['Zapallo camote', 'cocido', 80], ['Choclo', 'cocido', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Porotos', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pollo arvejado con arroz', elab: 1, fijo: [['Arvejas', 'cocido', 60], ['Zanahoria', 'cocido', 50], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Merluza con puré y ensalada chilena', fijo: [['Tomate', '', 100], ['Cebolla', '', 20]], v: [['Merluza / reineta', 'cocido'], ['Puré de papas (con leche)'], ['Aceite de oliva']] },
+      { t: 'Wrap de carne con verduras salteadas', ord: 4, fijo: [['Pimentón', '', 60], ['Cebolla', '', 30], ['Lechuga', '', 30]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Tortilla de trigo (wrap)'], ['Palta']] },
+      { t: 'Merluza con puré y ensalada chilena', ord: 5, fijo: [['Tomate', '', 100], ['Cebolla', '', 20]], v: [['Merluza / reineta', 'cocido'], ['Puré de papas (con leche)'], ['Aceite de oliva']] },
       { t: 'Porotos con zapallo y huevo', veg: 1, fijo: [['Zapallo camote', 'cocido', 80], [ENS, '', 150]], v: [['Huevo entero'], ['Porotos', 'cocido'], ['Aceite de oliva']] },
       { t: 'Tofu salteado con arroz integral y verduras', veg: 1, fijo: [['Brócoli', 'cocido', 100], ['Pimentón', '', 50]], v: [['Tofu'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
       { t: 'Tempeh con quínoa y ensalada', veg: 1, fijo: [[ENS, '', 200]], v: [['Tempeh'], ['Quínoa', 'cocido'], ['Palta']] },
@@ -145,7 +146,7 @@
     ],
   };
   // unidades (se redondea a unidades enteras o medias) y topes razonables
-  const UNI = { 'Huevo entero': [50, 'huevo', 'huevos'], 'Clara de huevo': [33, 'clara', 'claras'], 'Pan marraqueta': [50, '½ marraqueta', ''], 'Pan de molde integral': [30, 'rebanada', 'rebanadas'], 'Pan hallulla': [45, '½ hallulla', ''], 'Pan de masa madre': [40, 'rebanada', 'rebanadas'], 'Pan amasado': [50, '½ pan amasado', ''], 'Pan de molde blanco': [27, 'rebanada', 'rebanadas'], 'Galletas de arroz': [9, 'galleta', 'galletas'] };
+  const UNI = { 'Huevo entero': [50, 'huevo', 'huevos'], 'Clara de huevo': [33, 'clara', 'claras'], 'Pan marraqueta': [50, '½ marraqueta', ''], 'Pan de molde integral': [30, 'rebanada', 'rebanadas'], 'Pan hallulla': [45, '½ hallulla', ''], 'Pan de masa madre': [40, 'rebanada', 'rebanadas'], 'Pan amasado': [50, '½ pan amasado', ''], 'Pan de molde blanco': [27, 'rebanada', 'rebanadas'], 'Tortilla de trigo (wrap)': [20, '½ tortilla', ''], 'Galletas de arroz': [9, 'galleta', 'galletas'] };
   const PASO = n => UNI[n] ? UNI[n][0] : /Aceite|Mantequilla de maní|Almendras|Nueces|Maní|chía|Linaza|whey|Proteína vegetal/.test(n) ? 5 : 10;
   const FRUTA = /Plátano|Manzana|Pera|Piña|Mandarina|Naranja|Kiwi|Durazno|Uvas|Mango|Melón|Sandía|Arándanos|Frutillas|Frambuesas/;
   const POSTRE = ['Naranja', 'Manzana', 'Pera', 'Mandarina', 'Kiwi', 'Durazno', 'Plátano'];
@@ -392,7 +393,7 @@
   // medida casera para mostrar junto a los gramos
   const FR = q => { const e = Math.floor(q), f = q - e; const s = f >= 0.875 ? '' : f >= 0.625 ? '¾' : f >= 0.375 ? '½' : f >= 0.125 ? '¼' : ''; const ee = f >= 0.875 ? e + 1 : e; return (ee ? ee : '') + s || '¼'; };
   function medida(n, e, g) {
-    const u = UNI[n]; if (u) { const q = g / u[0]; if (n === 'Pan marraqueta' || n === 'Pan hallulla' || n === 'Pan amasado') { const und = q / 2; return FR(und) + (n === 'Pan marraqueta' ? ' marraqueta' : n === 'Pan amasado' ? ' pan amasado' : ' hallulla'); } const k = Math.round(q * 2) / 2; return FR(k) + ' ' + (k > 1 ? u[2] : u[1]); }
+    const u = UNI[n]; if (u) { const q = g / u[0]; if (n === 'Pan marraqueta' || n === 'Pan hallulla' || n === 'Pan amasado' || n === 'Tortilla de trigo (wrap)') { const und = q / 2; return FR(und) + (n === 'Pan marraqueta' ? ' marraqueta' : n === 'Pan amasado' ? ' pan amasado' : n === 'Pan hallulla' ? ' hallulla' : und > 1 ? ' tortillas' : ' tortilla'); } const k = Math.round(q * 2) / 2; return FR(k) + ' ' + (k > 1 ? u[2] : u[1]); }
     const f = food(n, e); if (!f || !f.pg || /Ensalada/.test(n)) return '';
     const m = f.pn.match(/^(\d+)(?:\/(\d+))?\s+(.*)$/); const qty = m ? (m[2] ? +m[1] / +m[2] : +m[1]) : 1; let un = m ? m[3] : f.pn;
     const q = g / f.pg * qty; if (q < 0.15 || q > 8) return '';
