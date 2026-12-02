@@ -1915,7 +1915,7 @@ async function nuPanel(code) {
   // si en la base cambió la meta (p. ej. el alumno eligió objetivo en su app) se descarta lo que había en memoria
   const firma = JSON.stringify([m, n.pauta_at]); if (NU_ED[code] && NU_ED[code].firma !== firma) delete NU_ED[code];
   const ed = NU_ED[code] = NU_ED[code] || {}; ed.firma = firma;
-  ed.o = ed.o || { ib: d ? d.f : null, sexo: m.sexo || (d && d.sexo) || '', obj: m.obj || 'recomp', aj: m.aj ?? null, dias: m.dias || '3-5', fisico: !!m.fisico, pkg: m.pkg || null, gkg: m.gkg || 0.9, nCom: (n.pauta && n.pauta.nCom) || 4 };
+  ed.o = ed.o || { ib: d ? d.f : null, sexo: m.sexo || (d && d.sexo) || '', obj: m.obj || 'recomp', aj: m.aj ?? null, dias: m.dias || '3-5', fisico: !!m.fisico, compensar: !!m.compensar, pkg: m.pkg || null, gkg: m.gkg || 0.9, nCom: (n.pauta && n.pauta.nCom) || 4 };
   ed.metas = ed.metas || (m.kcal ? { kcal: m.kcal, prot: m.prot, carb: m.carb, gras: m.gras } : null);
   if (ed.metasIb === undefined) ed.metasIb = m.ib || null; // InBody con que se calcularon las metas guardadas
   ed.nota = ed.nota ?? (m.nota || ''); ed.excl = ed.excl || ((n.prefs || {}).excluir || []);
@@ -2039,6 +2039,7 @@ function nuPintarPanel(code) {
       <div><div class="small muted" style="margin-bottom:4px">Objetivo</div><div class="chips" style="flex-wrap:wrap">${Object.entries(N.OBJ).map(([k, x]) => `<button type="button" class="chip" data-act="nu-obj" data-id="${esc(code)}" data-v="${k}" aria-pressed="${o.obj === k}">${x.ic} ${esc(x.l)}</button>`).join('')}</div></div>
       <div><div class="small muted" style="margin-bottom:4px">Sexo <span style="font-weight:500">(ajusta proteína y mínimos)</span></div><div class="chips" style="flex-wrap:wrap">${[['m', '♀ Mujer'], ['h', '♂ Hombre']].map(([k, l]) => `<button type="button" class="chip" data-act="nu-sexo" data-id="${esc(code)}" data-v="${k}" aria-pressed="${(o.sexo || (d && d.sexo)) === k}">${l}</button>`).join('')}</div></div>
       <div><div class="small muted" style="margin-bottom:4px">Actividad</div><div class="chips" style="flex-wrap:wrap">${N.ACT.map(([k, f, l]) => `<button type="button" class="chip" data-act="nu-dias" data-id="${esc(code)}" data-v="${k}" aria-pressed="${o.dias === k}">${esc(l)}</button>`).join('')}<button type="button" class="chip" data-act="nu-fisico" data-id="${esc(code)}" aria-pressed="${o.fisico}">🛠️ Trabajo físico</button></div></div>
+      <div><div class="small muted" style="margin-bottom:4px">Si come de más, ¿achicar sus comidas siguientes del día?</div><div class="chips"><button type="button" class="chip" data-act="nu-comp" data-id="${esc(code)}" aria-pressed="${!o.compensar}">No (recomendado)</button><button type="button" class="chip" data-act="nu-comp" data-id="${esc(code)}" aria-pressed="${!!o.compensar}">Sí, compensar</button></div><div class="small muted" style="margin-top:4px">Compensar puede enseñar a «castigarse» comiendo menos: actívalo solo si le sirve y no ves señales de relación difícil con la comida.</div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
         <label class="f">Ajuste kcal (%)<input type="text" inputmode="numeric" class="nu-o" data-k="aj" data-nu="${esc(code)}" value="${esc(o.aj ?? ob.def)}" ${ob.aj[0] === ob.aj[1] ? 'disabled' : ''}><span class="small muted" style="font-weight:500">${ob.aj[0] === ob.aj[1] ? 'sin ajuste' : ob.aj[0] + ' a ' + ob.aj[1]}</span></label>
         <label class="f">Proteína g/kg<input type="text" inputmode="decimal" class="nu-o" data-k="pkg" data-nu="${esc(code)}" value="${esc(String(calc ? calc.pkg : (o.pkg || '')).replace('.', ','))}"><span class="small muted" style="font-weight:500">${(o.aj ?? ob.def) < 0 ? '2,0 a 2,4' : '1,6 a 2,2'}</span></label>
@@ -2099,7 +2100,7 @@ function nuLeerMetas(code) { const ed = NU_ED[code]; const v = {}; document.quer
   if (!v.kcal && (v.prot || v.carb || v.gras)) v.kcal = v.prot * 4 + v.carb * 4 + v.gras * 9; ed.metas = v.kcal ? v : null; const nt = document.querySelector('#fa-nu .nu-nota'); if (nt) ed.nota = nt.value.trim().slice(0, 160); return ed.metas; }
 async function nuGuardar(code, el, conPauta) { const ed = NU_ED[code]; const m = nuLeerMetas(code);
   if (!m) { toast('Faltan las metas', true); return; } if (m.kcal < 800 || m.kcal > 6000) { toast('Revisa las calorías', true); return; }
-  const meta = Object.assign({}, m, { sexo: ed.o.sexo || '', obj: ed.o.obj, aj: ed.o.aj ?? NUC().OBJ[ed.o.obj].def, dias: ed.o.dias, fisico: ed.o.fisico, pkg: ed.o.pkg, gkg: ed.o.gkg, nota: ed.nota, fuente: 'coach', revisar: false, desde: today() });
+  const meta = Object.assign({}, m, { sexo: ed.o.sexo || '', obj: ed.o.obj, aj: ed.o.aj ?? NUC().OBJ[ed.o.obj].def, dias: ed.o.dias, fisico: ed.o.fisico, compensar: !!ed.o.compensar, pkg: ed.o.pkg, gkg: ed.o.gkg, nota: ed.nota, fuente: 'coach', revisar: false, desde: today() });
   const d = nuIB(code); if (d) meta.ib = d.f;
   const upd = { meta, updated_at: new Date().toISOString() }; if (conPauta && ed.pauta) { ed.pauta.nCom = ed.pauta.comidas.length; ed.pauta.fecha = today(); delete ed.pauta.base; upd.pauta = ed.pauta; upd.pauta_at = new Date().toISOString(); }
   el.disabled = true; const { error } = await window.__sb.from('nutricion').update(upd).eq('alumno', code); el.disabled = false;
@@ -2117,6 +2118,7 @@ function nuAccion(act, code, el) { const ed = NU_ED[code]; if (!ed) { toast('Cie
   if (act === 'nu-dias') { ed.o.dias = el.dataset.v; nuRecalc(code); return; }
   if (act === 'nu-sexo') { ed.o.sexo = el.dataset.v; nuRecalc(code); return; }
   if (act === 'nu-fisico') { ed.o.fisico = !ed.o.fisico; nuRecalc(code); return; }
+  if (act === 'nu-comp') { ed.o.compensar = !ed.o.compensar; nuRecalc(code); return; }
   if (act === 'nu-ib') { ed.o.ib = el.dataset.v; nuRecalc(code); toast('Metas recalculadas con el InBody ' + fmtD(el.dataset.v) + ': revisa y envía'); return; }
   if (act === 'nu-usar') { const d = nuIB(code); const c = d && N.calcMetas(d, ed.o); if (!c) return; nuLeerMetas(code);
     ed.metas = { kcal: c.kcal, prot: c.prot, carb: c.carb, gras: c.gras }; ed.pauta = N.generar(ed.metas, ed.o.nCom, ed.excl); nuPintarPanel(code); toast('Pauta generada: revísala y envíala'); return; }
