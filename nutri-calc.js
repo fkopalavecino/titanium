@@ -75,7 +75,7 @@
       { t: 'Avena cocida con leche, manzana y canela', fijo: [['Manzana', '', 100], ['Leche descremada', '', 150]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Almendras']] },
       { t: 'Huevos a la copa con pan y jamón', fijo: [['Huevo entero', '', 100], ['Tomate', '', 50]], v: [['Jamón de pavo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
       { t: 'Pan con quesillo y tomate', fijo: [['Tomate', '', 80]], v: [['Quesillo'], ['Pan marraqueta'], ['Palta']] },
-      { t: 'Omelette de espinaca y tomate con tostada', ord: 5, fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
+      { t: 'Omelette de espinaca con tostada y tomate', ord: 5, fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Batido de whey con leche, plátano y avena', std: 1, ord: 3, fijo: [['Leche descremada', '', 250], ['Plátano', '', 80]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Batido de proteína vegetal, avena y plátano con chía', veg: 1, fijo: [['Plátano', '', 80]], v: [['Proteína vegetal (polvo)'], ['Avena en hojuelas'], ['Semillas de chía']] },
     ],
