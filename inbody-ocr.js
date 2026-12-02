@@ -87,7 +87,7 @@
       }
     }
     // Sin fila de peso: se reconstruye con «peso sin grasa» + kg de grasa de la misma fila del % (Fitdays).
-    const ml = t.match(/(?:peso corporal sin grasa|peso sin grasa|masa libre de grasa|masa magra)\D{0,12}(\d{2,3}(?:[.,]\d)?)/);
+    const ml = t.replace(/\(?\s*\d{1,3}(?:[.,]\d+)?\s*[~–-]\s*\d{1,3}(?:[.,]\d+)?\s*\)?/g, ' ').match(/(?:peso corporal sin grasa|peso sin grasa|masa libre de grasa|masa magra)\D{0,12}(\d{2,3}(?:[.,]\d)?)/);
     if (!out.peso && ml && colas.pgc) { const magra = num(ml[1]);
       for (const kg of colas.pgc) { const p = magra + kg, pct = kg / p * 100;
         if (p >= 25 && p <= 250 && colas.pgc.some(n => n !== kg && Math.abs(n - pct) <= 0.6)) { out.peso = Math.round(p * 10) / 10; break; } } }
@@ -116,6 +116,9 @@
     // coherencia: si hay peso y % grasa pero no masa grasa, se calcula
     if (out.peso && out.pgc && !out.mgc) out.mgc = Math.round(out.peso * out.pgc) / 100;
     if (out.peso && out.mgc && !out.pgc) out.pgc = Math.round(out.mgc / out.peso * 1000) / 10;
+    // masa libre de grasa = peso − masa grasa: si no se leyó, o lo leído no calza (tomó un rango u otro número), se calcula
+    if (out.peso && out.mgc != null && out.mgc < out.peso) { const calc = Math.round((out.peso - out.mgc) * 10) / 10;
+      if (out.mlg == null || Math.abs(out.mlg - calc) > 1.5) out.mlg = calc; }
     return out;
   }
 

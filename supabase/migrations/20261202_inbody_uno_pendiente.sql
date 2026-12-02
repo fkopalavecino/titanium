@@ -9,7 +9,7 @@ begin
   if exists (select 1 from public.alumnos a, jsonb_array_elements(coalesce(a.inbody,'[]'::jsonb)) x where a.codigo = c and (x->>'pend')::boolean is true) then
     raise exception 'Ya tienes un InBody esperando aprobación de tu profe';
   end if;
-  foreach k in array array['peso','pgc','mme','mgc','visceral','tmb','cintura','agua','edadMet','score'] loop
+  foreach k in array array['peso','pgc','mlg','mme','mgc','visceral','tmb','cintura','agua','edad','edadMet','score'] loop
     if p_datos ? k and jsonb_typeof(p_datos->k) = 'number' then d := d || jsonb_build_object(k, p_datos->k); end if;
   end loop;
   if p_datos->>'sexo' in ('h','m') then d := d || jsonb_build_object('sexo', p_datos->>'sexo'); end if;
