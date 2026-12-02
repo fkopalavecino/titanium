@@ -31,6 +31,8 @@ window.TL_ALIMENTOS = [
   // ---- panes y harinas ----
   ['Pan marraqueta', '', 267, 8.9, 56, 0.6, '1 unidad', 100],
   ['Pan hallulla', '', 290, 8, 55, 4, '1 unidad', 90],
+  ['Pan de masa madre', '', 260, 9, 50, 1.5, '1 rebanada', 40],
+  ['Pan amasado', '', 300, 8, 52, 6, '1 unidad', 100],
   ['Pan de molde blanco', '', 265, 9, 49, 3.2, '1 rebanada', 27],
   ['Pan de molde integral', '', 250, 12, 43, 3.5, '1 rebanada', 30],
   ['Pan pita integral', '', 266, 9.8, 55, 1.7, '1 unidad', 60],
