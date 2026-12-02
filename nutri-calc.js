@@ -107,7 +107,6 @@
       { t: 'Lomo de cerdo con arroz integral y ensalada de repollo', fijo: [['Repollo', '', 100], ['Zanahoria', 'crudo', 50]], v: [['Lomo de cerdo', 'cocido'], ['Arroz integral', 'cocido'], ['Aceite de oliva']] },
       { t: 'Cazuela de pollo', fijo: [['Zapallo camote', 'cocido', 80], ['Choclo', 'cocido', 50], ['Porotos verdes', 'cocido', 50], ['Zanahoria', 'cocido', 40]], v: [['Trutro de pollo sin piel', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
       { t: 'Porotos granados con zapallo y pollo a la plancha', fijo: [['Zapallo camote', 'cocido', 80], ['Choclo', 'cocido', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Porotos', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Pastel de choclo liviano', fijo: [['Cebolla', '', 40], ['Huevo entero', '', 50], [ENS, '', 120]], v: [['Carne molida 5% grasa', 'cocido'], ['Choclo', 'cocido'], ['Aceite de oliva']] },
       { t: 'Pollo arvejado con arroz', fijo: [['Arvejas', 'cocido', 60], ['Zanahoria', 'cocido', 50], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
       { t: 'Merluza con puré y ensalada chilena', fijo: [['Tomate', '', 100], ['Cebolla', '', 20]], v: [['Merluza / reineta', 'cocido'], ['Puré de papas (con leche)'], ['Aceite de oliva']] },
       { t: 'Porotos con zapallo y huevo', veg: 1, fijo: [['Zapallo camote', 'cocido', 80], [ENS, '', 150]], v: [['Huevo entero'], ['Porotos', 'cocido'], ['Aceite de oliva']] },
