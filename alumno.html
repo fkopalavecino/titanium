@@ -2466,6 +2466,8 @@ function nuMacG(it, g) { const f = (Number(g) || 0) / 100; return { kcal: nuR1(i
 async function cargarNutri() {
   try { const { data, error } = await sb.from('nutricion').select('*').eq('alumno', codigo).maybeSingle();
     if (!error) S.nu = data && data.activo ? data : null;
+    // el profe puede reiniciar la Nutri de un alumno: borra en este teléfono lo elegido del día, recetas extra y marcas de la lista
+    try { const rs = S.nu?.prefs?.reset; if (rs && localStorage.getItem('tl-nu-reset-' + codigo) !== rs) { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && (k.startsWith('tl-nu-') || k === 'nuCmp_' + codigo)) localStorage.removeItem(k); } localStorage.setItem('tl-nu-reset-' + codigo, rs); S.nuOpt = {}; S.nuSw = null; S.nuCmpOp = {}; } } catch (_) {}
     if (S.nu) { sb.from('recetario').select('*').eq('activo', true).order('orden').then(({ data: rc }) => { S.nuRecs = rc || []; if (S.v === 'nutri' && S.nuTab === 'rec') render(true); }, () => {});
       const { data: lg } = await sb.from('comidas_log').select('*').eq('alumno', codigo).gte('fecha', addDays(today(), -40)).order('created_at'); S.nuLog = lg || []; }
   } catch (_) {}
