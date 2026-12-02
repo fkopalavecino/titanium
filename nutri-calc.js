@@ -201,8 +201,16 @@
       if (libres.length) { const sub = resolver([...libres.map(i => fs[i]), ...Array(3 - libres.length).fill(null)].map(f => f || { n: '_', prot: 0, carb: 0, gras: 0 }), rest, [...libres.map(i => lo[i]), 0, 0, 0].slice(0, 3), esc); libres.forEach((i, j) => { fijo[i] = sub[j]; }); }
       x = fijo; }
     const vars = fs.map((f, i) => f.n === '_' ? null : { n: f.n, e: f.e, g: redo(x[i], i), r: roles[i] }).filter(it => it && it.g > 0);
+    // porción real: nadie se come 7 claras o 230 g de quesillo de una; el resto de la proteína la pone otro alimento que calce
+    const pv = vars.find(v => v.r === 'p'), cap = pv && REAL[pv.n], comp = pv && COMP[pv.n];
+    if (cap && pv.g > cap * 1.15 && comp && !vs.some(v => v.n === comp) && !fijos.some(v => v.n === comp)) {
+      const fijo = Object.assign({}, pv, { g: cap, r: 'f' });
+      return ajustar(vs.map(v => v.r === 'p' ? { n: comp, e: '', r: 'p' } : v), [fijo, ...fijos], meta, titulo); }
     return [...vars, ...fijos];
   }
+  // máximo por comida que se ve como una porción normal, y con qué se completa la proteína si hace falta más
+  const REAL = { 'Clara de huevo': 99, 'Quesillo': 120, 'Jamón de pavo': 100, 'Queso gauda / mantecoso': 60 };
+  const COMP = { 'Clara de huevo': 'Jamón de pavo', 'Quesillo': 'Jamón de pavo', 'Jamón de pavo': 'Quesillo', 'Queso gauda / mantecoso': 'Jamón de pavo' };
   function opcion(tpl, meta) {
     const esc = Math.min(1, meta.kcal / 550); // en comidas chicas los fijos (huevos, fruta) se achican
     const fijos = tpl.fijo.map(([n, e, g]) => { const st = PASO(n); return { n, e: e || '', g: Math.max(st, Math.round(g * esc / st) * st), r: rolFijo(n, e) }; });
