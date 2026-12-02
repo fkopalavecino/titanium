@@ -15,3 +15,6 @@ begin
   if p_datos->>'sexo' in ('h','m') then d := d || jsonb_build_object('sexo', p_datos->>'sexo'); end if;
   update public.alumnos set inbody = coalesce(inbody, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('f', p_f, 'img', p_id, 'por', 'alumno', 'pend', true) || d), updated_at = now() where codigo = c;
 end $function$;
+
+-- el alumno debe poder llamarla (estaba revocada desde 20261110)
+grant execute on function public.agregar_mi_inbody(text, date, jsonb) to authenticated;
