@@ -90,8 +90,8 @@
       { t: 'Edamame con mandarina y almendras', veg: 1, fijo: [], v: [['Edamame', ''], ['Mandarina'], ['Almendras']] },
     ],
     almuerzo: [
-      { t: 'Pollo a la plancha con arroz y ensalada', prim: 1, fijo: [[ENS, '', 200]], v: [['Pechuga de pollo', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
-      { t: 'Carne molida con papas y ensalada con palta', fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Papa', 'cocido'], ['Palta']] },
+      { t: 'Pollo a la plancha con arroz y ensalada', prim: 1, ord: 1, fijo: [[ENS, '', 200]], v: [['Pechuga de pollo', 'cocido'], ['Arroz blanco', 'cocido'], ['Aceite de oliva']] },
+      { t: 'Carne molida con papas y ensalada', std: 1, ord: 2, fijo: [[ENS, '', 200]], v: [['Carne molida 5% grasa', 'cocido'], ['Papa', 'cocido'], ['Palta']] },
       { t: 'Salmón al horno con camote y verduras', fijo: [['Brócoli', 'cocido', 100], ['Zanahoria', 'cocido', 60]], v: [['Salmón', 'cocido'], ['Camote', 'cocido'], ['Aceite de oliva']] },
       { t: 'Charquicán magro de vacuno', elab: 1, fijo: [['Zapallo camote', 'cocido', 100], ['Porotos verdes', 'cocido', 60], ['Cebolla', '', 30]], v: [['Vacuno magro (posta, lomo)', 'cocido'], ['Papa', 'cocido'], ['Aceite de oliva']] },
       { t: 'Lentejas guisadas con pollo y verduras', elab: 1, fijo: [['Zanahoria', 'cocido', 50], ['Pimentón', '', 40], ['Cebolla', '', 30]], v: [['Pechuga de pollo', 'cocido'], ['Lentejas', 'cocido'], ['Aceite de oliva']] },
