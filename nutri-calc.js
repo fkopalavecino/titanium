@@ -17,7 +17,7 @@
   // datos del último InBody con peso: peso, % grasa, masa libre de grasa, músculo, basal
   // f (opcional): fecha del InBody a usar; si no está, el último
   function datos(inbody, f) {
-    const ls = (inbody || []).filter(x => x && Number(x.peso)).slice().sort((a, b) => String(a.f).localeCompare(String(b.f)));
+    const ls = (inbody || []).filter(x => x && Number(x.peso) && !x.pend).slice().sort((a, b) => String(a.f).localeCompare(String(b.f))); // lo que subió el alumno cuenta recién cuando el profe lo aprueba
     const x = (f && ls.find(y => y.f === f)) || ls[ls.length - 1]; if (!x) return null; const n = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
     const peso = n(x.peso), pgc = n(x.pgc), tmb = n(x.tmb), mme = n(x.mme);
     let mlg = n(x.mlg); if (mlg == null && pgc != null) mlg = Math.round(peso * (1 - pgc / 100) * 10) / 10;
@@ -501,7 +501,7 @@
   /* ---------- evolución entre los dos últimos InBody y sugerencia ---------- */
   // compara el InBody elegido (f, o el último) con el anterior a él
   function evolucion(inbody, obj, f) {
-    const ls = (inbody || []).filter(x => x && Number(x.peso)).slice().sort((a, b) => String(a.f).localeCompare(String(b.f)));
+    const ls = (inbody || []).filter(x => x && Number(x.peso) && !x.pend).slice().sort((a, b) => String(a.f).localeCompare(String(b.f))); // lo que subió el alumno cuenta recién cuando el profe lo aprueba
     let ib = f ? ls.findIndex(y => y.f === f) : -1; if (ib < 0) ib = ls.length - 1; if (ib < 1) return null;
     const a = ls[ib - 1], b = ls[ib]; const n = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
     const dias = Math.max(1, Math.round((new Date(b.f) - new Date(a.f)) / 864e5)); const mes = 30 / dias;
