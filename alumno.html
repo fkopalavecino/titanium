@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202d"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202zp"></script>
+<script src="nutri-calc.js?v=20261202zq"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2390,7 +2390,7 @@ document.addEventListener('click', async ev => {
   const rsel = ev.target.closest('[data-rsel]'); if (rsel) { if (rsel.dataset.rsel === rutinaDeHoy().id) return; S.rutSel = rsel.dataset.rsel; S.rpe = null; blkAbiertos.clear(); render(); return; }
   if (ev.target.closest('[data-sesx]')) { S.evSel = null; S.foco = null; S.ses = null; S.rutSel = null; S.rpe = null; S.v = 'agenda'; blkAbiertos.clear(); render(); window.scrollTo(0, 0); return; }
   const go = ev.target.closest('[data-go],[data-v]'); if (go && go.closest('#tabs') && (go.dataset.go || go.dataset.v) === 'rutina' && S.v === 'rutina' && S.foco != null) { window.scrollTo(0, 0); return; }
-  if (go && (go.dataset.go || go.closest('#tabs'))) { if ((go.dataset.go || go.dataset.v) === 'nutri' && S.v !== 'nutri') { S.nuTab = 'pauta'; } S.evSel = null; S.foco = null; if ((go.dataset.go || go.dataset.v) === 'rutina') { S.ses = null; S.rutSel = null; } S.v = go.dataset.go || go.dataset.v; S.evalFirst = false; if (S.v === 'rutina') blkAbiertos.clear(); render(); return; }
+  if (go && (go.dataset.go || go.closest('#tabs'))) { if ((go.dataset.go || go.dataset.v) === 'nutri' && S.v !== 'nutri') { S.nuTab = 'pauta'; S.nuOpen = undefined; } S.evSel = null; S.foco = null; if ((go.dataset.go || go.dataset.v) === 'rutina') { S.ses = null; S.rutSel = null; } S.v = go.dataset.go || go.dataset.v; S.evalFirst = false; if (S.v === 'rutina') blkAbiertos.clear(); render(); return; }
   const apd = ev.target.closest('[data-apdel]'); if (apd) { const n = apd.dataset.apdel, i = Number(apd.dataset.api);
     const L = ((colectarEj().find(x => x.n === n) || {}).ap || []).map(z => Object.assign({}, z)); if (i < L.length) L.splice(i, 1);
     const rd = rutinaDeHoy(); const x = (rd.rec?.ej || []).find(z => z.n === n); if (x) { if (L.length) x.ap = L; else delete x.ap; }
@@ -2721,8 +2721,7 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
   // comida abierta: la que eligió, o la que toca según la hora y aún no anota, o la primera sin anotar
   const anot = ci => hoy.some(r => r.comida === NU_COMLOG(P.comidas[ci].k));
   let abierta = S.nuOpen;
-  if (abierta === undefined) { const ahora = P.comidas.findIndex(c => NU_COMLOG(c.k) === nuComidaAhora()); const desde = ahora >= 0 ? ahora : 0;
-    abierta = P.comidas.findIndex((c, ci) => ci >= desde && !anot(ci)); if (abierta < 0) abierta = P.comidas.findIndex((c, ci) => !anot(ci)); }
+  if (abierta === undefined) abierta = -1; // todas las comidas parten cerradas; el alumno abre la que quiere
   const meals = P.comidas.map((c, ci) => { const ck = NU_COMLOG(c.k); const lista = hoy.filter(r => r.comida === ck); const okC = lista.length > 0; const open = ci === abierta;
     const badge = hEnt ? (rEnt.pre === ci ? ' <span style="font-size:12px;color:var(--warn);font-weight:700">⚡ antes de entrenar</span>' : rEnt.post === ci ? ' <span style="font-size:12px;color:var(--ok);font-weight:700">🔋 después de entrenar</span>' : '') : '';
     const head = `<button type="button" data-nuopen="${ci}" aria-expanded="${open}" style="display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--fg);padding:14px 16px;cursor:pointer;text-align:left;font:inherit">

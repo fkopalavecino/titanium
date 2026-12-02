@@ -530,7 +530,7 @@
       add('🚶', poco ? 'Muévete los días sin clase' : 'Días sin clase, actividad suave', poco ? 'Suma 2 o 3 caminatas de 30–40 min a ritmo en que puedas conversar (o bici suave). Con pocos días de entreno, esto marca la diferencia.' : 'Una caminata de 30 min o bici suave los días que no entrenas ayuda sin quitarte energía para la clase.');
       add('🍗', 'Proteína en cada comida', 'Cumplir tu proteína te ayuda a mantener músculo mientras bajas grasa y a tener menos hambre durante el día.');
       add('😴', 'Duerme 7–8 horas', 'Dormir poco aumenta el hambre y los antojos, y baja tu rendimiento. Es parte del plan, igual que comer y entrenar.');
-      add('🥤', 'Si te da mucha hambre', 'Puedes tomar libremente bebidas cero, café o té sin azúcar, jalea cero y agua con limón, y sumar verduras: casi no tienen calorías. Si el hambre es constante, avísale a tu profe para ajustar tu pauta.');
+      add('🥤', 'Si te da mucha hambre', 'Puedes tomar libremente bebidas zero, café o té sin azúcar, jalea zero y agua con limón, y sumar verduras: casi no tienen calorías. Si el hambre es constante, avísale a tu profe para ajustar tu pauta.');
     } else if (obj === 'subir') {
       add('🍽️', 'No te saltes comidas', 'Para ganar músculo hay que llegar a tus calorías. Si te cuesta, el batido de la pauta es la forma más fácil de sumar.');
       add('🏋️', poco ? 'Cada sesión cuenta' : 'Sube tus cargas', poco ? 'Con 1 a 3 días, prioriza los ejercicios base y anota tus cargas para ir subiendo semana a semana.' : 'Anota tus cargas en la app y busca subir un poco (peso o repeticiones) cada semana.');
@@ -541,7 +541,7 @@
       add(poco ? '🚶' : '🏋️', poco ? 'Muévete los días sin clase' : 'Entrena con intención', poco ? 'Suma 1 o 2 caminatas de 30 min o bici suave a la semana; con pocos días de entreno ayuda mucho.' : 'Anota tus cargas en la app y busca progresar: eso es lo que construye músculo.');
       add('🍗', 'Proteína en cada comida', 'Te ayuda a ' + (obj === 'recomp' ? 'bajar grasa y subir músculo a la vez' : 'mantener tu músculo') + ' y a llegar a la siguiente comida sin tanta hambre.');
       add('😴', 'Duerme 7–8 horas', 'Descansar bien mejora tu energía, tu recuperación y el control del hambre.');
-      if (obj === 'recomp') add('🥤', 'Si te da mucha hambre', 'Puedes tomar libremente bebidas cero, café o té sin azúcar, jalea cero y agua con limón, y sumar verduras: casi no tienen calorías. Si el hambre es constante, avísale a tu profe para ajustar tu pauta.');
+      if (obj === 'recomp') add('🥤', 'Si te da mucha hambre', 'Puedes tomar libremente bebidas zero, café o té sin azúcar, jalea zero y agua con limón, y sumar verduras: casi no tienen calorías. Si el hambre es constante, avísale a tu profe para ajustar tu pauta.');
     }
     return L; }
 
