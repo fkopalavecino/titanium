@@ -65,7 +65,7 @@
   // veg: solo se usa en pautas vegetarianas/veganas. Cada pauta toma 3 platos distintos al azar.
   const T = {
     desayuno: [
-      { t: 'Porridge de avena con leche, plátano y canela', fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
+      { t: 'Porridge de avena con leche, plátano y canela', std: 1, fijo: [['Leche descremada', '', 200], ['Plátano', '', 60]], v: [['Proteína whey (polvo)'], ['Avena en hojuelas'], ['Mantequilla de maní']] },
       { t: 'Marraqueta con huevos revueltos y palta', prim: 1, fijo: [['Huevo entero', '', 100], ['Tomate', '', 60]], v: [['Clara de huevo'], ['Pan marraqueta'], ['Palta']] },
       { t: 'Panqueques de avena y plátano con miel', elab: 1, fijo: [['Plátano', '', 60], ['Huevo entero', '', 50], ['Miel', '', 10]], v: [['Clara de huevo'], ['Avena en hojuelas'], ['Almendras']] },
       { t: 'Huevos revueltos con espinaca y queso + tostada', fijo: [['Huevo entero', '', 100], ['Espinaca', '', 40]], v: [['Clara de huevo'], ['Pan de molde integral'], ['Queso gauda / mantecoso']] },
@@ -327,8 +327,11 @@
   // base del plato (para que las recetas de una comida no sean «lo mismo con otra proteína»)
   const famBase = n => /Arroz/.test(n) ? 'arroz' : /Papa|Puré|Camote/.test(n) ? 'papa' : /Fideos/.test(n) ? 'pasta' : /Lentejas|Porotos|Garbanzos/.test(n) ? 'legumbre' : /Quínoa|Cuscús|Mote/.test(n) ? 'grano' : /Choclo/.test(n) ? 'choclo' : /^Pan|Tortilla de trigo|Galletas/.test(n) ? 'pan' : /Avena|Granola/.test(n) ? 'avena' : /Yogur/.test(n) ? 'yogur' : n;
   const famProt = n => (n.match(/pollo|pavo|Carne|Vacuno|cerdo|Salmón|Merluza|Atún|Jurel|Huevo|Clara|Yogur|Quesillo|whey|Tofu|Tempeh|Edamame|vegetal|Jamón/) || [n])[0].replace(/Clara/, 'Huevo').replace(/Carne/, 'Vacuno').replace(/Salmón|Merluza|Atún|Jurel/, 'pez');
+  // un plato ya está usado aunque su nombre haya crecido («…, palta y jamón»): todas sus palabras aparecen en el nombre usado
+  const PAL = x => String(x || '').toLowerCase().split(/[^a-záéíóúñü]+/).filter(w => w.length > 2 && w !== 'con');
+  const usado = (t, no) => (no || []).some(u => { if (u === t) return true; const su = new Set(PAL(u)); const w = PAL(t); return w.length > 0 && w.every(x => su.has(x)); });
   function elegir(k, ex, cant, no) { const veg = esVeg(ex); no = no || [];
-    const ls = (T[k] || []).filter(t => (!t.veg || veg) && !no.includes(t.t)).map(t => ({ t, s: malos(t, ex, k) - (veg && t.veg ? 0.5 : 0) - (t.std ? 0.5 : 0) - (t.prim ? 3 : 0) + (t.elab ? 1.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
+    const ls = (T[k] || []).filter(t => (!t.veg || veg) && !usado(t.t, no)).map(t => ({ t, s: malos(t, ex, k) - (veg && t.veg ? 0.5 : 0) - (t.std ? 0.5 : 0) - (t.prim ? 3 : 0) + (t.elab ? 1.5 : 0) + Math.random() * 0.4 })).sort((a, b) => a.s - b.s).map(x => x.t);
     const fam = n => (n.match(/pollo|pavo|Carne|Vacuno|cerdo|Salmón|Merluza|Atún|Jurel|Huevo|Clara|Yogur|cottage|Quesillo|whey|Tofu|Tempeh|Edamame|vegetal/) || [n])[0].replace(/Clara/, 'Huevo').replace(/Carne/, 'Vacuno').replace(/Salmón|Merluza|Atún|Jurel/, 'pez');
     const out = [], prot = new Set(), base = new Set();
     // la receta 1 (la más clásica) y las estándar (el wrap de la cena) van siempre arriba, si la persona las puede comer
