@@ -247,7 +247,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="inbody-ocr.js?v=20261202a"></script>
 <script src="sonidos.js?v=4"></script>
 <script src="alimentos.js?v=20261202a"></script>
-<script src="nutri-calc.js?v=20261202v"></script>
+<script src="nutri-calc.js?v=20261202w"></script>
 <script src="sug-carga.js?v=20261125a"></script>
 <script>
 (async () => {
@@ -2450,7 +2450,7 @@ document.addEventListener('click', async ev => {
   }
 });
 /* ---------- nutrición: registro de comidas (solo para quien tenga nutrición activada por el profe) ---------- */
-const NU_COM = [['desayuno', 'Desayuno', '🍳'], ['almuerzo', 'Almuerzo', '🍽️'], ['once', 'Once', '☕'], ['cena', 'Cena', '🌙'], ['snack', 'Snacks', '🍎']];
+const NU_COM = [['desayuno', 'Desayuno', '🍳'], ['almuerzo', 'Almuerzo', '🍽️'], ['once', 'Once / Snack', '☕'], ['cena', 'Cena', '🌙'], ['snack', 'Snacks', '🍎']];
 const NU_MAC = [['prot', 'Proteína', 'var(--red)'], ['carb', 'Carbohidratos', 'var(--warn)'], ['gras', 'Grasas', 'var(--ev)']];
 const nuNf = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
 const nuNf1 = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });

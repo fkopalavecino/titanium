@@ -58,8 +58,8 @@
     if (m.prot && m.peso && m.prot / m.peso > 2.6) out.push({ t: 'info', m: `Proteína alta para su peso (${(m.prot / m.peso).toFixed(1).replace('.', ',')} g/kg).` });
     return out; }
   /* ---------- pauta ---------- */
-  const COMIDAS = { 4: [['desayuno', 'Desayuno', 0.25], ['almuerzo', 'Almuerzo', 0.30], ['once', 'Once', 0.20], ['cena', 'Cena', 0.25]],
-    5: [['desayuno', 'Desayuno', 0.22], ['colacion', 'Colación', 0.10], ['almuerzo', 'Almuerzo', 0.28], ['once', 'Once', 0.18], ['cena', 'Cena', 0.22]] };
+  const COMIDAS = { 4: [['desayuno', 'Desayuno', 0.25], ['almuerzo', 'Almuerzo', 0.30], ['once', 'Once / Snack', 0.20], ['cena', 'Cena', 0.25]],
+    5: [['desayuno', 'Desayuno', 0.22], ['colacion', 'Colación', 0.10], ['almuerzo', 'Almuerzo', 0.28], ['once', 'Once / Snack', 0.18], ['cena', 'Cena', 0.22]] };
   const ENS = 'Ensalada surtida (lechuga, tomate, pepino)';
   // cada plato: nombre (t), alimentos fijos [nombre, estado, g] + 3 que se ajustan (proteína, carbohidrato, grasa)
   // veg: solo se usa en pautas vegetarianas/veganas. Cada pauta toma 3 platos distintos al azar.

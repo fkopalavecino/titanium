@@ -606,7 +606,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261129a"></script><script src="inbody-ocr.js?v=20261202a"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202v"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20261129a"></script><script src="inbody-ocr.js?v=20261202a"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202w"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -1894,7 +1894,7 @@ async function habAsig(el) {
   toast(on ? nom + ' quitada' : nom + ' asignada ✓'); habPanel(code);
 }
 /* ---------- nutrición por alumno: metas automáticas con su InBody, pauta de 3 opciones por comida, PDF y cumplimiento ---------- */
-const NU_COMS = [['desayuno', 'Desayuno'], ['almuerzo', 'Almuerzo'], ['once', 'Once'], ['cena', 'Cena'], ['snack', 'Snacks']];
+const NU_COMS = [['desayuno', 'Desayuno'], ['almuerzo', 'Almuerzo'], ['once', 'Once / Snack'], ['cena', 'Cena'], ['snack', 'Snacks']];
 const nuN = x => Math.round(Number(x) || 0).toLocaleString('es-CL');
 const NUC = () => window.TL_NUTRI;
 const NU_ED = {}; // por alumno: { o: opciones de cálculo, metas, pauta (borrador) }
