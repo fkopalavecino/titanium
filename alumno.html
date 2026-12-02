@@ -2706,12 +2706,13 @@ function nuPautaHTML() { const N = NUT(), P = S.nu.pauta, m0 = S.nu.meta || {};
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">Esta receta: ${nuNf.format(tt.kcal)} kcal</b><span style="font-size:13px;font-weight:700;color:${ok ? 'var(--ok)' : 'var(--warn)'}">${ok ? '✓ igual a tu meta' : (dif > 0 ? '+' : '') + nuNf.format(dif) + ' kcal'}</span></div>
           <div class="muted" style="font-size:13px">Meta ${esc(c.l.toLowerCase())}: ${nuNf.format(mk.kcal)} kcal · Receta: P ${nuNf.format(tt.prot)} / ${nuNf.format(mk.prot)} · C ${nuNf.format(tt.carb)} / ${nuNf.format(mk.carb)} · G ${nuNf.format(tt.gras)} / ${nuNf.format(mk.gras)} g</div></div>`; })()}
       <div style="font-size:14px" class="muted">${hecha ? '<span class="ok">✓ Anotaste esta receta</span>' : 'Toca ⇄ para cambiar un alimento por otro: los gramos se recalculan para mantener el total.'}</div>
+      ${!hecha && nuModificada(ci, oi, op0) ? `<button type="button" data-nuorig="${ci}|${oi}" style="justify-self:start;border:1px solid var(--line);border-radius:999px;background:none;color:var(--fg);font:700 13px Barlow,sans-serif;min-height:34px;padding:0 12px;cursor:pointer">↺ Volver a la receta original</button>` : ''}
       ${(() => { const fuera = lista.filter(r => !r.pauta_op); return fuera.length ? `<div style="display:grid"><div class="small muted" style="font-size:12px">Fuera de tu pauta</div>${fuera.map(nuFilaLog).join('')}</div>` : ''; })()}
       <button type="button" data-nuadd="${esc(ck)}" style="justify-self:end;border:0;background:none;color:var(--muted);font:600 14px Barlow,sans-serif;padding:2px 0;cursor:pointer;text-decoration:underline">Comí otra cosa</button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${hecha ? `<button type="button" class="btn" data-nudeshacer="${ci}|${oi}" style="grid-column:1/-1;min-height:44px">↺ Deshacer</button>` : `<button type="button" class="btn pri" data-nucomi="${ci}|${oi}" style="grid-column:1/-1;min-height:50px;font-size:17px">✓ Comí esto</button>`}</div>
     </div></div>`; }).join('');
   return `${m0.revisar ? '<div class="note small">⏳ Tu profe está revisando tu nuevo objetivo; esta es tu pauta actual.</div>' : ''}${prog}
-    <section class="card" style="padding:0;gap:0;overflow:hidden">${meals.replace(/^<div style="border-top:1px solid var\(--line\)">/, '<div>')}</section>${P.base ? '<button type="button" data-nubase="1" class="small muted" style="border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;justify-self:center">↺ Volver a la pauta original de tu profe</button>' : ''}${nuNoComoHTML(false)}`; }
+    <section class="card" style="padding:0;gap:0;overflow:hidden">${meals.replace(/^<div style="border-top:1px solid var\(--line\)">/, '<div>')}</section>${nuNoComoHTML(false)}`; }
 // snacks / extras fuera de la pauta (solo si la pauta no tiene colación)
 function nuExtrasHTML(P, hoy) { if (P.comidas.some(c => NU_COMLOG(c.k) === 'snack')) return ''; const ls = hoy.filter(r => r.comida === 'snack'); const tk = nuTot(ls);
   return `<section class="card" style="gap:6px"><div class="row" style="align-items:center"><h2 style="font-size:18px;margin:0">🍎 Snacks y extras</h2><span class="small muted">${ls.length ? nuNf.format(tk.kcal) + ' kcal' : 'fuera de tu pauta'}</span></div>${ls.map(nuFilaLog).join('')}<button type="button" data-nuadd="snack" style="border:1px dashed var(--line);border-radius:12px;background:none;color:var(--fg);font:700 13px Barlow,sans-serif;min-height:40px;cursor:pointer">➕ Anotar un snack</button></section>`; }
@@ -2721,7 +2722,7 @@ setInterval(() => { const els = document.querySelectorAll('[data-nucd]'); if (!e
   if (fin && !(document.activeElement && document.activeElement.matches('input,textarea'))) render(true); }, 1000);
 // recetas de cada comida: primero las de la pauta del profe y después otras preparaciones que cuadran igual (fijas por el día)
 const NU_REC_N = 5; // recetas por comida
-const NU_PL_K = d => 'tl-nu-pl2-' + d; // v2: recetas clásicas (2 dic 2026)
+const NU_PL_K = d => 'tl-nu-pl3-' + d; // v2: recetas clásicas (2 dic 2026)
 function nuExtrasTodo() { const f = today(); let m = {}; try { m = JSON.parse(localStorage.getItem(NU_PL_K(f)) || '{}'); } catch (_) {} return m; }
 function nuGuardarExtrasTodo(m) { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('tl-nu-pl') && k !== NU_PL_K(today())) localStorage.setItem(k, '{}'); } localStorage.setItem(NU_PL_K(today()), JSON.stringify(m)); } catch (_) {} }
 function nuExtras(ci) { const P = S.nu?.pauta, N = NUT(); if (!P || !N) return []; const c = P.comidas[ci]; if (!c) return [];
@@ -2729,7 +2730,10 @@ function nuExtras(ci) { const P = S.nu?.pauta, N = NUT(); if (!P || !N) return [
   const firma = c.k + '|' + (c.meta?.kcal || 0) + '|' + c.ops.map(o => o.t || '').join('/') + '|' + nuExcl().join(','); const m = nuExtrasTodo();
   if (m[ci] && m[ci].firma === firma) return m[ci].ops;
   let ops = []; try { ops = N.platosExtra(c.k, c.meta, nuExcl(), c.ops.map(o => o.t).filter(Boolean), falta); } catch (_) {}
-  m[ci] = { firma, ops }; nuGuardarExtrasTodo(m); return ops; }
+  m[ci] = { firma, ops, base: JSON.parse(JSON.stringify(ops)) }; nuGuardarExtrasTodo(m); return ops; }
+function nuOriginal(ci, oi) { const P = S.nu?.pauta, c = P?.comidas?.[ci]; if (!c) return null;
+  if (oi < c.ops.length) return P.base ? (P.base[ci]?.ops?.[oi] || null) : null; const m = nuExtrasTodo(); return m[ci]?.base?.[oi - c.ops.length] || null; }
+const nuModificada = (ci, oi, op) => { const o = nuOriginal(ci, oi); return !!o && JSON.stringify(o.items) !== JSON.stringify(op.items); };
 function nuPlatos(ci) { const c = S.nu?.pauta?.comidas?.[ci]; return c ? [...c.ops, ...nuExtras(ci)] : []; }
 // ventana emergente al entrar a Nutri: «¿Hoy entrenas o descansas?»
 function nuPreguntaModal() { const f = today(); if (!S.nu?.pauta || !S.nu?.meta?.kcal) return ''; const ya = nuTipoElegido(f); if (ya) return ''; // una vez al día: lo elegido queda para todo el día
@@ -2843,6 +2847,12 @@ document.addEventListener('click', async ev => { const t = ev.target;
     const { error } = await sb.rpc('nutri_set_pauta', { p_pauta: P }); if (error) { P.base = P.comidas; P.comidas = ant; render(true); toast('No se pudo guardar: ' + error.message); return; } toast('Volviste a tu pauta original ✓'); return; }
   const swb = t.closest('[data-nusw]'); if (swb) { const [ci, oi, ii] = swb.dataset.nusw.split('|').map(Number); const o = S.nuSw; S.nuSw = o && o.ci === ci && o.oi === oi && o.ii === ii ? null : { ci, oi, ii }; render(true); return; }
   if (t.closest('[data-nuswx]')) { S.nuSw = null; render(true); return; }
+  const nor = t.closest('[data-nuorig]'); if (nor && S.nu?.pauta) { const [ci, oi] = nor.dataset.nuorig.split('|').map(Number); const P = S.nu.pauta, c = P.comidas[ci]; const o = nuOriginal(ci, oi); if (!c || !o) return;
+    S.nuSw = null;
+    if (oi >= c.ops.length) { const m = nuExtrasTodo(); if (m[ci]?.ops) { m[ci].ops[oi - c.ops.length] = JSON.parse(JSON.stringify(o)); nuGuardarExtrasTodo(m); } render(true); toast('Receta original ✓'); return; }
+    const ant = c.ops[oi]; c.ops[oi] = JSON.parse(JSON.stringify(o));
+    if (JSON.stringify(P.comidas.map(x => x.ops)) === JSON.stringify(P.base.map(x => x.ops))) delete P.base;
+    render(true); const { error } = await sb.rpc('nutri_set_pauta', { p_pauta: P }); if (error) { c.ops[oi] = ant; render(true); toast('No se pudo guardar: ' + error.message); return; } toast('Receta original ✓'); return; }
   const nfr = t.closest('[data-nufr]'); if (nfr && S.nu?.pauta) { const [ci, oi, ii, d] = nfr.dataset.nufr.split('|').map(Number); const N = NUT(), c = S.nu.pauta.comidas[ci]; if (!c) return;
     const extra = oi >= c.ops.length; let exAll = null; if (extra) { nuExtras(ci); exAll = nuExtrasTodo(); }
     const op = extra ? exAll[ci]?.ops?.[oi - c.ops.length] : c.ops[oi]; const it = op && op.items[ii]; if (!it) return;
