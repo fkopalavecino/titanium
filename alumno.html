@@ -2547,7 +2547,7 @@ function nuObjetivoHTML() { const N = NUT(), d = nuDatosIB(), m = S.nu.meta || {
     ${c ? `<div class="note" style="display:grid;gap:4px"><div class="row"><span class="muted small">Tu meta diaria</span><b style="font:800 24px/1 'Barlow Condensed',sans-serif">${nuNf.format(c.kcal)} kcal</b></div><div class="small">Proteína <b>${c.prot} g</b> · Carbohidratos <b>${c.carb} g</b> · Grasas <b>${c.gras} g</b></div></div>
       <button class="btn pri" data-nuobjok="1">Guardar mi objetivo</button><div class="small muted">Tu profe revisa el cálculo y te envía tu pauta con 3 opciones por comida.</div>` : '<div class="small muted">Toca tu objetivo para ver tu meta.</div>'}</section>`; }
 /* día de entreno / descanso: en descanso ¾ de los carbohidratos */
-const NU_DT_K = 'tl-nu-dt3'; // v3 (2 dic 2026): guarda la hora de la elección para el margen de 10 min
+const NU_DT_K = 'tl-nu-dt4'; // v3 (2 dic 2026): guarda la hora de la elección para el margen de 10 min
 function nuEntrenaEl(f) { const dk = DK[parseISO(f).getDay()]; return (S.a?.bloques || []).some(b => String(b).startsWith(dk + '-')) || (S.clases || []).some(c => c.fecha === f && !c.quitado); }
 const NU_DT_MIN = 10; // minutos para corregir la elección del día; después queda fija hasta mañana
 function nuDT() { let m = {}; try { m = JSON.parse(localStorage.getItem(NU_DT_K) || '{}'); } catch (_) {} return m; }
