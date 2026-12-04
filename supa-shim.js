@@ -156,13 +156,22 @@
   /* ---------- colecciones ---------- */
   // caché de clases: los cambios en vivo (series que anotan los alumnos) se aplican uno a uno, sin volver a descargar todo el historial
   let DIAS = null;
+  // cambios del profe que aún no vuelven de la base: se respetan aunque llegue antes el cambio en vivo de un alumno
+  const PEND = {};
+  const conPendiente = (k, rec) => { const pd = PEND[k]; if (!pd) return rec; Object.keys(pd.patch).forEach(f => { const v = pd.patch[f]; if (v === null || v === undefined || v === '') delete rec[f]; else rec[f] = v; }); return rec; };
+  function localClase(fecha, hora, code, rec, patch) {
+    const k = fecha + '|' + hora + '|' + code; PEND[k] = { patch: Object.assign({}, PEND[k] ? PEND[k].patch : {}, patch), n: (PEND[k] ? PEND[k].n : 0) + 1 };
+    if (!DIAS) return; const d = DIAS[fecha] = DIAS[fecha] || { fecha, bloques: {} };
+    if (rec) (d.bloques[hora] = d.bloques[hora] || {})[code] = JSON.parse(JSON.stringify(rec));
+    else if (d.bloques[hora]) { delete d.bloques[hora][code]; if (!Object.keys(d.bloques[hora]).length) delete d.bloques[hora]; }
+  }
   function aplicarClase(p) {
     if (!DIAS) return soon('dias');
     const o = p.old || {}, n = p.new || {};
     if (p.eventType === 'DELETE') { if (!o.fecha || !o.hora || !o.alumno) return soon('dias');
       const d = DIAS[o.fecha]; if (d && d.bloques[o.hora]) { delete d.bloques[o.hora][o.alumno]; if (!Object.keys(d.bloques[o.hora]).length) delete d.bloques[o.hora]; } }
     else { if (!n.fecha || !n.hora || !n.alumno) return soon('dias');
-      const d = DIAS[n.fecha] = DIAS[n.fecha] || { fecha: n.fecha, bloques: {} }; (d.bloques[n.hora] = d.bloques[n.hora] || {})[n.alumno] = row2rec(n); }
+      const d = DIAS[n.fecha] = DIAS[n.fecha] || { fecha: n.fecha, bloques: {} }; (d.bloques[n.hora] = d.bloques[n.hora] || {})[n.alumno] = conPendiente(n.fecha + '|' + n.hora + '|' + n.alumno, row2rec(n)); }
     clearTimeout(timers.diasVivo); timers.diasVivo = setTimeout(() => { const sn = snap(Object.entries(DIAS)); subs.dias.forEach(f => f.ok(sn)); }, 300);
   }
   const loaders = {
@@ -238,6 +247,11 @@
     }
   }
   async function patchClase(fecha, hora, code, patch, borrar) {
+    const k = fecha + '|' + hora + '|' + code, n0 = PEND[k] ? PEND[k].n : 0;
+    try { await patchClase0(fecha, hora, code, patch, borrar); }
+    finally { if (PEND[k] && PEND[k].n === n0) delete PEND[k]; }
+  }
+  async function patchClase0(fecha, hora, code, patch, borrar) {
     if (borrar) { must(await sb.from('clases').delete().eq('fecha', fecha).eq('hora', hora).eq('alumno', code)); return; }
     const row = { fecha, hora, alumno: code, updated_at: new Date().toISOString() };
     for (const k in patch) { const f = CMAP[k] || k; if (!CFIELDS.includes(f)) continue; let v = patch[k]; if (v === '' || v === undefined) v = null; if (f === 'rpe' && v != null && isNaN(Number(v))) v = null; row[f] = v; }
@@ -255,6 +269,7 @@
       onSnapshot(ok, err) { subs[name].push({ ok, err }); listen(); refresh(name); return () => { subs[name] = subs[name].filter(x => x.ok !== ok); }; },
     }),
     patchClase,
+    localClase,
     doc: path => ({
       set: v => setDoc(path, v),
       delete: () => delDoc(path),
