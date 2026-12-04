@@ -973,7 +973,13 @@ function mensaje(a, p) {
 /* ---------- render plumbing ---------- */
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+// si tienes una lista (select) abierta en el iPad, no se redibuja hasta que la cierres: así un cambio en vivo no te cambia la opción
+let renderPend = false;
+document.addEventListener('focusout', e => { if (renderPend && e.target && e.target.tagName === 'SELECT') { renderPend = false; schedule(); } });
+document.addEventListener('change', e => { const t = e.target; if (t && t.tagName === 'SELECT' && $('#view') && $('#view').contains(t)) { renderPend = false; t.blur(); } }, true);
 function render() {
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'SELECT' && $('#view') && $('#view').contains(ae)) { renderPend = true; return; }
   const v = S.view;
   document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const c = cfg();
