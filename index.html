@@ -821,8 +821,11 @@ function asistencias(code, desde, hasta) {
   return {pres, aus};
 }
 // horas fuera del horario normal que ese día tienen alumnos (bloques extra de recuperación, clases a otra hora)
-const horasFuera = fecha => { const c = cfg(), b = S.dias.get(fecha)?.bloques || {};
-  return Object.keys(b).filter(h => /^\d\d:\d\d$/.test(h) && !c.horas.includes(h) && Object.values(b[h]).some(v => v.extra && !v.quitado)); };
+// también incluye horas marcadas "No disponible" ese día de la semana si ese día se abrió un bloque extra o ya hay alumnos agendados
+const horasFuera = fecha => { const c = cfg(), b = S.dias.get(fecha)?.bloques || {}, dk = dayKey(fecha);
+  const fuera = Object.keys(b).filter(h => /^\d\d:\d\d$/.test(h) && !c.horas.includes(h) && Object.values(b[h]).some(v => v.extra && !v.quitado));
+  const abiertas = c.horas.filter(h => c.noDisponible.includes(dk + '-' + h) && ((c.recupExtra || []).some(x => x.f === fecha && x.h === h) || Object.values(b[h] || {}).some(v => !v.quitado)));
+  return [...new Set([...fuera, ...abiertas])]; };
 // estado de la app del alumno: vinculado, último uso, avisos activos y lectura de la información
 const haceTxt = iso => { if (!iso) return ''; const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
   return m < 60 ? 'hace ' + Math.max(1, m) + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : m < 2880 ? 'ayer' : 'hace ' + Math.round(m / 1440) + ' días'; };
