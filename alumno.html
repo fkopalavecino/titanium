@@ -317,7 +317,20 @@ if (movil && !enApp && !sinInstalar && !(await window.__sb.auth.getSession()).da
   return; // solo se usa desde el ícono de la pantalla de inicio
 }
 await window.tlSession();
-let { data: codigo, error: e1 } = await sb.rpc('vincular_alumno', { p_inv: invGuardada() });
+// si falla la conexión al abrir (wifi del gym, app recién despertada) NO se muestra la pantalla de código: se reintenta y si no, se avisa sin conexión
+let codigo = null, e1 = null;
+for (let i = 0; i < 4; i++) {
+  ({ data: codigo, error: e1 } = await sb.rpc('vincular_alumno', { p_inv: invGuardada() }));
+  if (!e1) break; await new Promise(r => setTimeout(r, 1200 * (i + 1)));
+}
+if (e1) {
+  $('#app').innerHTML = `<div class="center" style="justify-content:flex-start;padding-top:60px;text-align:center">
+    <img src="icon-192.png" alt="" width="68" height="68" style="border-radius:16px">
+    <h1>Sin conexión 📶</h1>
+    <p class="muted" style="margin:0;max-width:340px">No pudimos conectar con Titanium. Revisa tu internet o wifi. <b>Tu cuenta sigue guardada</b>, no necesitas código nuevo.</p>
+    <button class="btn pri" style="width:100%;max-width:340px" onclick="location.reload()">🔄 Reintentar</button></div>`;
+  await new Promise(() => {}); // se queda aquí hasta que toque Reintentar
+}
 const { data: cfgRow } = await sb.from('config').select('data').eq('id', 1).maybeSingle();
 const waProfe = String(cfgRow?.data?.whatsapp || '').replace(/\D/g, ''); const profe = cfgRow?.data?.coach || 'tu profe';
 while (!codigo) {
