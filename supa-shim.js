@@ -31,13 +31,30 @@
       ${step === 'elige' ? `<p>¿Es tu primera vez en la app? Si te llegó un código del profe por WhatsApp, elige «Primera vez».</p>
         <div style="width:100%;display:flex;flex-direction:column;gap:12px"><button type="button" id="tl-nuevo">🆕 Primera vez · tengo código</button><button type="button" class="sec" id="tl-ya">👋 Ya tengo cuenta</button></div>`
       : step === 'inv' ? `<p>Escribe el código de 6 letras que te mandó el profe por WhatsApp. Vale 24 horas y se usa una sola vez.</p>
-        <form id="tl-fi" style="display:flex;flex-direction:column;gap:12px"><label>Código de invitación<input id="tl-inv" autocapitalize="characters" autocomplete="off" maxlength="12" required placeholder="Ej: K7M2QX" style="text-align:center;letter-spacing:.25em;font-weight:700;text-transform:uppercase"></label><button>Entrar</button></form><button type="button" id="tl-back0" style="height:auto;background:none;border:0;color:#a69ea3;font:500 14px Barlow,sans-serif;text-decoration:underline;padding:6px">Ya tenía cuenta con correo</button>`
+        <form id="tl-fi" style="display:flex;flex-direction:column;gap:12px"><label>Código de invitación<input id="tl-inv" autocapitalize="characters" autocomplete="off" maxlength="12" required placeholder="Ej: K7M2QX" style="text-align:center;letter-spacing:.25em;font-weight:700;text-transform:uppercase"></label><button>Entrar</button></form><button type="button" class="sec" id="tl-tel0">👋 Ya tenía la app: entrar con mi teléfono</button><button type="button" id="tl-back0" style="height:auto;background:none;border:0;color:#a69ea3;font:500 14px Barlow,sans-serif;text-decoration:underline;padding:6px">Ya tenía cuenta con correo</button>`
+      : step === 'tel' ? `<p>Escribe el teléfono de tu ficha y tu clave de 4 números. <b style="color:#f2eef0">No necesitas código nuevo del profe.</b></p>
+        <form id="tl-ft" style="display:flex;flex-direction:column;gap:12px"><label>Tu teléfono<input id="tl-ftel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ej: 9 1234 5678"></label><label>Tu clave (4 números)<input id="tl-fpin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required style="text-align:center;letter-spacing:.5em;font-weight:700"></label><button>Entrar</button><button type="button" class="sec" id="tl-back1">Tengo un código del profe</button></form><button type="button" id="tl-mail1" style="height:auto;background:none;border:0;color:#a69ea3;font:500 14px Barlow,sans-serif;text-decoration:underline;padding:6px">Entro con correo</button>`
       : step === 'email' ? `<p>${(() => { try { return localStorage.getItem('tl-inv') && /alumno\.html/.test(location.pathname) ? 'Invitación lista ✓ Ahora escribe tu correo (el que quieras): te enviamos un código para entrar.' : 'Entra con tu correo. Te enviamos un código para entrar.'; } catch (e) { return 'Entra con tu correo. Te enviamos un código para entrar.'; } })()}</p>
         <form id="tl-f1" style="display:flex;flex-direction:column;gap:12px"><label>Tu correo<input id="tl-email" type="email" autocomplete="email" required value="${email || ''}"></label><button>Enviarme el código</button></form>`
       : `<p>Revisa tu correo <b style="color:#f2eef0">${email}</b> y escribe aquí el código que te llegó (si no lo ves, mira en Spam).</p>
         <form id="tl-f2" style="display:flex;flex-direction:column;gap:12px"><label>Código<input id="tl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label><button>Entrar</button><button type="button" class="sec" id="tl-back">Usar otro correo</button></form>`}
       <div class="err" id="tl-err"></div><div class="lema">«El que abandona pierde»</div></div>`;
   }
+  window.tlRecuperar = async (tel, pin) => {
+    const sinRed = 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
+    try {
+      const { data: ss } = await sb.auth.getSession();
+      if (!ss.session) { const { error } = await sb.auth.signInAnonymously(); if (error) return { msg: sinRed }; }
+      const { data, error } = await sb.rpc('recuperar_cuenta', { p_tel: tel, p_pin: pin });
+      if (error) return { msg: sinRed };
+      if (data && data.codigo) { try { localStorage.setItem('tl-tel', tel); localStorage.removeItem('tl-inv'); } catch (e) {} return { ok: true }; }
+      const e = data && data.error;
+      return { msg: e === 'tel' ? 'Ese teléfono no está en ninguna ficha. Revisa el número o pídele un código al profe.'
+        : e === 'sinpin' ? 'Todavía no tienes clave creada. Pídele un código nuevo al profe.'
+        : e === 'bloqueo' ? `Muchos intentos. Espera ${data.min} minutos o pídele un código al profe.`
+        : e === 'pin' ? `Clave incorrecta. Te quedan ${data.quedan} intentos.` : 'No se pudo entrar. Pídele un código al profe.' };
+    } catch (e) { return { msg: sinRed }; }
+  };
   function showGate(onDone) {
     let st = document.getElementById('tl-style');
     if (!st) { st = document.createElement('style'); st.id = 'tl-style'; st.textContent = css; document.head.appendChild(st); }
@@ -76,6 +93,21 @@
     };
     const esAlumno = /alumno\.html/.test(location.pathname);
     const tieneInv = () => { try { return !!localStorage.getItem('tl-inv'); } catch (e) { return false; } };
+    let recuperando = false;
+    const stepTel = () => {
+      g.innerHTML = gateHTML('tel', email);
+      try { document.getElementById('tl-ftel').value = localStorage.getItem('tl-tel') || ''; } catch (e) {}
+      document.getElementById('tl-mail1').onclick = () => { const c = (() => { try { return localStorage.getItem('tl-cuenta') || ''; } catch (e) { return ''; } })(); if (c.includes('@') && !email) email = c; step1(); };
+      document.getElementById('tl-back1').onclick = () => { try { localStorage.removeItem('tl-cuenta'); } catch (e) {} stepInv(); };
+      document.getElementById('tl-ft').onsubmit = async ev => { ev.preventDefault();
+        const bt = ev.target.querySelector('button'); if (bt.disabled) return;
+        const tel = document.getElementById('tl-ftel').value.trim(), pin = document.getElementById('tl-fpin').value.trim();
+        if (!/^\d{4}$/.test(pin)) { err('La clave son 4 números.'); return; }
+        bt.disabled = true; bt.textContent = 'Entrando…'; err(''); recuperando = true;
+        const r = await window.tlRecuperar(tel, pin);
+        bt.disabled = false; bt.textContent = 'Entrar';
+        if (r.ok) { g.remove(); onDone(); } else { recuperando = false; err(r.msg); } };
+    };
     const step0 = () => {
       g.innerHTML = gateHTML('elige', email);
       document.getElementById('tl-nuevo').onclick = stepInv;
@@ -85,6 +117,7 @@
       g.innerHTML = gateHTML('inv', email);
       let pre = ''; try { pre = localStorage.getItem('tl-inv') || ''; } catch (e) {}
       if (pre) { const i = document.getElementById('tl-inv'); i.value = pre; setTimeout(() => document.getElementById('tl-fi').requestSubmit(), 50); }
+      document.getElementById('tl-tel0').onclick = stepTel;
       document.getElementById('tl-back0').onclick = () => { try { localStorage.removeItem('tl-inv'); } catch (e) {} step1(); };
       document.getElementById('tl-fi').onsubmit = async ev => { ev.preventDefault();
         const v = document.getElementById('tl-inv').value.trim().toUpperCase(); if (!v) return;
@@ -97,12 +130,14 @@
     };
     // alumno que ya usaba la app en este teléfono (se le cerró la sesión): entra con el correo de su ficha, sin código nuevo
     let cuenta = '', modo = ''; try { cuenta = localStorage.getItem('tl-cuenta') || ''; modo = localStorage.getItem('tl-modo') || ''; localStorage.removeItem('tl-modo'); } catch (e) {}
-    if (esAlumno && (modo === 'email' || (cuenta && !tieneInv()))) { if (cuenta.includes('@') && !email) email = cuenta; step1();
+    if (esAlumno && modo !== 'email' && cuenta && !tieneInv()) { stepTel();
+      const p = g.querySelector('p'); if (p) p.innerHTML = 'Tu sesión se cerró 🔒 Entra con el teléfono de tu ficha y tu clave de 4 números. <b style="color:#f2eef0">No necesitas código nuevo del profe.</b>'; }
+    else if (esAlumno && (modo === 'email' || (cuenta && !tieneInv()))) { if (cuenta.includes('@') && !email) email = cuenta; step1();
       const p = g.querySelector('p'); if (p && cuenta && modo !== 'email') p.innerHTML = 'Tu sesión se cerró 🔒 Entra con tu correo y te mandamos un código. <b style="color:#f2eef0">No necesitas código nuevo del profe.</b>';
       const f = document.getElementById('tl-f1'); if (f) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sec'; b.textContent = 'Tengo un código del profe';
         b.onclick = () => { try { localStorage.removeItem('tl-cuenta'); } catch (e) {} stepInv(); }; f.appendChild(b); } }
     else if (esAlumno) stepInv(); else step1();
-    const { data: sub } = sb.auth.onAuthStateChange((ev, ses) => { if (ses && document.getElementById('tl-gate')) { sub.subscription.unsubscribe(); g.remove(); onDone(); } });
+    const { data: sub } = sb.auth.onAuthStateChange((ev, ses) => { if (ses && !recuperando && document.getElementById('tl-gate')) { sub.subscription.unsubscribe(); g.remove(); onDone(); } });
   }
   async function ensureSession() {
     const { data } = await sb.auth.getSession();

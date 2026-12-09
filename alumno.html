@@ -344,8 +344,21 @@ while (!codigo) {
     <input id="inv-in" autocapitalize="characters" autocomplete="off" maxlength="12" placeholder="Ej: K7M2QX" style="width:100%;max-width:340px;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);text-align:center;letter-spacing:.25em;font:700 22px Barlow,sans-serif;text-transform:uppercase">
     <button class="btn pri" id="inv-ok" style="width:100%;max-width:340px">Entrar</button>
     ${ayuda ? `<a class="btn" href="${ayuda}" target="_blank" rel="noopener" style="width:100%;max-width:340px;background:#1f7a4d;border-color:#1f7a4d;color:#fff">💬 Pedir ayuda a ${esc(profe)}</a>` : ''}
-    ${mail ? '' : `<button class="btn" style="width:100%;max-width:340px" onclick="try{localStorage.setItem('tl-modo','email')}catch(e){};tlLogout()">👋 Ya usaba la app: entrar con mi correo</button>`}
+    <div id="tel-box" style="width:100%;max-width:340px"><button class="btn" style="width:100%" id="inv-tel">👋 Ya tenía la app: entrar con mi teléfono</button></div>
+    ${mail ? '' : `<button class="btn" style="background:transparent;border:0;color:var(--muted);min-height:36px" onclick="try{localStorage.setItem('tl-modo','email')}catch(e){};tlLogout()">Entro con mi correo</button>`}
     <button class="btn" style="background:transparent;border:0;color:var(--muted)" onclick="tlLogout()">${mail ? `Usar otro correo (${esc(mail)})` : 'Volver al inicio'}</button></div>`;
+  $('#inv-tel').onclick = () => { // recuperar la cuenta con teléfono + clave, sin código nuevo
+    let t0 = ''; try { t0 = localStorage.getItem('tl-tel') || ''; } catch (_) {}
+    $('#tel-box').innerHTML = `<div class="card" style="display:grid;gap:10px;text-align:left">
+      <label class="small muted">Teléfono de tu ficha<input id="rt-tel" type="tel" inputmode="tel" value="${esc(t0)}" placeholder="Ej: 9 1234 5678" style="width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);padding:0 12px;font:600 18px Barlow,sans-serif"></label>
+      <label class="small muted">Tu clave (4 números)<input id="rt-pin" type="password" inputmode="numeric" maxlength="4" style="width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);text-align:center;letter-spacing:.5em;font:700 20px Barlow,sans-serif"></label>
+      <div id="rt-err" class="small" style="color:#ff8a94;min-height:16px"></div>
+      <button class="btn pri" id="rt-ok">Entrar</button></div>`;
+    $('#rt-ok').onclick = async () => { const b = $('#rt-ok'); if (b.disabled) return; const pin = $('#rt-pin').value.trim();
+      if (!/^\d{4}$/.test(pin)) { $('#rt-err').textContent = 'La clave son 4 números.'; return; }
+      b.disabled = true; b.textContent = 'Entrando…'; const r = await window.tlRecuperar($('#rt-tel').value.trim(), pin);
+      if (r.ok) { location.reload(); return; } b.disabled = false; b.textContent = 'Entrar'; $('#rt-err').textContent = r.msg; };
+  };
   const v = await new Promise(res => { const go = () => { const x = $('#inv-in').value.trim().toUpperCase(); if (x) res(x); };
     $('#inv-ok').onclick = go; $('#inv-in').onkeydown = e => { if (e.key === 'Enter') go(); }; });
   $('#inv-ok').disabled = true; $('#inv-ok').textContent = 'Revisando…';
@@ -355,6 +368,31 @@ while (!codigo) {
 try { localStorage.removeItem('tl-inv'); } catch (_) {}
 // recuerda que este teléfono ya tiene cuenta: si se cierra la sesión, la app pide el correo (no un código nuevo)
 sb.from('alumnos').select('email').eq('codigo', codigo).maybeSingle().then(({ data }) => { try { localStorage.setItem('tl-cuenta', data?.email || '1'); } catch (_) {} });
+// clave de 4 números: si se le cierra la sesión o cambia de celular, entra con su teléfono + clave (sin pedirle código al profe)
+(async () => { try {
+  const [{ data: tiene, error: et }, { data: tel }] = await Promise.all([sb.rpc('tengo_pin'), sb.rpc('mi_tel')]);
+  if (tel) try { localStorage.setItem('tl-tel', tel); } catch (_) {}
+  if (et || tiene !== false || !tel) return; // sin teléfono en la ficha aún: se le pide cuando lo tenga
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(10,8,10,.92);display:flex;align-items:center;justify-content:center;padding:20px';
+  const inp = 'width:100%;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);text-align:center;letter-spacing:.5em;font:700 24px Barlow,sans-serif';
+  ov.innerHTML = `<div class="card" style="width:100%;max-width:360px;display:grid;gap:12px;text-align:center">
+    <div style="font-size:40px">🔐</div><h2 style="margin:0">Crea tu clave</h2>
+    <p class="muted" style="margin:0">Si algún día se te cierra la sesión o cambias de celular, entras con tu teléfono <b style="color:var(--fg)">${esc(tel)}</b> y esta clave. Sin pedirle código al profe.</p>
+    <input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="4 números" style="${inp}">
+    <input id="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="Repítela" style="${inp}">
+    <div id="pin-err" class="small" style="color:#ff8a94;min-height:16px"></div>
+    <button class="btn pri" id="pin-ok">Guardar clave</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#pin-ok').onclick = async () => { const b = ov.querySelector('#pin-ok'), e = ov.querySelector('#pin-err');
+    const a1 = ov.querySelector('#pin1').value.trim(), a2 = ov.querySelector('#pin2').value.trim();
+    if (!/^\d{4}$/.test(a1)) { e.textContent = 'Tienen que ser 4 números.'; return; }
+    if (a1 !== a2) { e.textContent = 'Las claves no coinciden.'; return; }
+    b.disabled = true; b.textContent = 'Guardando…';
+    const { data: ok, error } = await sb.rpc('guardar_pin', { p_pin: a1 });
+    if (error || !ok) { b.disabled = false; b.textContent = 'Guardar clave'; e.textContent = 'No se pudo guardar. Revisa tu internet.'; return; }
+    ov.remove(); toast('Clave guardada ✓'); };
+} catch (_) {} })();
 
 /* ---------- avisos push ---------- */
 const PUSH_FN = 'https://lnovgbpxdnqgsojkfzwy.supabase.co/functions/v1/notificar';
