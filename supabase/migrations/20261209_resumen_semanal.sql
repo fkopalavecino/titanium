@@ -1,0 +1,5 @@
+-- Resumen semanal para alumnos (domingo 19:00 hora Chile).
+-- public.resumen_semanal(p_enviar) arma por alumno: clases hechas, kg levantados, racha de semanas y mejor serie,
+-- e inserta un mensaje personal «Tu semana en Titanium» (lo envía por push el modo «mensajes» de la función notificar).
+-- Tarea programada: cron 'titanium-resumen-semanal' ('0 22,23 * * 0', solo corre cuando son las 19 en Chile).
+-- Definición completa aplicada en la base con la migración resumen_semanal_alumnos (09-12-2026).

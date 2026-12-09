@@ -49,7 +49,8 @@ h2{font-size:22px}
 .com-i:focus{outline:none;border-color:#5b5358}.com-i::placeholder{color:#6d6469}
 @media (prefers-reduced-motion:reduce){.com-w,.com-add{animation:none}}
 .tec-b{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font:700 14px Barlow,sans-serif;cursor:pointer;display:grid;place-items:center}
-.sug{font-size:13px;color:var(--muted);line-height:1.4}.sug b{color:var(--fg,#fff)}.sug.up b{color:var(--red-t)}.sug.down b{color:#f2b44f}.sug-ok{margin-left:4px;padding:2px 12px;min-height:30px;border-radius:999px;border:1px solid var(--red-t);background:transparent;color:var(--red-t);font:700 13px system-ui;cursor:pointer}
+.sug{font-size:13px;color:var(--muted);line-height:1.4}.sug b{color:var(--fg,#fff)}.sug.up b{color:var(--red-t)}.sug.down b{color:#f2b44f}.igual-b{display:block;width:100%;margin:6px 0 2px;min-height:40px;border:1px dashed #4a1d24;border-radius:12px;background:rgba(215,31,48,.08);color:#f4f1f2;font:700 14px Barlow,sans-serif;cursor:pointer}
+.sug-ok{margin-left:4px;padding:2px 12px;min-height:30px;border-radius:999px;border:1px solid var(--red-t);background:transparent;color:var(--red-t);font:700 13px system-ui;cursor:pointer}
 .ej-f{border-top:0;padding:0;gap:8px}.ej-f .ej-n{font:700 30px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.01em}.ej-f .set input,.ej-f .set .chk{height:52px}.ej-f .set input{font-size:22px}
 .tec-d summary{cursor:pointer;color:var(--red-t);font-weight:600;font-size:14px;list-style:none}.tec-d summary::-webkit-details-marker{display:none}
 .tec-d ol,.tec-ol{margin:8px 0 4px;padding-left:20px;display:grid;gap:6px;line-height:1.4}.tec-d .btn{margin-top:6px}
@@ -1529,6 +1530,35 @@ const sugHTML = (e, sg) => { if (!sg) return ''; if (sg.primera) return `<div cl
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-sugok]'); if (!b) return; const n = b.dataset.sugok; const f = b.dataset.kg ? 'kg' : 't'; const v = b.dataset.kg || b.dataset.t; if (!v) return;
   let k = 0; document.querySelectorAll('.set:not(.ap) input[data-f="' + f + '"]').forEach(i => { if (i.dataset.n !== n || i.value.trim()) return; i.value = String(v).replace('.', ','); i.dispatchEvent(new Event('input', { bubbles: true })); k++; });
   toast(k ? 'Carga sugerida puesta ✓ · cámbiala si quieres' : 'Tus series ya tienen carga anotada'); });
+// «Igual que la vez pasada»: copia kg/reps/segundos de cada serie anterior en las series vacías (se corrige encima)
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-igual]'); if (!b) return; const n = b.dataset.igual; const pv = prevSets(n).filter(conDato); if (!pv.length) return;
+  let k = 0; const rows = [...document.querySelectorAll('.set:not(.ap)')].filter(r => [...r.querySelectorAll('[data-n]')].some(i => i.dataset.n === n));
+  rows.forEach(r => { const i0 = r.querySelector('[data-i]'); const idx = i0 ? Number(i0.dataset.i) : 0; const p = pv[idx] || pv[pv.length - 1];
+    r.querySelectorAll('input[data-f]').forEach(i => { if (i.dataset.n !== n || i.value.trim()) return; const v = p[i.dataset.f]; if (v == null || v === '') return;
+      i.value = i.dataset.f === 'kg' ? String(v).replace('.', ',') : String(v); i.dispatchEvent(new Event('input', { bubbles: true })); k++; }); });
+  if (k) b.remove(); toast(k ? 'Listo ✓ Puse lo de la vez pasada · cambia lo que sea distinto' : 'Tus series ya están anotadas'); });
+// 🏆 récord al momento: más kg que nunca, o mismas kg con más reps (o más reps / más segundos si no lleva carga)
+const numV = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(x) ? null : x; };
+function mejorHist(nombre) { const t = S.ses ? S.ses.f : today(); const nn = window.TLSug ? TLSug.norm(nombre) : nombre; const m = { kg: 0, rKg: 0, r: 0, t: 0, hay: false };
+  S.clases.forEach(c => { if (c.fecha >= t) return; (c.ej || []).forEach(e => { if (e.n !== nombre && !(window.TLSug && TLSug.norm(e.n) === nn)) return;
+    (e.sets && e.sets.length ? e.sets : [{ kg: e.kg, r: e.r, t: e.t }]).forEach(z => { if (!conDato(z)) return; m.hay = true; const kg = numV(z.kg), r = numV(z.r), tt = numV(z.t);
+      if (kg != null && kg > 0) { if (kg > m.kg) { m.kg = kg; m.rKg = r || 0; } else if (kg === m.kg && (r || 0) > m.rKg) m.rKg = r || 0; }
+      else if (r != null && r > m.r) m.r = r; if (tt != null && tt > m.t) m.t = tt; }); }); });
+  return m; }
+function celebrarPR(txt) { try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (_) {}
+  const d = document.createElement('div'); d.setAttribute('role', 'status');
+  d.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:9995;width:min(340px,88vw);background:linear-gradient(135deg,#d71f30,#7a0f1a);color:#fff;border-radius:22px;padding:18px 16px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5);font:700 17px Barlow,sans-serif';
+  d.innerHTML = `<div style="font-size:46px;line-height:1">🏆</div><div style="font:800 26px 'Barlow Condensed',sans-serif;text-transform:uppercase;margin-top:4px">¡Nuevo récord!</div><div style="margin-top:4px;font-weight:600">${esc(txt)}</div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
+document.addEventListener('change', ev => { const i = ev.target; if (!i.matches?.('.set:not(.ap) input[data-f]') || S.foco == null) return; const n = i.dataset.n; const row = i.closest('.set'); if (!row || !n) return;
+  const val = f => { const x = [...row.querySelectorAll('input[data-f="' + f + '"]')].find(y => y.dataset.n === n); return x ? numV(x.value) : null; };
+  if (val('b') != null) return; // con banda de ayuda no se compara
+  const kg = val('kg'), r = val('r'), tt = val('t'); const m = mejorHist(n); if (!m.hay) return; // primera vez: no hay con qué comparar
+  const ya = (S.prOk = S.prOk || {}); const key = DKEY() + '|' + n; let txt = null; const nom = n.replace(/^\d+[a-zA-Z]?\s*·\s*/, '');
+  if (kg != null && kg > 0 && r != null && r > 0 && m.kg > 0) { if (kg > m.kg) txt = `${nom}: ${fmtKg(kg)} kg × ${r} (antes ${fmtKg(m.kg)} kg)`; else if (kg === m.kg && r > m.rKg) txt = `${nom}: ${fmtKg(kg)} kg × ${r} (antes × ${m.rKg})`; }
+  else if (kg == null && tt == null && r != null && m.kg === 0 && m.r > 0 && r > m.r) txt = `${nom}: ${r} reps (antes ${m.r})`;
+  else if (tt != null && m.t > 0 && tt > m.t) txt = `${nom}: ${tt} s (antes ${m.t} s)`;
+  if (!txt || ya[key] === txt) return; ya[key] = txt; celebrarPR(txt); });
 // ejercicios por tiempo fuera del bloque B (activación, core…): un ▶ por serie con su cuenta regresiva (y cambio de lado)
 function tBtns(e) { if (tipoEj(e) !== 'tiempo') return ''; const seg = segObj(e) || 30; const n = Math.max(1, nSer(e.dosis)); const hechos = (S.tOk || {})[e.nombre] || [];
   return `<div class="tbs">${Array.from({ length: n }, (_, i) => `<button type="button" class="tset-b${hechos.includes(i) ? ' ok' : ''}" data-tset="${esc(e.nombre)}" data-i="${i}" data-seg="${seg}" data-rng="${(rangoSeg(e) || []).join('-')}" data-lados="${porLado(e) ? 2 : 1}" data-rest="${descansoDe(e)}" data-nser="${n}" aria-label="Cuenta regresiva serie ${i + 1} ${esc(e.nombre)}">${hechos.includes(i) ? '✓' : '▶'} ${n > 1 ? 'S' + (i + 1) + ' · ' : ''}${seg}s</button>`).join('')}</div>`; }
@@ -1542,7 +1572,7 @@ function ejHTML(e, isB, cur, foco) { const c = cur[e.nombre]; const n = isB ? nS
   const com = c?.c || ''; const pcom = isB ? prevCom(e.nombre) : '';
   return `<div class="ej${foco ? ' ej-f' : ''}"><div class="ej-h"><b class="ej-n">${esc(e.nombre)}</b><span class="ej-acc">${foco ? vidBtn(e, tc) : ''}${!foco ? tecBtn(e, tc) : ''}</span></div>
     <div class="small muted">${esc(e.dosis)}${isB && !/desc|\d\s*(min|s)\b/i.test(String(e.dosis || '').replace(/^\d+\s*[×x]\s*[\d–-]+/, '')) ? ` · ⏱ ${mmss(descansoDe(e))}` : ''}</div>
-    ${sugHTML(e, sg)}${isB ? '' : tBtns(e)}
+    ${sugHTML(e, sg)}${isB && foco && pv.some(conDato) && sets.filter(conDato).length < n ? `<button type="button" class="igual-b" data-igual="${esc(e.nombre)}">↺ Igual que la vez pasada</button>` : ''}${isB ? '' : tBtns(e)}
     ${(e.alt || []).length ? `<details class="tec-d"><summary>🔄 No tengo esta máquina</summary><div class="small" style="margin-top:6px">Haz en su lugar ${e.alt.map(x => `<b>${esc(x)}</b>`).join(' o ')}, con la misma dosis. Anota cuál hiciste en el comentario.</div></details>` : ''}
     ${ONL() && isB ? corrBtn(e) : ''}
     ${tc && foco ? `<details class="tec-d"><summary>¿Cómo se hace?</summary><ol>${(tc.claves || []).map(k => `<li>${esc(k)}</li>`).join('')}</ol></details>` : ''}
