@@ -1634,6 +1634,32 @@ function colectarEj() { const rd = rutinaDeHoy(); const by = {}, apBy = {};
     .reduce((acc, x) => { const rn = new Set((rd.r?.bloques || []).flatMap(b => (b.ejercicios || []).map(e => e.nombre)));
       if (!rn.has(x.n) && window.TLSug) { const nn = TLSug.norm(x.n); const dst = [...rn].find(m => TLSug.norm(m) === nn); if (dst) { if (acc.some(y => y.n === dst)) return acc; x = Object.assign({}, x, { n: dst }); } }
       const k = acc.findIndex(y => y.n === x.n); if (k >= 0) { if (!(acc[k].sets || []).some(conDato)) acc[k] = x; return acc; } acc.push(x); return acc; }, []); }
+/* ---------- sin señal (wifi del gym): lo anotado queda en el teléfono y se sube solo cuando vuelve internet ---------- */
+const COLA_K = () => 'tl-cola-' + codigo;
+const colaLeer = () => { try { return JSON.parse(localStorage.getItem(COLA_K()) || '[]'); } catch (_) { return []; } };
+const colaPut = l => { try { localStorage.setItem(COLA_K(), JSON.stringify(l)); } catch (_) {} };
+const misma = (x, a) => x.args.p_fecha === a.p_fecha && x.args.p_hora === a.p_hora;
+const errRed = e => !!e && (!e.code || /fetch|network|load failed|tope/i.test(e.message || ''));
+const conTope2 = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res({ error: { message: 'tope', code: '' } }), ms))]);
+function encolar(it) { const l = colaLeer(); const prev = l.find(x => misma(x, it.args));
+  if (prev && prev.fin && !it.fin) { it.fin = true; it.seg = it.seg || prev.seg; it.dk = it.dk || prev.dk; }
+  colaPut(l.filter(x => !misma(x, it.args)).concat([it])); colaProg(); }
+let colaT = null, colaVuelo = false;
+function colaProg(ms) { clearTimeout(colaT); if (colaLeer().length) colaT = setTimeout(colaEnviar, ms ?? 15000); }
+async function colaEnviar() { if (colaVuelo) return; const l = colaLeer(); if (!l.length) return; colaVuelo = true; let fin = false, ok = false;
+  try { for (const it of l) {
+      const { error } = await conTope2(sb.rpc('registrar_mi_sesion', it.args), 12000);
+      if (error && errRed(error)) break; // sigue sin señal: se reintenta más rato
+      if (!error && it.seg) await conTope2(sb.rpc('mi_duracion_sesion', { p_fecha: it.args.p_fecha, p_hora: it.args.p_hora, p_seg: it.seg }), 12000);
+      colaPut(colaLeer().filter(x => !(misma(x, it.args) && x.t === it.t)));
+      if (!error) { ok = true; if (it.fin) { fin = true; if (it.dk) try { localStorage.removeItem(it.dk); } catch (_) {} } } } }
+  finally { colaVuelo = false; }
+  if (fin) { toast('✓ Tu entrenamiento se subió 💪'); try { await load(); render(); } catch (_) {} }
+  else if (ok) { const h = new Date(); asEstado('✓ Guardado ' + pad(h.getHours()) + ':' + pad(h.getMinutes()), 'ok'); }
+  colaProg(); }
+window.addEventListener('online', () => colaProg(500));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') colaProg(800); });
+setTimeout(() => colaProg(1500), 0);
 let AS = null, ASpend = false;
 let ASTXT = { t: '', c: 'muted', k: '' };
 const asHTML = () => { const ok = ASTXT.k === DKEY(); return `<span class="as-st small ${ok ? ASTXT.c : 'muted'}">${ok ? esc(ASTXT.t) : ''}</span>`; };
@@ -1644,9 +1670,13 @@ async function guardarYa() { clearTimeout(AS); if (!ASpend) return; if (ASvuelo)
   const rd = rutinaDeHoy(); if (!rd.r || rd.futuro || rd.hora === 'libre') return; const ej = colectarEj(); const carga = $('#carga') ? ($('#carga').value.trim() || null) : ((getDraft().carga || '').trim() || rd.rec?.carga || null);
   if (!ej.length && !carga && S.rpe == null && !(rd.rec?.ej || []).length) return;
   asEstado('Guardando…'); S.miEscritura = Date.now(); ASvuelo = true;
-  const { error } = await sb.rpc('registrar_mi_sesion', { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_ej: ej, p_carga: carga, p_rpe: S.rpe ?? rd.rec?.rpe ?? null, p_rutina: rd.id || null });
+  const args = { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_ej: ej, p_carga: carga, p_rpe: S.rpe ?? rd.rec?.rpe ?? null, p_rutina: rd.id || null };
+  const { error } = await conTope2(sb.rpc('registrar_mi_sesion', args), 12000);
   ASvuelo = false;
-  if (error) { if (/agenda/i.test(error.message || '')) { asEstado('Esta sesión no está en tu agenda', 'warn'); return; } ASpend = true; asEstado('Sin conexión · se guarda al volver', 'warn'); return; }
+  if (error) { if (/agenda/i.test(error.message || '')) { asEstado('Esta sesión no está en tu agenda', 'warn'); return; }
+    if (errRed(error)) { encolar({ t: Date.now(), args }); asEstado('📶 Sin señal · guardado en tu teléfono, se sube solo', 'warn'); return; }
+    ASpend = true; asEstado('No se pudo guardar · reintentando', 'warn'); return; }
+  { const l = colaLeer(); if (l.some(x => misma(x, args) && !x.fin)) colaPut(l.filter(x => !(misma(x, args) && !x.fin))); }
   const h = new Date(); asEstado('✓ Guardado ' + pad(h.getHours()) + ':' + pad(h.getMinutes()), 'ok'); }
 let WL = null;
 async function wakeOn() { try { if (!WL && navigator.wakeLock && document.visibilityState === 'visible') { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); } } catch (_) {} }
@@ -2526,9 +2556,16 @@ document.addEventListener('click', async ev => {
     clearTimeout(AS); ASpend = false; const ej = colectarEj();
     const btn = ev.target; btn.disabled = true;
     const rpe = S.rpe ?? rd.rec?.rpe ?? null; if (rpe == null) { btn.disabled = false; toast('Marca qué tan duro fue (RPE) para terminar.'); document.querySelector('[data-rpe]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-    S.miEscritura = Date.now(); const { error } = await sb.rpc('registrar_mi_sesion', { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_ej: ej, p_carga: $('#carga') ? ($('#carga').value.trim() || null) : ((getDraft().carga || '').trim() || rd.rec?.carga || null), p_rpe: rpe, p_rutina: rd.id || null });
-    btn.disabled = false;
+    const args = { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_ej: ej, p_carga: $('#carga') ? ($('#carga').value.trim() || null) : ((getDraft().carga || '').trim() || rd.rec?.carga || null), p_rpe: rpe, p_rutina: rd.id || null };
+    btn.textContent0 = btn.textContent0 || btn.textContent; btn.textContent = 'Guardando…';
+    S.miEscritura = Date.now(); const { error } = await conTope2(sb.rpc('registrar_mi_sesion', args), 12000);
+    btn.disabled = false; btn.textContent = btn.textContent0;
+    if (error && errRed(error)) { // sin señal: queda en el teléfono y se sube solo (no se pierde nada)
+      const rl = relojDeEsta(rd); const seg = rl ? Math.round(relojMs(rl) / 1000) : null;
+      encolar({ t: Date.now(), args, fin: true, seg, dk: DKEY() }); if (rl) clearT0(); clearFoco(); S.foco = null; S.rpe = null;
+      toast('📶 Sin señal: tu entrenamiento quedó guardado en el teléfono y se sube solo apenas vuelva internet'); render(); return; }
     if (error) { toast('No se pudo guardar: ' + error.message); return; }
+    colaPut(colaLeer().filter(x => !misma(x, args)));
     { const rl = relojDeEsta(rd); if (rl) { const seg = Math.round(relojMs(rl) / 1000); clearT0(); await sb.rpc('mi_duracion_sesion', { p_fecha: rd.fecha || today(), p_hora: rd.hora, p_seg: seg }); } }
     clearFoco(); clearDraft(); S.foco = null; S.rpe = null; await load(); toast('Entrenamiento guardado 💪'); render();
   }
