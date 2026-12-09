@@ -1218,14 +1218,13 @@ const ANIMO_K = 'tl-animo';
 const animoHoy = () => { try { const o = JSON.parse(localStorage.getItem(ANIMO_K) || 'null'); if (o && o.d === today()) return o; } catch (_) {} return null; };
 function setAnimo(k) { const a = ANIMOS.find(x => x.k === k); if (!a) return; const prev = animoHoy(); let i = Math.floor(Math.random() * a.f.length); if (prev && prev.k === k && prev.i === i) i = (i + 1) % a.f.length;
   try { localStorage.setItem(ANIMO_K, JSON.stringify({ d: today(), k, i })); } catch (_) {} }
-// primera ventana del día al abrir la app: «¿Cómo te sientes hoy?» (una vez al día; «Ahora no» la cierra hasta mañana)
+// primera ventana del día al abrir la app: «¿Cómo te sientes hoy?» (una vez al día; obligatorio elegir uno, no se puede saltar)
 const ANIMO_SKIP = 'tl-animo-skip';
-function animoModal() { if (animoHoy()) return ''; try { if (localStorage.getItem(ANIMO_SKIP) === today()) return ''; } catch (_) {}
+function animoModal() { if (animoHoy()) return '';
   return `<div role="dialog" aria-modal="true" aria-label="¿Cómo te sientes hoy?" style="position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px">
     <div style="width:100%;max-width:400px;background:linear-gradient(135deg,#2a0d12,#1b181c 60%);border:1px solid #4a1d24;border-radius:22px;padding:22px 18px;display:grid;gap:14px;text-align:center">
       <div class="eyebrow red">Pensamiento del día</div><h2 style="margin:0;font-size:26px">¿Cómo te sientes hoy?</h2>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${ANIMOS.map(x => `<button type="button" data-animo="${x.k}" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #4a1d24;background:rgba(215,31,48,.12);color:#f4f1f2;font:600 15px Barlow,sans-serif;cursor:pointer"><span style="font-size:19px">${x.e}</span>${x.l}</button>`).join('')}</div>
-      <button type="button" data-animoskip="1" style="border:0;background:none;color:var(--muted);font:600 14px Barlow,sans-serif;cursor:pointer;text-decoration:underline">Ahora no</button>
     </div></div>`; }
 const fraseAnimo = () => { const o = animoHoy(); if (!o) return null; const a = ANIMOS.find(x => x.k === o.k); return a ? { a, fr: a.f[o.i % a.f.length] } : null; };
 const fraseDelDia = () => { const fa = fraseAnimo(); if (fa) return [fa.fr[0], fa.fr[1], fa.fr[2]]; if (fraseIdx < 0) nuevaFrase(); return FRASES[fraseIdx]; };
