@@ -885,9 +885,12 @@
   function respaldoBtn() {
     if (document.getElementById('tl-bk')) return;
     const b = document.createElement('button'); b.id = 'tl-bk'; b.title = 'Descargar respaldo'; b.setAttribute('aria-label', 'Descargar respaldo de datos');
-    b.style.cssText = 'display:none;margin:8px auto calc(96px + env(safe-area-inset-bottom));background:none;border:0;padding:8px 12px;color:#8a8287;font:500 13px Barlow,system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px';
-    const mostrar = () => { const v = document.getElementById('view'); const f = v && v.firstElementChild; if (f && !(v.children.length === 1 && f.matches('div.empty, div.notice'))) b.style.display = 'block'; else setTimeout(mostrar, 400); }; setTimeout(mostrar, 400);
-    const pintar = () => { const d = bkDias(); b.textContent = '💾 Descargar respaldo de datos · ' + (d === Infinity ? 'nunca descargado' : 'último hace ' + Math.floor(d) + ' día(s)'); b.style.color = d > 30 ? '#d71f30' : '#8a8287'; };
+    // solo se muestra en «Más» (no ensucia Hoy ni las demás pantallas), como un botón más del panel
+    b.style.cssText = 'display:none;margin:4px auto calc(96px + env(safe-area-inset-bottom));min-height:48px;padding:0 20px;border-radius:12px;border:1px solid #2f2729;background:#1a1617;color:#f4f1f2;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer';
+    const mostrar = () => { const v = document.getElementById('view'); const f = v && v.firstElementChild; const ok = f && !(v.children.length === 1 && f.matches('div.empty, div.notice'));
+      b.style.display = ok && (location.hash === '#mas' || location.hash === '#registro') ? 'block' : 'none'; if (!ok) setTimeout(mostrar, 400); };
+    setTimeout(mostrar, 400); window.addEventListener('hashchange', () => setTimeout(mostrar, 50));
+    const pintar = () => { const d = bkDias(); b.textContent = '💾 Descargar respaldo de datos · ' + (d === Infinity ? 'nunca descargado' : 'último hace ' + Math.floor(d) + ' día(s)'); b.style.borderColor = d > 30 ? '#d71f30' : '#2f2729'; };
     b.onclick = async () => {
       if (b.disabled) return; const d = bkDias();
       if (!confirm('¿Descargar un respaldo con todos los datos de Titanium?\n\n' + (d === Infinity ? 'Nunca has descargado uno.' : 'Último respaldo: hace ' + Math.floor(d) + ' día(s).') + '\n\nGuarda el archivo en un lugar seguro (iCloud, Drive o tu computador).')) return;
