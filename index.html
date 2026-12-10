@@ -311,6 +311,18 @@ details.sec[open] summary{margin-bottom:10px}
   .tabs a[aria-current="page"]{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
   .wrap{max-width:1400px}
 }
+/* barra del temporizador (fija abajo) */
+#t-barra{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:890;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#1b181c;color:#f4f1f2;border:1px solid #3a2a2e;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden;font-family:Barlow,system-ui,sans-serif}
+#t-barra[hidden]{display:none}
+#t-barra .tb-prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);width:0}
+#t-barra .tb-fase{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:#a69ea3}
+#t-barra.work .tb-fase{color:#ff6b78}
+#t-barra .tb-reloj{font:800 34px 'Barlow Condensed',Barlow,sans-serif;line-height:1;min-width:70px}
+#t-barra .tb-ronda{font-size:14px;color:#c9c1c5}
+#t-barra .btn{min-height:44px}
+@media (min-width:900px){#t-barra{left:108px}}
+body:has(#t-barra:not([hidden])) main.wrap{padding-bottom:110px}
+body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra:not([hidden])) #tl-solp{bottom:152px!important}
 /* Hoy: pendientes en una fila de un toque */
 .pend-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pend{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--sunk));color:var(--fg);text-decoration:none;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
@@ -1584,7 +1596,7 @@ function tElapsed() { return T.acc + (T.running ? (Date.now() - T.start) / 1000 
 function beep(freq=880, dur=.18) { try { window.SND && SND.tone(freq, dur * 1000); } catch(e) {} }
 function snd(ev, n) { try { window.SND && SND.play(ev, n); } catch(e) {} }
 function paintTimer() {
-  const el = $('#t-clock'); if (!el) return;
+  const el = $('#t-clock');
   const total = T.intervalo * T.rondas, e = Math.min(tElapsed(), total);
   const ronda = Math.min(T.rondas, Math.floor(e / T.intervalo) + 1);
   const inInt = e - (ronda-1) * T.intervalo;
@@ -1592,17 +1604,35 @@ function paintTimer() {
   const work = !done && inInt < T.activo;
   const left = done ? 0 : work ? T.activo - inInt : T.intervalo - inInt;
   const s = Math.ceil(left);
-  el.textContent = `${Math.floor(s/60)}:${pad2(s%60)}`;
-  const ph = $('#t-phase');
   const phase = done ? 'done' : (T.running || T.acc) ? (work ? 'work' : 'rest') : 'idle';
-  ph.textContent = {done:'Terminado', work:'Trabajo', rest:'Recupera', idle:'Listo'}[phase];
-  ph.className = 'phase ' + (phase === 'work' ? 'work' : 'rest');
-  $('#t-round').textContent = `Ronda ${ronda} / ${T.rondas}`;
-  $('#t-bar').style.width = (100 * e / total) + '%';
+  const reloj = `${Math.floor(s/60)}:${pad2(s%60)}`, fase = {done:'Terminado', work:'Trabajo', rest:'Recupera', idle:'Listo'}[phase];
+  if (el) {
+    el.textContent = reloj;
+    const ph = $('#t-phase'); ph.textContent = fase; ph.className = 'phase ' + (phase === 'work' ? 'work' : 'rest');
+    $('#t-round').textContent = `Ronda ${ronda} / ${T.rondas}`;
+    $('#t-bar').style.width = (100 * e / total) + '%';
+  }
+  barraTimer(phase, reloj, fase, ronda, e / total);
   if (T.running && phase !== T.lastPhase) { T.lb = null; if (phase === 'work') snd('inicio'); else if (phase === 'rest') snd('fin'); else if (phase === 'done') snd('final'); }
   else if (T.running && (phase === 'work' || phase === 'rest') && left <= 3.05 && left > 0 && s !== T.lb) { T.lb = s; snd('cuenta', s); }
   T.lastPhase = phase;
-  if (done && T.running) { T.acc = total; T.running = false; const b = $('#t-start'); if (b) b.textContent = 'Iniciar'; releaseLock(); }
+  if (done && T.running) { T.acc = total; T.running = false; const b = $('#t-start'); if (b) b.textContent = 'Iniciar'; releaseLock(); barraTimer(phase, reloj, fase, ronda, 1); }
+}
+// barra fija abajo mientras el temporizador está en uso: se ve y se controla desde cualquier parte del panel
+function barraTimer(phase, reloj, fase, ronda, frac) {
+  let b = document.getElementById('t-barra');
+  const activo = T.running || (T.acc > 0 && phase !== 'done');
+  if (!activo) { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('div'); b.id = 't-barra'; b.setAttribute('role', 'timer'); b.setAttribute('aria-label', 'Temporizador del circuito');
+    b.innerHTML = `<i class="tb-prog"></i><span class="tb-fase"></span><b class="tb-reloj num"></b><span class="tb-ronda num"></span><span class="grow"></span>
+      <button type="button" class="btn pri sm" data-act="t-start" id="t-start-barra">Pausar</button><button type="button" class="btn sm" data-act="t-reset">Reiniciar</button><a class="btn sm ghost" href="#clase" data-act="t-ver">Ver</a>`;
+    document.body.appendChild(b); }
+  b.hidden = false; b.classList.toggle('work', phase === 'work');
+  b.querySelector('.tb-fase').textContent = fase; b.querySelector('.tb-reloj').textContent = reloj;
+  b.querySelector('.tb-ronda').textContent = `Ronda ${ronda} / ${T.rondas}`;
+  b.querySelector('.tb-prog').style.width = (100 * Math.min(1, frac)) + '%';
+  b.querySelector('#t-start-barra').textContent = T.running ? 'Pausar' : 'Seguir';
+  const m = $('#t-start'); if (m) m.textContent = T.running ? 'Pausar' : 'Iniciar';
 }
 async function getLock() { try { T.lock = await navigator.wakeLock?.request('screen'); } catch(e) {} }
 function releaseLock() { try { T.lock?.release(); } catch(e) {} T.lock = null; }
@@ -3612,12 +3642,13 @@ document.addEventListener('click', e => {
     case 'ser-add': S.ui.extraSer = S.ui.extraSer || {}; S.ui.extraSer[el.dataset.k + '|' + el.dataset.n] = +el.dataset.c + 1; render(); break;
     case 'ej-igual': setEj(el.dataset.k, el.dataset.n, Object.assign({kg: el.dataset.kg === '' ? null : Number(el.dataset.kg), r: el.dataset.r === '' ? null : Number(el.dataset.r)}, el.dataset.s ? {s: Number(el.dataset.s)} : {})); break;
     case 't-start': {
-      T.intervalo = Math.max(10, Number(val('t-int')) || 60); T.activo = Math.min(T.intervalo, Math.max(5, Number(val('t-act')) || 25)); T.rondas = Math.max(1, Number(val('t-ron')) || 8);
+      if ($('#t-int')) { T.intervalo = Math.max(10, Number(val('t-int')) || 60); T.activo = Math.min(T.intervalo, Math.max(5, Number(val('t-act')) || 25)); T.rondas = Math.max(1, Number(val('t-ron')) || 8); }
       if (T.running) { T.acc = tElapsed(); T.running = false; el.textContent = 'Iniciar'; releaseLock(); }
       else { if (T.acc >= T.intervalo * T.rondas) T.acc = 0; T.start = Date.now(); T.running = true; T.lastPhase = null; el.textContent = 'Pausar'; try { window.SND && SND.unlock(); } catch(e) {} getLock(); }
       paintTimer(); break; }
     case 'snd-panel': try { window.SND && (SND.unlock(), SND.abrirPanel()); } catch(e) {} break;
-    case 't-reset': T.running = false; T.acc = 0; T.lastPhase = null; releaseLock(); render(); break;
+    case 't-reset': T.running = false; T.acc = 0; T.lastPhase = null; releaseLock(); paintTimer(); render(); break;
+    case 't-ver': S.ui.showTimer = true; S.ui.claseFecha = null; if (S.view === 'clase') render(); break;
     case 'h-dia': S.ui.horarioDia = el.dataset.d; render(); break;
     case 'h-asignar': asignarModal(el.dataset.key); break;
     case 'as-pick': { const a = clone(S.alumnos.get(id)); a.bloques = [...new Set([...(a.bloques||[]), el.dataset.key])]; saveAlumno(a); closeModal(); toast(`${a.nombre} asignado.`); break; }
