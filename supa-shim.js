@@ -211,6 +211,7 @@
   }
   const loaders = {
     alumnos: async () => { const [al, pl, ps] = await Promise.all([all('alumnos'), all('planes'), sb.from('push_subs').select('alumno').then(r => r.data || [], () => [])]);
+      RAW_AL = Object.fromEntries(al.map(r => [r.codigo, r]));
       const conPush = new Set(ps.map(x => x.alumno));
       const byA = {}; pl.forEach(p => (byA[p.alumno] = byA[p.alumno] || []).push(R2P(p)));
       Object.values(byA).forEach(l => l.sort((x, y) => String(x.inicio || x.mes || '').localeCompare(String(y.inicio || y.mes || ''))));
@@ -221,6 +222,12 @@
       rows.forEach(r => { const d = m[r.fecha] = m[r.fecha] || { fecha: r.fecha, bloques: {} }; (d.bloques[r.hora] = d.bloques[r.hora] || {})[r.alumno] = row2rec(r); });
       DIAS = m; return Object.entries(m); },
   };
+  // copia de cada alumno tal como vino de la base: si un cambio en vivo solo toca «última vez» (el alumno abrió su app), no se recarga todo el panel
+  let RAW_AL = {};
+  const soloUso = p => { const n = p && p.new, o = n && RAW_AL[n.codigo]; if (!o || p.eventType !== 'UPDATE') return false;
+    const IGN = ['ultima_vez', 'updated_at']; if (!Object.keys(o).every(k => k in n)) return false;
+    if (!Object.keys(o).every(k => IGN.includes(k) || JSON.stringify(o[k]) === JSON.stringify(n[k]))) return false;
+    o.ultima_vez = n.ultima_vez; o.updated_at = n.updated_at; return true; };
   const TABLES = { alumnos: ['alumnos', 'planes'], rutinas: ['rutinas'], dias: ['clases'] };
   const subs = { alumnos: [], rutinas: [], dias: [], cfg: [] };
   const timers = {};
@@ -237,7 +244,7 @@
     const soltarCanal = (cli, ch) => { if (!ch || !ch.topic) return; try { cli.realtime._remove(ch); } catch (_) {} try { ch.teardown(); } catch (_) {} };
     const abrirCanal = () => { soltarCanal(sb, channel); const ch = sb.channel('titanium');
       [['alumnos', 'alumnos'], ['planes', 'alumnos'], ['rutinas', 'rutinas'], ['config', 'cfg']].forEach(([t, n]) =>
-        ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => soon(n)));
+        ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, p => { if (t === 'alumnos' && soloUso(p)) return; soon(n); }));
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'clases' }, aplicarClase);
       channel = ch.subscribe(); };
     abrirCanal();
