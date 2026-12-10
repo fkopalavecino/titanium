@@ -1734,12 +1734,12 @@ VIEWS.asistencia = () => `
     <div class="tools"><a class="btn pri" href="#clase">Ir a Hoy</a></div></div>
   <div class="grid2" style="align-items:start">${confirmacionesHTML(true)}${agendadasAppHTML(true) || '<section class="card pad"><b>📲 Agendadas desde la app</b><p class="small muted" style="margin:6px 0 0">Nadie se ha agendado ni cancelado desde la app en los próximos 14 días.</p></section>'}</div>`;
 /* ---------- alumnos online: su propio espacio (semana de cada uno, sesiones nuevas por revisar, quién no entrena) ---------- */
-const ONL_VK = 'tl-onl-visto';
-function onlVisto() { try { return JSON.parse(localStorage.getItem(ONL_VK) || '{}'); } catch (_) { return {}; } }
-function onlMarcarVisto(code, f) { try { const v = onlVisto(); if (!v[code] || v[code] < f) { v[code] = f; localStorage.setItem(ONL_VK, JSON.stringify(v)); setTimeout(render, 0); } } catch (_) {} }
-// sesiones terminadas (con RPE) de los últimos 14 días que aún no abres; si nunca has revisado a alguien, cuenta solo desde hoy en adelante
+// lo revisado se guarda en tu configuración en la base: igual en el iPad y en el computador
+function onlVisto() { return cfg().onlVisto || null; }
+function onlMarcarVisto(code, f) { const v = onlVisto() || {}; if (v[code] && v[code] >= f) return; const c = clone(cfg()); c.onlVisto = Object.assign({}, v, { [code]: f }); saveCfg(c); }
+// sesiones terminadas (con RPE) de los últimos 14 días que aún no abres; la primera vez parte desde hoy
 function onlNuevas() { const v = onlVisto(), t = today(), d0 = addDays(t, -14), out = [];
-  try { if (!localStorage.getItem(ONL_VK)) { const ini = {}; activos().filter(a => a.online).forEach(a => ini[a.codigo] = t); localStorage.setItem(ONL_VK, JSON.stringify(ini)); return out; } } catch (_) { return out; }
+  if (!v) { if (S.loaded.alumnos && S.loaded.cfg) { const c = clone(cfg()); c.onlVisto = {}; activos().filter(a => a.online).forEach(a => c.onlVisto[a.codigo] = t); setTimeout(() => saveCfg(c), 0); } return out; }
   activos().filter(a => a.online).forEach(a => { const vf = v[a.codigo] || addDays(t, -1);
     for (const [f, d] of S.dias) { if (f < d0 || f > t || f <= vf) continue; const r = sesOnlDia(d, a.codigo); if (r && r.rpe != null) out.push({ code: a.codigo, f }); } });
   return out; }
