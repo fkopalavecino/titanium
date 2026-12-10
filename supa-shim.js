@@ -207,7 +207,7 @@
       const d = DIAS[o.fecha]; if (d && d.bloques[o.hora]) { delete d.bloques[o.hora][o.alumno]; if (!Object.keys(d.bloques[o.hora]).length) delete d.bloques[o.hora]; } }
     else { if (!n.fecha || !n.hora || !n.alumno) return soon('dias');
       const d = DIAS[n.fecha] = DIAS[n.fecha] || { fecha: n.fecha, bloques: {} }; (d.bloques[n.hora] = d.bloques[n.hora] || {})[n.alumno] = conPendiente(n.fecha + '|' + n.hora + '|' + n.alumno, row2rec(n)); }
-    clearTimeout(timers.diasVivo); timers.diasVivo = setTimeout(() => { const sn = snap(Object.entries(DIAS)); subs.dias.forEach(f => f.ok(sn)); }, 300);
+    clearTimeout(timers.diasVivo); timers.diasVivo = setTimeout(() => { const l = Object.entries(DIAS), sn = snap(l); subs.dias.forEach(f => f.ok(sn)); if (FRESCO.dias) guardarCopia('dias', l); }, 300);
   }
   const loaders = {
     alumnos: async () => { const [al, pl, ps] = await Promise.all([all('alumnos'), all('planes'), sb.from('push_subs').select('alumno').then(r => r.data || [], () => [])]);
@@ -232,9 +232,29 @@
   const subs = { alumnos: [], rutinas: [], dias: [], cfg: [] };
   const timers = {};
   const snap = list => ({ docs: list.map(([id, v]) => ({ id, exists: true, data: () => v })), size: list.length });
+  /* ---------- arranque rápido: el panel abre al instante con la última copia guardada en el iPad y se actualiza por detrás ----------
+     mientras no llega lo nuevo de la base, los guardados completos (ficha, rutina, día) esperan, para no pisar datos más nuevos */
+  const COPIA = (() => { let pr; const abrir = () => pr = pr || new Promise((res, rej) => { const r = indexedDB.open('titanium-panel', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    return { get: k => abrir().then(d => new Promise(res => { try { const t = d.transaction('kv').objectStore('kv').get(k); t.onsuccess = () => res(t.result); t.onerror = () => res(undefined); } catch (_) { res(undefined); } })).catch(() => undefined),
+      set: (k, v) => abrir().then(d => new Promise(res => { try { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; } catch (_) { res(); } })).catch(() => {}) }; })();
+  const copiaKey = async name => { try { const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; return u ? 'v1|' + u.id + '|' + name : null; } catch (_) { return null; } };
+  const FRESCO = {}, ESPERA = {};
+  const fresco = name => FRESCO[name] ? Promise.resolve() : Promise.race([
+    ESPERA[name] = ESPERA[name] || (() => { let r; const p = new Promise(x => r = x); p.r = r; return p; })(),
+    new Promise((_, no) => setTimeout(() => no(new Error('Sin conexión: el panel aún no se actualiza, intenta en un momento')), 20000))]);
+  const marcarFresco = name => { FRESCO[name] = true; if (ESPERA[name]) { ESPERA[name].r(); delete ESPERA[name]; } };
+  const servidoCopia = {};
+  async function desdeCopia(name) { if (servidoCopia[name] || FRESCO[name]) return; servidoCopia[name] = true;
+    try { const k = await copiaKey(name); if (!k) return; const v = await COPIA.get(k); if (v == null || FRESCO[name]) return;
+      if (name === 'cfg') { subs.cfg.forEach(f => f.ok({ exists: v.ok, data: () => v.ok ? v.d : undefined })); return; }
+      if (name === 'dias') DIAS = Object.fromEntries(v);
+      const sn = snap(v); subs[name].forEach(f => f.ok(sn)); } catch (_) {} }
+  let guardarT = {};
+  const guardarCopia = (name, v) => { clearTimeout(guardarT[name]); guardarT[name] = setTimeout(async () => { const k = await copiaKey(name); if (k) COPIA.set(k, v); }, 1500); };
   async function refresh(name) {
-    try { if (name === 'cfg') { const { data } = await sb.from('config').select('data').eq('id', 1).maybeSingle(); const d = { exists: !!data, data: () => data ? data.data : undefined }; subs.cfg.forEach(f => f.ok(d)); return; }
-      const list = await loaders[name](); const s = snap(list); subs[name].forEach(f => f.ok(s)); }
+    try { if (name === 'cfg') { const { data } = await sb.from('config').select('data').eq('id', 1).maybeSingle(); const d = { exists: !!data, data: () => data ? data.data : undefined }; marcarFresco('cfg'); subs.cfg.forEach(f => f.ok(d)); guardarCopia('cfg', { ok: !!data, d: data ? data.data : null }); return; }
+      const list = await loaders[name](); marcarFresco(name); const s = snap(list); subs[name].forEach(f => f.ok(s)); guardarCopia(name, list); }
     catch (e) { console.error(e); subs[name].forEach(f => f.err && f.err(e)); }
   }
   const soon = name => { clearTimeout(timers[name]); timers[name] = setTimeout(() => refresh(name), 400); };
@@ -260,6 +280,7 @@
   const must = ({ error }) => { if (error) throw error; };
   async function setDoc(path, v) {
     const [col, id] = path.split('/');
+    await fresco(col === 'config' ? 'cfg' : col); // si el panel abrió con la copia guardada, espera lo nuevo de la base antes de guardar
     if (col === 'alumnos') {
       const row = A2R(v); row.fotos = JSON.parse(JSON.stringify(row.fotos || []));
       try { const { data: sv } = await sb.from('alumnos').select('fotos').eq('codigo', v.codigo).maybeSingle();
@@ -301,6 +322,7 @@
   }
   async function delDoc(path) {
     const [col, id] = path.split('/');
+    await fresco(col === 'config' ? 'cfg' : col);
     if (col === 'alumnos') must(await sb.from('alumnos').delete().eq('codigo', id));
     else if (col === 'rutinas') must(await sb.from('rutinas').delete().eq('id', id));
     else if (col === 'dias') must(await sb.from('clases').delete().eq('fecha', id));
@@ -308,14 +330,14 @@
 
   const db = {
     collection: name => ({
-      onSnapshot(ok, err) { subs[name].push({ ok, err }); listen(); refresh(name); return () => { subs[name] = subs[name].filter(x => x.ok !== ok); }; },
+      onSnapshot(ok, err) { subs[name].push({ ok, err }); listen(); desdeCopia(name); refresh(name); return () => { subs[name] = subs[name].filter(x => x.ok !== ok); }; },
     }),
     patchClase,
     localClase,
     doc: path => ({
       set: v => setDoc(path, v),
       delete: () => delDoc(path),
-      onSnapshot(ok, err) { if (path === 'config/general') { subs.cfg.push({ ok, err }); listen(); refresh('cfg'); } return () => {}; },
+      onSnapshot(ok, err) { if (path === 'config/general') { subs.cfg.push({ ok, err }); listen(); desdeCopia('cfg'); refresh('cfg'); } return () => {}; },
     }),
   };
   const downloads = {
