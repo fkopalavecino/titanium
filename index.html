@@ -323,15 +323,8 @@ details.sec[open] summary{margin-bottom:10px}
 @media (min-width:900px){#t-barra{left:108px}}
 body:has(#t-barra:not([hidden])) main.wrap{padding-bottom:110px}
 body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra:not([hidden])) #tl-solp{bottom:152px!important}
-/* Hoy: columna izquierda con asistencia y agendadas */
-.hoy-lay{display:grid;gap:22px}
-.hoy-main{display:grid;gap:22px;min-width:0;align-content:start}
-.hoy-lado{display:grid;gap:12px;align-content:start;min-width:0}
-@media (min-width:900px){
-  .hoy-lay{grid-template-columns:300px minmax(0,1fr);align-items:start}
-  .hoy-lado{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
-  .hoy-lay .students{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
-}
+.tabs a{position:relative}.tabs a .nav-n{position:absolute;top:4px;right:10px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--red);color:#fff;font:700 11px/18px Barlow,sans-serif;text-align:center}
+.tabs a .nav-n[hidden]{display:none}
 /* Hoy: pendientes en una fila de un toque */
 .pend-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pend{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--sunk));color:var(--fg);text-decoration:none;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
@@ -639,6 +632,7 @@ td.crit{color:var(--crit);font-weight:700}
 <nav class="tabs" aria-label="Secciones">
   <div class="wrap" id="tabs">
     <a href="#clase" data-v="clase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 4l9 6.5V20h-6v-6H9v6H3z"/></svg><span>Hoy</span></a>
+    <a href="#asistencia" data-v="asistencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M8.5 13l2.5 2.5L16 11"/></svg><span>Asistencia</span><b class="nav-n" id="nav-asis" hidden></b></a>
     <a href="#horario" data-v="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v15H4zM4 9h16M9 3v4M15 3v4"/></svg><span>Horario</span></a>
     <a href="#alumnos" data-v="alumnos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 100-6M22 21a6 6 0 00-5-6"/></svg><span>Alumnos</span></a>
     <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg><span>Pagos</span></a>
@@ -1032,6 +1026,7 @@ function render() {
   if (ae && ae.tagName === 'SELECT' && $('#view') && $('#view').contains(ae)) { renderPend = true; return; }
   const v = S.view;
   const navV = ['inicio', 'registro', 'mas'].includes(v) ? 'mas' : v;
+  try { const nb = $('#nav-asis'); if (nb) { const n = asisNuevos(); nb.textContent = n; nb.hidden = !n; } } catch (_) {}
   document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.v === navV) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const c = cfg();
   $('#lema').textContent = c.lema;
@@ -1262,9 +1257,14 @@ VIEWS.clase = () => {
     : `<div class="card empty">No hay alumnos en el bloque de las ${esc(hora)}. Agrega uno con el botón de arriba o asígnalos en Horario.</div>`}`);
 };
 // Hoy: asistencia y agendadas en una columna a la izquierda (en iPad y computador); en teléfono quedan arriba
-function hoyLay(hoy, main) {
-  if (!hoy) return main;
-  return `<div class="hoy-lay"><aside class="hoy-lado" aria-label="Asistencia y agendadas">${confirmacionesHTML(true)}${agendadasAppHTML(true)}</aside><div class="hoy-main">${main}</div></div>`;
+function hoyLay(hoy, main) { return main; }
+// número rojo en «Asistencia» del menú: quienes avisaron hoy que no vienen + agendadas o canceladas desde la app en las últimas 24 h
+function asisNuevos() {
+  const t = today(), ahora = Date.now(); let n = 0;
+  (S.conf || new Map()).forEach((est, k) => { if (k.startsWith(t + '|') && est !== 'voy') n++; });
+  S.dias.forEach((d, f) => { if (f < t) return; Object.values(d.bloques || {}).forEach(al => Object.values(al || {}).forEach(r => {
+    const rd = r && r.reagDe; if (!rd || !(rd.flex || rd.recup) || !rd.at) return; if (ahora - Date.parse(rd.at) < 24 * 3600e3) n++; })); });
+  return n;
 }
 // Hoy: lo pendiente en una fila de un toque (reemplaza la página larga de Inicio durante el día; el detalle sigue en Más › Resumen)
 function pendHTML() {
@@ -1685,6 +1685,10 @@ VIEWS.horario = () => {
   <p class="small muted">Para agregar o quitar horas del día (por ejemplo, un bloque a las 12:00), ve a Registro › Ajustes.</p>`;
 };
 
+VIEWS.asistencia = () => `
+  <div class="vhead"><div><h1>Asistencia</h1><p>Quién confirmó o avisó que no viene, y quién se agendó desde la app.</p></div>
+    <div class="tools"><a class="btn pri" href="#clase">Ir a Hoy</a></div></div>
+  <div class="grid2" style="align-items:start">${confirmacionesHTML(true)}${agendadasAppHTML(true) || '<section class="card pad"><b>📲 Agendadas desde la app</b><p class="small muted" style="margin:6px 0 0">Nadie se ha agendado ni cancelado desde la app en los próximos 14 días.</p></section>'}</div>`;
 VIEWS.mas = () => `
   <div class="vhead"><div><h1>Más</h1><p>Todo lo que no usas durante la clase.</p></div></div>
   <div class="mas-grid">
