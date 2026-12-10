@@ -1280,7 +1280,7 @@ function pendHTML() {
     [sinp, sinp === 1 ? 'alumno sin plan' : 'alumnos sin plan', 'href="#alumnos" data-act="a-chip" data-v="sinplan"', false],
   ].filter(x => x[0] > 0);
   return `<div class="pend-strip" aria-label="Pendientes">${it.length ? it.map(([n, l, at, crit]) => `<a class="pend${crit ? ' crit' : ''}" ${at} role="button" tabindex="0"><b>${n}</b>${esc(l)}</a>`).join('')
-    : '<span class="pend ok"><b>✓</b>Nada pendiente</span>'}<a class="pend ok" href="#inicio">Ver resumen ›</a></div>`;
+    : '<span class="pend ok"><b>✓</b>Nada pendiente</span>'}</div>`;
 }
 function studentCard(f, hora, code, ruts) {
   const a = S.alumnos.get(code); if (!a) return '';
