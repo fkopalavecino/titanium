@@ -1273,10 +1273,9 @@ VIEWS.clase = () => {
     ${hs.map(h => { const n = roster(f,h).length; return `<button class="chip" data-act="clase-hora" data-hora="${esc(h)}" aria-pressed="${h === hora}">${esc(h)}<span class="c">${n}</span></button>`; }).join('')}
   </div>
   <div class="tools small muted num"><span><b style="color:var(--fg)">${codes.length}</b> / ${c.cupos} alumnos</span><span>·</span><span><b style="color:var(--fg)">${pres}</b> presentes</span><span>·</span><span><b style="color:var(--fg)">${marcar}</b> por marcar</span><span>·</span><span><b style="color:var(--fg)">${aprob}/${codes.length}</b> rutinas aprobadas</span>
-    <button class="btn sm" data-act="compacto" aria-pressed="${vistaCompacta()}">${vistaCompacta() ? '▦ Vista normal' : '☰ Vista compacta'}</button>
     ${marcar ? `<button class="btn sm" data-act="todos-presentes">Marcar todos presentes</button>` : ''}</div>
   ${(() => { const q = Object.entries(S.dias.get(f)?.bloques?.[hora] || {}).filter(([c, v]) => v.quitado && S.alumnos.has(c)); return q.length ? `<div class="card pad small" style="display:grid;gap:6px"><b>No vienen a este bloque</b>${q.map(([c, v]) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">${esc(nombre(c))} <span class="muted">· ${v.reagA ? 'reagendada al ' + esc(fmtD(v.reagA.f)) + ' ' + esc(v.reagA.h) : 'quitada solo hoy'}</span></span><button class="btn sm ghost" data-act="reag-undo" data-k="${esc(f + '|' + hora + '|' + c)}">Deshacer</button></div>`).join('')}</div>` : ''; })()}
-  ${codes.length ? `<div class="students${vistaCompacta() ? ' compacto' : ''}">${codes.map(code => studentCard(f, hora, code, ruts)).join('')}</div>`
+  ${codes.length ? `<div class="students">${codes.map(code => studentCard(f, hora, code, ruts)).join('')}</div>`
     : `<div class="card empty">No hay alumnos en el bloque de las ${esc(hora)}. Agrega uno con el botón de arriba o asígnalos en Horario.</div>`}`);
 };
 // Hoy: asistencia y agendadas en una columna a la izquierda (en iPad y computador); en teléfono quedan arriba
