@@ -131,7 +131,7 @@ label.f input,label.f select,label.f textarea{color:var(--fg);font-weight:400}
 .tec-it{border-bottom:1px solid var(--line);padding:10px 2px}.tec-it>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}.tec-it>summary::-webkit-details-marker{display:none}
 .tec-sin>summary{cursor:pointer;color:var(--warn)}
 .tec-ck{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800}.tec-ck.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.ej-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}@media(hover:hover){.ej-link:hover{color:var(--red)}}
+.ej-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:none;text-underline-offset:3px}@media(hover:hover){.ej-link:hover{color:var(--red)}}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.crit{background:var(--crit-soft);color:var(--crit)}
@@ -325,6 +325,15 @@ body:has(#t-barra:not([hidden])) main.wrap{padding-bottom:110px}
 body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra:not([hidden])) #tl-solp{bottom:152px!important}
 .tabs a{position:relative}.tabs a .nav-n{position:absolute;top:4px;right:10px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--red);color:#fff;font:700 11px/18px Barlow,sans-serif;text-align:center}
 .tabs a .nav-n[hidden]{display:none}
+/* tarjeta de alumno abierta: usa todo el ancho; menú ⋯ con Series, Cierre, Ficha y Progreso */
+@media (min-width:900px){.students>.sc.open{grid-column:1/-1}}
+.sc-acc{align-items:center;flex-wrap:wrap}
+.sc-vista{font-size:14px;margin-right:6px}
+.sc-mas{position:relative;display:inline-flex}
+.sc-mas>.btn{min-width:44px;font-size:20px;line-height:1}
+.sc-mas-m{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:4px;min-width:170px;padding:6px;border-radius:12px;background:var(--panel,#1b181c);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.sc-mas-m .sc-tab{width:100%;text-align:left;min-height:44px}
+.sc-ic.sc-cf{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 /* Hoy: pendientes en una fila de un toque */
 .pend-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pend{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--sunk));color:var(--fg);text-decoration:none;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
@@ -1309,12 +1318,13 @@ function studentCard(f, hora, code, ruts) {
     (a.perfil?.ficha?.enfermedades || []).length ? (enf => `<span class="sc-ic warn" title="${esc(enf.join(', '))}">❤️ ${esc(enf[0])}${enf.length > 1 ? ' +' + (enf.length - 1) : ''}</span>`)(a.perfil.ficha.enfermedades.map(k => F_ENF_L[k] || k)) : '',
     debe ? `<span class="sc-ic crit go" role="link" tabindex="0" data-act="ir-pago" data-id="${esc(code)}" data-p="${esc(p?.id || '')}" title="Ir a Pagos de este alumno" style="cursor:pointer">$ debe ›</span>` : '',
     (S.tardesMes?.get(code) || 0) ? `<span class="sc-ic warn" title="Avisos tardíos este mes (menos de 2 h antes)">⏰ ${S.tardesMes.get(code)} tarde</span>` : '',
-    cu && cu.dias === 0 ? '<span title="Cumpleaños">🎂</span>' : ''].filter(Boolean).join('');
+    cu && cu.dias === 0 ? '<span title="Cumpleaños">🎂</span>' : '',
+    cf === 'voy' && !r.asis ? '<span class="sc-ic sc-cf" title="Confirmó que viene">✅ Confirmó</span>' : ''].filter(Boolean).join('');
   const rutNom = r.rutina ? String(S.rutinas.get(r.rutina)?.tipo || 'Rutina').split(' · ')[0] : sug ? 'Le toca ' + String(S.rutinas.get(sug)?.tipo || '').split(' · ')[0] : 'Sin rutina';
   const v = vivoInfo(f, hora, code, rut, r);
   const tardeCf = S.confTarde?.has(f + '|' + hora + '|' + code);
   const estado = v ? v.txt : (cf === 'no_voy' && !vino ? (tardeCf ? '<span class="warn-t">⏰ Avisó tarde (menos de 2 h)</span>' : '<span class="muted">Avisó a tiempo que no viene</span>')
-    : r.asis === 'ausente' && !cf ? '<span class="crit-t">❗ Faltó sin avisar</span>' : r.asis === 'ausente' && cf === 'voy' ? '<span class="crit-t">❗ Confirmó y faltó</span>' : cf === 'voy' ? 'Confirmó que viene' : '');
+    : r.asis === 'ausente' && !cf ? '<span class="crit-t">❗ Faltó sin avisar</span>' : r.asis === 'ausente' && cf === 'voy' ? '<span class="crit-t">❗ Confirmó y faltó</span>' : '');
   const seg = (val, txt, ttl) => `<button class="seg-b ${r.asis === val ? 'on ' + val : ''}" data-act="asis" data-v="${val}" data-k="${esc(key)}" ${val === 'presente' && sug ? `data-r="${esc(sug)}"` : ''} title="${ttl || {presente:'Presente',ausente:'Ausente'}[val] || txt}" aria-label="${ttl || {presente:'Presente',ausente:'Ausente'}[val] || txt}">${txt}</button>`;
   return `
   <article class="card student sc ${r.asis === 'presente' ? 'present' : r.asis === 'ausente' || r.asis === 'aviso' ? 'absent' : ''} ${det ? 'open' : ''}"${det ? ` style="order:${Object.keys(S.ui.stOpen).indexOf(key) - 2}"` : ''}>
@@ -1326,7 +1336,7 @@ function studentCard(f, hora, code, ruts) {
     </button>
     <div class="seg seg-sm" role="group" aria-label="Asistencia">${seg('presente', '✓')}${seg('ausente', '✗')}${seg('aviso', 'Avisó', 'No vino pero te avisó: decides si le das la recuperación')}</div></div>
     <div class="sc-live" data-act="st-edit" data-k="${esc(key)}">${(S.vivoCtx = S.vivoCtx || {})[key] = {f, hora, code, rut}, ''}${estado ? `<span class="sc-l3" data-vivo-k="${esc(key)}">${estado}</span>` : ''}<span data-rest-k="${esc(key)}">${restHTML(key)}</span><span data-tmr-k="${esc(key)}">${tmrHTML(key)}</span>${v && v.al.length ? `<span class="sc-al">⚠ ${v.al.map(esc).join(' · ')}</span>` : ''}</div>
-    ${det ? (() => { let tab = (S.ui.stTab || {})[key] || 'series'; if (tab === 'mas') tab = 'series';
+    ${det ? (() => { let tab = (S.ui.stTab || {})[key] || 'rutina'; if (tab === 'mas') tab = 'rutina';
       const tb = (id, txt) => `<button type="button" class="sc-tab${tab === id ? ' on' : ''}" data-act="st-tab" data-t="${id}" data-k="${esc(key)}" aria-pressed="${tab === id}">${txt}</button>`;
       const cierreN = (r.carga ? 1 : 0) + (r.rpe != null && r.rpe !== '' ? 1 : 0) + (r.notas ? 1 : 0);
       let body = '';
@@ -1349,7 +1359,8 @@ function studentCard(f, hora, code, ruts) {
       <label class="f">RPE<input type="number" min="1" max="10" id="rpe-${esc(key)}" data-act="campo" data-field="rpe" data-k="${esc(key)}" value="${esc(r.rpe||'')}"></label>
       <label class="f">Notas<textarea rows="1" id="nota-${esc(key)}" data-act="campo" data-field="notas" data-k="${esc(key)}" placeholder="Molestias, ajustes…">${esc(r.notas||'')}</textarea></label>
     </div>`;
-      return `<div class="sc-det"><div class="st-row small sc-acc"><button class="btn sm ghost" data-act="ficha" data-tab="ficha" data-id="${esc(code)}">Ficha</button><button class="btn sm ghost" data-act="progreso" data-id="${esc(code)}">Progreso</button><button class="btn sm ghost" data-act="reag" data-k="${esc(key)}">↻ Reagendar</button><button class="btn sm ghost crit-t" data-act="quitar-hoy" data-k="${esc(key)}">✕ Quitar de esta clase</button>${ve.k !== 'vigente' ? (['vencido','hoy','pronto'].includes(ve.k) ? pillPago(ve, code, p?.id) : pill(ve)) : ''}${pe.k !== 'pagado' ? (['pendiente','parcial'].includes(pe.k) ? pillPago(pe, code, p?.id) : pill(pe)) : ''}</div><div class="sc-tabs" role="group" aria-label="Detalle">${tb('series', 'Series')}${tb('rutina', 'Rutina' + (rid && !r.aprobada ? ' •' : ''))}${tb('cierre', 'Cierre' + (cierreN ? ' ✓' : ''))}</div><div class="sc-c">${body}</div></div>`; })() : ''}
+      const masOn = !!(S.ui.scMas || {})[key];
+      return `<div class="sc-det"><div class="st-row small sc-acc">${tab !== 'rutina' ? `<button type="button" class="btn sm" data-act="st-tab" data-t="rutina" data-k="${esc(key)}">‹ Rutina</button><b class="sc-vista">${tab === 'series' ? 'Series' : 'Cierre'}</b>` : ''}<button class="btn sm ghost" data-act="reag" data-k="${esc(key)}">↻ Reagendar</button><button class="btn sm ghost crit-t" data-act="quitar-hoy" data-k="${esc(key)}">✕ Quitar de esta clase</button>${ve.k !== 'vigente' ? (['vencido','hoy','pronto'].includes(ve.k) ? pillPago(ve, code, p?.id) : pill(ve)) : ''}${pe.k !== 'pagado' ? (['pendiente','parcial'].includes(pe.k) ? pillPago(pe, code, p?.id) : pill(pe)) : ''}<span class="grow"></span><span class="sc-mas"><button type="button" class="btn sm ghost" data-act="sc-mas" data-k="${esc(key)}" aria-expanded="${masOn}" aria-label="Más opciones" title="Series, Cierre, Ficha y Progreso">⋯</button>${masOn ? `<span class="sc-mas-m" role="menu">${tb('series', 'Series')}${tb('cierre', 'Cierre' + (cierreN ? ' ✓' : ''))}<button class="sc-tab" data-act="ficha" data-tab="ficha" data-id="${esc(code)}">Ficha</button><button class="sc-tab" data-act="progreso" data-id="${esc(code)}">Progreso</button></span>` : ''}</span></div><div class="sc-c">${body}</div></div>`; })() : ''}
   </article>`;
 }
 // lo que el alumno va anotando desde su app durante la clase (se actualiza solo)
@@ -3646,7 +3657,7 @@ document.addEventListener('click', e => {
     case 'asig-prog': asignarProgModal(el.dataset.fam); break;
     case 'ver-rut': S.ui.openRut[el.dataset.k] = !S.ui.openRut[el.dataset.k]; render(); break;
     case 'ver-montos': { try { localStorage.setItem('tl-montos', verMontos() ? '0' : '1'); } catch (_) {} render(); const pg = document.getElementById('pf-pagos'), c0 = $('#pf')?.dataset.id; if (pg && c0) { pg.innerHTML = pfPagos(S.alumnos.get(c0)); const h0 = document.querySelector('#pf .pf-hero'); if (h0) { const tmp = document.createElement('div'); tmp.innerHTML = pfHero(S.alumnos.get(c0)); h0.replaceWith(tmp.firstElementChild); pfRecup(c0); } } break; }
-    case 'st-tab': { S.ui.stTab = Object.assign(S.ui.stTab || {}, {[el.dataset.k]: el.dataset.t}); render(); break; }
+    case 'st-tab': { S.ui.stTab = Object.assign(S.ui.stTab || {}, {[el.dataset.k]: el.dataset.t}); if (S.ui.scMas) S.ui.scMas[el.dataset.k] = false; render(); break; }
     case 'rut-blq': { const k = el.dataset.k, i = Number(el.dataset.i); S.ui.rutBlq = S.ui.rutBlq || {}; const cur = S.ui.rutBlq[k] || [...document.querySelectorAll(`.rb-h[data-k="${CSS.escape(k)}"]`)].map((b, j) => b.getAttribute('aria-expanded') === 'true' ? j : -1).filter(j => j >= 0);
       S.ui.rutBlq[k] = cur.includes(i) ? cur.filter(j => j !== i) : [...cur, i]; render(); break; }
     case 'editar-ses': sesionModal(el.dataset.k, el.dataset.r); break;
@@ -3680,6 +3691,7 @@ document.addEventListener('click', e => {
     case 'ir-pago': { const a = S.alumnos.get(id); if (!a) break; if (!$('#modal').hidden) closeModal(); const pl = (a.planes||[]).find(x => x.id === el.dataset.p) || planActual(a);
       if (pl?.mes) S.ui.pagosMes = pl.mes; S.ui.pagosQ = a.nombre; S.ui.pagosF = 'todos'; S.ui.pagosFoco = a.codigo;
       if (S.view === 'pagos') { render(); window.scrollTo({top:0}); } else location.hash = '#pagos'; break; }
+    case 'sc-mas': { const k = el.dataset.k; S.ui.scMas = S.ui.scMas || {}; S.ui.scMas[k] = !S.ui.scMas[k]; render(); break; }
     case 'abrir-sol': { const b = document.getElementById('tl-sol'); if (b) b.click(); break; }
     case 'a-chip': S.ui.alumnosF = el.dataset.v; S.ui.alumnosQ = ''; if (S.view === 'alumnos') render(); else location.hash = '#alumnos'; break;
     case 'p-todos': S.ui.pagosQ = ''; S.ui.pagosFoco = null; render(); break;
