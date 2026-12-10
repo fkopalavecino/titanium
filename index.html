@@ -357,6 +357,22 @@ body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra
 .a-chips button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .a-chips button span{opacity:.7;margin-left:4px}
 /* Más */
+.onl-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.onl-kpi>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}.onl-kpi b{font-size:28px;line-height:1}.onl-kpi span{font-size:13px;color:var(--muted)}.onl-kpi .warn b{color:var(--warn)}.onl-kpi .crit b{color:var(--crit)}
+.onl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
+.onl-card{border-left:4px solid var(--line)}.onl-card.nueva{border-left-color:var(--red)}
+.onl-h{display:flex;gap:10px;align-items:center}
+.onl-sem{display:flex;gap:5px;align-items:center;margin-top:12px}
+.onl-d{width:40px;height:50px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);display:grid;place-items:center;align-content:center;gap:2px;padding:0;font:600 12px Barlow,sans-serif;cursor:pointer}
+.onl-d b{font-size:15px;min-height:18px}.onl-d:disabled{cursor:default}
+.onl-d.off{opacity:.35}.onl-d.plan{border-style:dashed}
+.onl-d.ok{background:var(--ok-soft,rgba(31,122,77,.2));border-color:var(--ok);color:var(--ok)}
+.onl-d.mid{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.onl-d.miss{border-color:var(--crit);color:var(--crit)}
+.onl-d.hoy{box-shadow:0 0 0 2px var(--fg) inset}
+.onl-cnt{margin-left:auto;display:grid;text-align:right}.onl-cnt b{font-size:22px}
+.onl-als{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.onl-al{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--sunk);border:1px solid var(--line)}.onl-al.crit{color:var(--crit);border-color:var(--crit)}.onl-al.warn{color:var(--warn);border-color:var(--warn)}
+.onl-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+@media (max-width:700px){.onl-kpi{grid-template-columns:repeat(2,1fr)}.onl-grid{grid-template-columns:1fr}.onl-d{width:36px}}
 .mas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .mas-grid a{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);text-decoration:none;min-height:96px}
 .mas-grid a b{font:800 22px 'Barlow Condensed',Barlow,sans-serif;text-transform:uppercase}
@@ -655,6 +671,7 @@ td.crit{color:var(--crit);font-weight:700}
     <a href="#asistencia" data-v="asistencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M8.5 13l2.5 2.5L16 11"/></svg><span>Asistencia</span><b class="nav-n" id="nav-asis" hidden></b></a>
     <a href="#horario" data-v="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v15H4zM4 9h16M9 3v4M15 3v4"/></svg><span>Horario</span></a>
     <a href="#alumnos" data-v="alumnos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 100-6M22 21a6 6 0 00-5-6"/></svg><span>Alumnos</span></a>
+    <a href="#online" data-v="online"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>Online</span><b class="nav-n" id="nav-onl" hidden></b></a>
     <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg><span>Pagos</span></a>
     <a href="#workouts" data-v="workouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16M18 4v16M2 8v8M22 8v8M6 12h12"/></svg><span>Rutinas</span></a>
     <a href="#mas" data-v="mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Más</span></a>
@@ -1047,6 +1064,7 @@ function render() {
   const v = S.view;
   const navV = ['inicio', 'registro', 'mas'].includes(v) ? 'mas' : v;
   try { const nb = $('#nav-asis'); if (nb) { const n = asisNuevos(); nb.textContent = n; nb.hidden = !n; } } catch (_) {}
+  try { const nb = $('#nav-onl'); if (nb) { const n = onlNuevas().length; nb.textContent = n; nb.hidden = !n; } } catch (_) {}
   document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.v === navV) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const c = cfg();
   $('#lema').textContent = c.lema;
@@ -1715,6 +1733,57 @@ VIEWS.asistencia = () => `
   <div class="vhead"><div><h1>Asistencia</h1><p>Quién confirmó o avisó que no viene, y quién se agendó desde la app.</p></div>
     <div class="tools"><a class="btn pri" href="#clase">Ir a Hoy</a></div></div>
   <div class="grid2" style="align-items:start">${confirmacionesHTML(true)}${agendadasAppHTML(true) || '<section class="card pad"><b>📲 Agendadas desde la app</b><p class="small muted" style="margin:6px 0 0">Nadie se ha agendado ni cancelado desde la app en los próximos 14 días.</p></section>'}</div>`;
+/* ---------- alumnos online: su propio espacio (semana de cada uno, sesiones nuevas por revisar, quién no entrena) ---------- */
+const ONL_VK = 'tl-onl-visto';
+function onlVisto() { try { return JSON.parse(localStorage.getItem(ONL_VK) || '{}'); } catch (_) { return {}; } }
+function onlMarcarVisto(code, f) { try { const v = onlVisto(); if (!v[code] || v[code] < f) { v[code] = f; localStorage.setItem(ONL_VK, JSON.stringify(v)); setTimeout(render, 0); } } catch (_) {} }
+// sesiones terminadas (con RPE) de los últimos 14 días que aún no abres; si nunca has revisado a alguien, cuenta solo desde hoy en adelante
+function onlNuevas() { const v = onlVisto(), t = today(), d0 = addDays(t, -14), out = [];
+  try { if (!localStorage.getItem(ONL_VK)) { const ini = {}; activos().filter(a => a.online).forEach(a => ini[a.codigo] = t); localStorage.setItem(ONL_VK, JSON.stringify(ini)); return out; } } catch (_) { return out; }
+  activos().filter(a => a.online).forEach(a => { const vf = v[a.codigo] || addDays(t, -1);
+    for (const [f, d] of S.dias) { if (f < d0 || f > t || f <= vf) continue; const r = sesOnlDia(d, a.codigo); if (r && r.rpe != null) out.push({ code: a.codigo, f }); } });
+  return out; }
+VIEWS.online = () => {
+  const t = today(), off = S.ui.onSem || 0;
+  const lun = addDays(addDays(t, -((parseISO(t).getDay() + 6) % 7)), off * 7), dom = addDays(lun, 6);
+  const ons = activos().filter(a => a.online); const nuevas = onlNuevas(); const nN = c => nuevas.filter(x => x.code === c).length;
+  if (!ons.length) return `<div class="vhead"><div><h1>Online</h1><p>Tus alumnos de asesoría online.</p></div></div><section class="card pad"><p class="muted">No tienes alumnos online. Para pasar a alguien a online, abre su ficha → Datos → Modo online.</p></section>`;
+  const DK = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'], DL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  let totH = 0, totM = 0, sinEnt = 0;
+  const datos = ons.map(a => {
+    const ses = onlineSesiones(a.codigo); const ult = ses.find(x => x.r.rpe != null) || ses[0];
+    const fijos = new Set((a.bloques || []).map(b => String(b).split('-')[0]));
+    const dias = DK.map((k, i) => { const f = addDays(lun, i), r = sesOnlDia(S.dias.get(f), a.codigo); const plan = (a.diasOnline || []).includes(k) || fijos.has(k);
+      const st = r && r.rpe != null ? 'ok' : r ? 'mid' : plan && f < t ? 'miss' : plan ? 'plan' : 'off'; return { f, k, i, r, st, plan }; });
+    const hechas = dias.filter(d => d.st === 'ok'); const meta = (a.diasOnline || []).length;
+    const rpes = hechas.map(d => Number(d.r.rpe)).filter(x => !isNaN(x)); const rpeP = rpes.length ? (rpes.reduce((x, y) => x + y, 0) / rpes.length) : null;
+    const dUlt = ult ? diffDays(ult.f, t) : null; const sin = dUlt == null || dUlt >= 7; if (sin) sinEnt++;
+    totH += hechas.length; totM += meta;
+    const corrSem = ((a.perfil?.onl?.corr) || []).filter(x => x.f >= lun && x.f <= dom).length;
+    const ps = window.tlOnbPasos ? window.tlOnbPasos(a) : []; const onbN = ps.filter(x => x[1]).length;
+    const prio = nN(a.codigo) * 10 + (sin ? 5 : 0) + (dias.some(d => d.st === 'miss') ? 1 : 0);
+    return { a, ses, ult, dias, hechas, meta, rpeP, dUlt, sin, corrSem, ps, onbN, prio }; }).sort((x, y) => (y.prio - x.prio) || norm(x.a.nombre).localeCompare(norm(y.a.nombre)));
+  const cuando = f => { const d = diffDays(f, t); return d === 0 ? 'hoy' : d === 1 ? 'ayer' : `${DSHORT[dayKey(f)]} ${fmtD(f)}`; };
+  const card = o => { const a = o.a, code = a.codigo, p = planActual(a), pe = progEstado(a), n = nN(code), rt = o.ult?.r.rutina && S.rutinas.get(o.ult.r.rutina);
+    const alerta = [o.sin ? `<span class="onl-al crit">⚠️ ${o.dUlt == null ? 'Aún no registra sesiones' : 'Sin entrenar hace ' + o.dUlt + ' días'}</span>` : '',
+      o.ps.length && o.onbN < o.ps.length ? `<span class="onl-al warn">📋 Inicio ${o.onbN}/${o.ps.length}</span>` : '',
+      o.corrSem ? `<span class="onl-al">📲 ${o.corrSem} corrección${o.corrSem > 1 ? 'es' : ''} de técnica</span>` : ''].filter(Boolean).join('');
+    return `<section class="card pad onl-card${n ? ' nueva' : ''}">
+      <div class="onl-h"><span class="al-av" aria-hidden="true">${esc(iniciales(a.nombre))}</span>
+        <div style="flex:1;min-width:0"><button type="button" class="st-name" data-act="ficha" data-id="${esc(code)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:18px;text-align:left;color:var(--fg)">${esc(a.nombre)}</button>
+          <div class="small muted">${pe ? 'Semana ' + Math.min(pe.semana, pe.total) + '/' + pe.total + (pe.terminado ? ' · programa terminado ✓' : '') : 'Sin programa'}${a.ultimaVez ? ' · abrió la app ' + esc(haceTxt(a.ultimaVez)) : ''}</div></div>
+        ${p ? pillPago(vigencia(a, p), code, p.id) : '<span class="pill muted">Sin plan</span>'}</div>
+      <div class="onl-sem">${o.dias.map(d => `<button type="button" class="onl-d ${d.st}${d.f === t ? ' hoy' : ''}" ${d.r ? `data-act="on-ses" data-id="${esc(code)}" data-f="${esc(d.f)}"` : 'disabled'} title="${esc(DNAME[d.k] + ' ' + fmtD(d.f))}"><span>${DL[d.i]}</span><b>${d.st === 'ok' ? esc(d.r.rpe) : d.st === 'mid' ? '…' : d.st === 'miss' ? '✕' : d.plan ? '·' : ''}</b></button>`).join('')}
+        <div class="onl-cnt"><b class="num">${o.hechas.length}${o.meta ? '/' + o.meta : ''}</b><span class="small muted">sesiones${o.rpeP != null ? ' · RPE ' + o.rpeP.toFixed(1).replace('.', ',') : ''}</span></div></div>
+      <div class="small" style="margin-top:8px">${o.ult ? `<b>Última:</b> ${esc(cuando(o.ult.f))}${rt ? ' · ' + esc(rt.tipo || '') : ''}${o.ult.r.rpe != null ? ' · RPE ' + esc(o.ult.r.rpe) : ' · sin terminar'}${o.ult.r.notas || o.ult.r.nota ? `<div class="muted" style="margin-top:2px">💬 «${esc(o.ult.r.notas || o.ult.r.nota)}»</div>` : ''}` : '<span class="muted">Aún no registra sesiones.</span>'}</div>
+      ${alerta ? `<div class="onl-als">${alerta}</div>` : ''}
+      <div class="onl-act">${o.ult ? `<button type="button" class="btn sm pri" data-act="on-ses" data-id="${esc(code)}" ${n ? `data-f="${esc(nuevas.filter(x => x.code === code).map(x => x.f).sort()[0])}"` : ''}>${n ? `👀 Revisar ${n} nueva${n > 1 ? 's' : ''}` : '📊 Ver sesiones'}</button>` : ''}<button type="button" class="btn sm" data-act="msg" data-id="${esc(code)}">💬 Mensaje</button><button type="button" class="btn sm ghost" data-act="ficha" data-id="${esc(code)}">Ficha ›</button></div>
+    </section>`; };
+  return `<div class="vhead"><div><h1>Online</h1><p>Cómo va cada alumno de asesoría esta semana. Toca un día para ver lo que hizo.</p></div>
+    <div class="tools"><button type="button" class="btn sm" data-act="onl-sem" data-d="-1" aria-label="Semana anterior">‹</button><span class="small" style="min-width:120px;text-align:center;font-weight:700">${off === 0 ? 'Esta semana' : esc(fmtD(lun) + ' – ' + fmtD(dom))}</span><button type="button" class="btn sm" data-act="onl-sem" data-d="1" ${off >= 0 ? 'disabled' : ''} aria-label="Semana siguiente">›</button></div></div>
+  <div class="onl-kpi"><div><b class="num">${totH}${totM ? '/' + totM : ''}</b><span>sesiones ${off === 0 ? 'esta semana' : 'esa semana'}</span></div><div class="${nuevas.length ? 'warn' : ''}"><b class="num">${nuevas.length}</b><span>por revisar</span></div><div class="${sinEnt ? 'crit' : ''}"><b class="num">${sinEnt}</b><span>sin entrenar 7+ días</span></div><div><b class="num">${ons.length}</b><span>alumnos online</span></div></div>
+  <div class="onl-grid">${datos.map(card).join('')}</div>`;
+};
 VIEWS.mas = () => `
   <div class="vhead"><div><h1>Más</h1><p>Todo lo que no usas durante la clase.</p></div></div>
   <div class="mas-grid">
@@ -1983,6 +2052,7 @@ function onlineSesiones(code) { const out = []; for (const [f, d] of S.dias) { c
 function verSesionOnline(code, f) {
   const ses = onlineSesiones(code); if (!ses.length) { toast('Aún no registra sesiones'); return; }
   const i = Math.max(0, ses.findIndex(x => x.f === f)), s = ses[i], prev = ses.slice(i + 1), t = today();
+  onlMarcarVisto(code, s.f);
   const rt = s.r.rutina && S.rutinas.get(s.r.rutina);
   const cuando = x => diffDays(x, t) === 0 ? 'Hoy' : diffDays(x, t) === 1 ? 'Ayer' : DSHORT[dayKey(x)] + ' ' + fmtD(x);
   const antDe = n => { const k = norm(limpiarEj(n)); for (const p of prev) { const e = (p.r.ej || []).find(x => norm(limpiarEj(x.n)) === k); if (e && setsOf(e).length) return { f: p.f, e }; } return null; };
@@ -3608,6 +3678,7 @@ document.addEventListener('click', e => {
       a.ingreso = Object.assign({}, a.ingreso || {}, {pesoObj: val('pf-obj') ? v : null}); saveAlumno(a); toast(val('pf-obj') ? `Objetivo: ${n1(v)} kg 🎯` : 'Objetivo quitado.'); refrescarCuerpo(id); break; }
     case 'ficha': fichaAlumno(id, el.dataset.tab); break;
     case 'on-ses': verSesionOnline(id, el.dataset.f); break;
+    case 'onl-sem': S.ui.onSem = Math.min(0, (S.ui.onSem || 0) + Number(el.dataset.d || 0)); render(); break;
     case 'abrir-bloque': S.ui.claseFecha = el.dataset.fecha; S.ui.claseHora = el.dataset.hora; location.hash = '#clase'; if (S.view === 'clase') render(); break;
     case 'clase-hoy': e.preventDefault(); S.ui.claseFecha = null; S.ui.claseHora = null; render(); break;
     case 'clase-hora': S.ui.claseHora = el.dataset.hora; render(); break;
