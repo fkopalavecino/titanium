@@ -323,6 +323,15 @@ details.sec[open] summary{margin-bottom:10px}
 @media (min-width:900px){#t-barra{left:108px}}
 body:has(#t-barra:not([hidden])) main.wrap{padding-bottom:110px}
 body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra:not([hidden])) #tl-solp{bottom:152px!important}
+/* Hoy: columna izquierda con asistencia y agendadas */
+.hoy-lay{display:grid;gap:22px}
+.hoy-main{display:grid;gap:22px;min-width:0;align-content:start}
+.hoy-lado{display:grid;gap:12px;align-content:start;min-width:0}
+@media (min-width:900px){
+  .hoy-lay{grid-template-columns:300px minmax(0,1fr);align-items:start}
+  .hoy-lado{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
+  .hoy-lay .students{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+}
 /* Hoy: pendientes en una fila de un toque */
 .pend-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pend{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--sunk));color:var(--fg);text-decoration:none;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
@@ -1232,7 +1241,7 @@ VIEWS.clase = () => {
   const marcar = recs.filter(r => !r.asis).length;
   const aprob = recs.filter(r => r.aprobada).length;
   const ruts = [...S.rutinas.entries()].sort((a,b) => rutOrder(a[1], b[1]));
-  return `
+  return hoyLay(f === t, `
   <div class="vhead">
     <div><h1>${f === t ? 'Hoy' : 'Clase'}</h1><p>${esc(longDate(f))}${f === t ? '' : ' · <a href="#clase" data-act="clase-hoy" style="color:var(--red)">volver a hoy</a>'}</p></div>
     <div class="tools">
@@ -1242,7 +1251,7 @@ VIEWS.clase = () => {
     </div>
   </div>
   ${S.ui.showTimer ? timerHTML() : ''}
-  ${f === t ? pendHTML() + `<div class="grid2" style="align-items:start">${confirmacionesHTML(true)}${agendadasAppHTML(true)}</div>` : ''}
+  ${f === t ? pendHTML() : ''}
   <div class="chips" role="group" aria-label="Bloque">
     ${hs.map(h => { const n = roster(f,h).length; return `<button class="chip" data-act="clase-hora" data-hora="${esc(h)}" aria-pressed="${h === hora}">${esc(h)}<span class="c">${n}</span></button>`; }).join('')}
   </div>
@@ -1250,8 +1259,13 @@ VIEWS.clase = () => {
     ${marcar ? `<button class="btn sm" data-act="todos-presentes">Marcar todos presentes</button>` : ''}</div>
   ${(() => { const q = Object.entries(S.dias.get(f)?.bloques?.[hora] || {}).filter(([c, v]) => v.quitado && S.alumnos.has(c)); return q.length ? `<div class="card pad small" style="display:grid;gap:6px"><b>No vienen a este bloque</b>${q.map(([c, v]) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">${esc(nombre(c))} <span class="muted">· ${v.reagA ? 'reagendada al ' + esc(fmtD(v.reagA.f)) + ' ' + esc(v.reagA.h) : 'quitada solo hoy'}</span></span><button class="btn sm ghost" data-act="reag-undo" data-k="${esc(f + '|' + hora + '|' + c)}">Deshacer</button></div>`).join('')}</div>` : ''; })()}
   ${codes.length ? `<div class="students">${codes.map(code => studentCard(f, hora, code, ruts)).join('')}</div>`
-    : `<div class="card empty">No hay alumnos en el bloque de las ${esc(hora)}. Agrega uno con el botón de arriba o asígnalos en Horario.</div>`}`;
+    : `<div class="card empty">No hay alumnos en el bloque de las ${esc(hora)}. Agrega uno con el botón de arriba o asígnalos en Horario.</div>`}`);
 };
+// Hoy: asistencia y agendadas en una columna a la izquierda (en iPad y computador); en teléfono quedan arriba
+function hoyLay(hoy, main) {
+  if (!hoy) return main;
+  return `<div class="hoy-lay"><aside class="hoy-lado" aria-label="Asistencia y agendadas">${confirmacionesHTML(true)}${agendadasAppHTML(true)}</aside><div class="hoy-main">${main}</div></div>`;
+}
 // Hoy: lo pendiente en una fila de un toque (reemplaza la página larga de Inicio durante el día; el detalle sigue en Más › Resumen)
 function pendHTML() {
   let venc = 0, renov = 0, sald = 0, sinp = 0;
