@@ -333,6 +333,18 @@ body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra
 .sc-mas-m{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:4px;min-width:170px;padding:6px;border-radius:12px;background:var(--panel,#1b181c);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .sc-mas-m .sc-tab{width:100%;text-align:left;min-height:44px}
 .sc-ic.sc-cf{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+/* vista compacta: alumnos cerrados en una sola fila */
+.students.compacto{gap:6px}
+.students.compacto>.sc:not(.open){padding:6px 10px;gap:0;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+.students.compacto>.sc:not(.open) .sc-head{display:contents}
+.students.compacto>.sc:not(.open) .sc-top{grid-column:1;grid-row:1;min-width:0}
+.students.compacto>.sc:not(.open) .seg{grid-column:2;grid-row:1/3}
+.students.compacto>.sc:not(.open) .sc-l1{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+.students.compacto>.sc:not(.open) .sc-l1 .sc-ic{font-size:11px;padding:1px 6px}
+.students.compacto>.sc:not(.open) .sc-l2,.students.compacto>.sc:not(.open) .chev{display:none}
+.students.compacto>.sc:not(.open) .sc-live{grid-column:1;grid-row:2;display:flex;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;font-size:13px}
+.students.compacto>.sc:not(.open) .sc-live>*{overflow:hidden;text-overflow:ellipsis}
+.students.compacto>.sc:not(.open) .sc-live:empty{display:none}
 /* Hoy: pendientes en una fila de un toque */
 .pend-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pend{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--sunk));color:var(--fg);text-decoration:none;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
@@ -1261,13 +1273,16 @@ VIEWS.clase = () => {
     ${hs.map(h => { const n = roster(f,h).length; return `<button class="chip" data-act="clase-hora" data-hora="${esc(h)}" aria-pressed="${h === hora}">${esc(h)}<span class="c">${n}</span></button>`; }).join('')}
   </div>
   <div class="tools small muted num"><span><b style="color:var(--fg)">${codes.length}</b> / ${c.cupos} alumnos</span><span>·</span><span><b style="color:var(--fg)">${pres}</b> presentes</span><span>·</span><span><b style="color:var(--fg)">${marcar}</b> por marcar</span><span>·</span><span><b style="color:var(--fg)">${aprob}/${codes.length}</b> rutinas aprobadas</span>
+    <button class="btn sm" data-act="compacto" aria-pressed="${vistaCompacta()}">${vistaCompacta() ? '▦ Vista normal' : '☰ Vista compacta'}</button>
     ${marcar ? `<button class="btn sm" data-act="todos-presentes">Marcar todos presentes</button>` : ''}</div>
   ${(() => { const q = Object.entries(S.dias.get(f)?.bloques?.[hora] || {}).filter(([c, v]) => v.quitado && S.alumnos.has(c)); return q.length ? `<div class="card pad small" style="display:grid;gap:6px"><b>No vienen a este bloque</b>${q.map(([c, v]) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">${esc(nombre(c))} <span class="muted">· ${v.reagA ? 'reagendada al ' + esc(fmtD(v.reagA.f)) + ' ' + esc(v.reagA.h) : 'quitada solo hoy'}</span></span><button class="btn sm ghost" data-act="reag-undo" data-k="${esc(f + '|' + hora + '|' + c)}">Deshacer</button></div>`).join('')}</div>` : ''; })()}
-  ${codes.length ? `<div class="students">${codes.map(code => studentCard(f, hora, code, ruts)).join('')}</div>`
+  ${codes.length ? `<div class="students${vistaCompacta() ? ' compacto' : ''}">${codes.map(code => studentCard(f, hora, code, ruts)).join('')}</div>`
     : `<div class="card empty">No hay alumnos en el bloque de las ${esc(hora)}. Agrega uno con el botón de arriba o asígnalos en Horario.</div>`}`);
 };
 // Hoy: asistencia y agendadas en una columna a la izquierda (en iPad y computador); en teléfono quedan arriba
 function hoyLay(hoy, main) { return main; }
+// vista compacta de la clase: cada alumno cerrado en una sola fila (para bloques de 8); se recuerda en el iPad
+const vistaCompacta = () => { try { return localStorage.getItem('tl-compacto') === '1'; } catch (_) { return false; } };
 // número rojo en «Asistencia» del menú: quienes avisaron hoy que no vienen + agendadas o canceladas desde la app en las últimas 24 h
 function asisNuevos() {
   const t = today(), ahora = Date.now(); let n = 0;
@@ -3691,6 +3706,7 @@ document.addEventListener('click', e => {
       if (pl?.mes) S.ui.pagosMes = pl.mes; S.ui.pagosQ = a.nombre; S.ui.pagosF = 'todos'; S.ui.pagosFoco = a.codigo;
       if (S.view === 'pagos') { render(); window.scrollTo({top:0}); } else location.hash = '#pagos'; break; }
     case 'sc-mas': { const k = el.dataset.k; S.ui.scMas = S.ui.scMas || {}; S.ui.scMas[k] = !S.ui.scMas[k]; render(); break; }
+    case 'compacto': { try { localStorage.setItem('tl-compacto', vistaCompacta() ? '0' : '1'); } catch (_) {} render(); break; }
     case 'abrir-sol': { const b = document.getElementById('tl-sol'); if (b) b.click(); break; }
     case 'a-chip': S.ui.alumnosF = el.dataset.v; S.ui.alumnosQ = ''; if (S.view === 'alumnos') render(); else location.hash = '#alumnos'; break;
     case 'p-todos': S.ui.pagosQ = ''; S.ui.pagosFoco = null; render(); break;
