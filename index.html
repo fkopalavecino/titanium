@@ -1064,6 +1064,8 @@ function route() {
   if (mn) { h = 'inicio'; history.replaceState(null, '', '#inicio'); const code = mn[1]; let n = 0; const t = setInterval(() => { if (S.alumnos && S.alumnos.has(code)) { clearInterval(t); nuIr(code); } else if (++n > 60) clearInterval(t); }, 250); }
   const mc = h.match(/^clase\/(\d{4}-\d\d-\d\d)\/(\d\d:\d\d)$/);
   if (mc) { S.ui.claseFecha = mc[1] === today() ? null : mc[1]; S.ui.claseHora = mc[2]; h = 'clase'; history.replaceState(null, '', '#clase'); }
+  // al entrar a Pagos los montos totales parten ocultos (el ojo 👁 los muestra)
+  if (h === 'pagos' && S.view !== 'pagos') { try { localStorage.setItem('tl-montos', '0'); } catch (_) {} }
   S.view = VIEWS[h] ? h : 'clase';
   render(); window.scrollTo({top:0});
 }
