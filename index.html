@@ -300,6 +300,33 @@ details.sec[open] summary{margin-bottom:10px}
 .rut .d{color:var(--muted);font-size:13px}
 .students{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:10px;align-items:start}
 .students>*{min-width:0}
+/* menú: arriba en teléfono; en iPad y computador, barra lateral con íconos */
+.tabs a svg{display:none}
+@media (min-width:900px){
+  body{padding-left:96px}
+  .tabs{position:fixed;left:0;top:0;bottom:0;width:96px;border-bottom:0;border-right:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+  .tabs .wrap{flex-direction:column;align-items:center;gap:6px;padding:16px 0;max-width:none;height:100%;box-sizing:border-box;overflow:visible}
+  .tabs a{width:80px;min-height:64px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 0;border-bottom:0;border-radius:14px;font-size:13px}
+  .tabs a svg{display:block;width:24px;height:24px}
+  .tabs a[aria-current="page"]{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+  .wrap{max-width:1400px}
+}
+/* Hoy: pendientes en una fila de un toque */
+.pend-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pend{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--sunk));color:var(--fg);text-decoration:none;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}
+.pend b{min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--sunk);font:800 17px 'Barlow Condensed',Barlow,sans-serif}
+.pend.crit b{background:var(--red);color:#fff}
+.pend.ok{color:var(--muted)}
+/* Alumnos: filtros de un toque */
+.a-chips{display:flex;gap:8px;flex-wrap:wrap}
+.a-chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);font:700 14px Barlow,system-ui,sans-serif;cursor:pointer}
+.a-chips button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.a-chips button span{opacity:.7;margin-left:4px}
+/* Más */
+.mas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mas-grid a{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);text-decoration:none;min-height:96px}
+.mas-grid a b{font:800 22px 'Barlow Condensed',Barlow,sans-serif;text-transform:uppercase}
+.mas-grid a span{color:var(--muted);font-size:14px}
 
 /* timer */
 .timer{background:var(--ink);color:var(--ink-fg);border-radius:var(--r);padding:18px;display:grid;gap:12px}
@@ -579,7 +606,7 @@ td.crit{color:var(--crit);font-weight:700}
 
 <div class="band">
   <div class="wrap">
-    <a class="logo" href="#inicio" aria-label="Titanium Sport Center, inicio">
+    <a class="logo" href="#clase" aria-label="Titanium Sport Center, hoy">
       <svg viewBox="123 138 2331 461" role="img" aria-label="Titanium Sport Center" style="height:44px;width:auto;display:block"><path fill="#ea203a" fill-rule="evenodd" d="M480,198 393,198 393,534 512,431 512,323 478,352 478,415 431,456 427,457 427,233 453,232 478,288 478,308 512,279ZM160,198 123,285 213,363 213,456 210,457 162,415 162,352 128,323 128,431 247,534 247,342 165,271 183,232 212,232 213,279 247,308 247,198ZM2390,481 2390,559 2406,559 2407,531 2411,531 2432,559 2452,559 2433,532 2443,524 2448,514 2448,501 2445,494 2437,486 2428,482ZM2406,497 2408,495 2418,495 2427,498 2432,506 2430,513 2422,519 2407,519ZM2241,481 2240,558 2292,559 2291,545 2257,544 2258,527 2283,527 2283,513 2257,512 2257,496 2292,495 2292,482ZM2084,481 2083,495 2103,495 2105,497 2105,559 2121,559 2121,497 2123,495 2143,495 2142,481ZM1767,481 1767,559 1818,559 1818,545 1783,544 1783,529 1785,527 1809,527 1809,513 1783,512 1783,497 1785,495 1818,495 1818,481ZM1319,481 1319,495 1340,496 1340,559 1357,559 1357,496 1378,495 1378,481ZM1162,481 1161,558 1178,558 1177,535 1179,531 1183,531 1203,559 1223,559 1205,533 1219,516 1220,503 1216,493 1205,484 1199,482ZM1178,496 1189,495 1197,497 1203,504 1201,514 1193,519 1179,519 1177,514ZM861,482 821,482 821,559 837,559 838,536 862,534 871,529 879,520 881,514 879,497 873,489ZM837,497 839,495 858,497 865,506 863,515 854,521 839,521 837,519ZM1916,480 1916,559 1933,558 1934,516 1985,560 1985,481 1969,481 1969,523 1967,524ZM1621,483 1609,490 1602,497 1596,508 1594,523 1599,539 1614,554 1626,559 1643,560 1662,554 1668,548 1658,539 1644,545 1632,545 1621,540 1613,531 1611,515 1614,508 1627,497 1642,495 1657,502 1668,491 1657,484 1635,480ZM1016,480 1000,484 988,492 982,499 976,514 976,527 984,544 994,553 1008,559 1025,560 1042,555 1056,543 1063,529 1063,512 1055,496 1046,488 1034,482ZM1008,497 1015,495 1031,497 1045,510 1047,516 1046,528 1035,541 1025,545 1014,545 1006,542 996,533 992,522 993,513 997,506ZM693,480 685,482 675,489 670,499 670,509 678,520 703,530 707,537 698,545 690,544 685,537 669,540 674,551 680,556 687,559 700,560 713,555 719,549 723,541 723,532 714,520 692,512 688,509 686,503 694,495 702,497 706,503 719,501 721,497 712,485 703,481Z"/><path fill="#cbcbcb" fill-rule="evenodd" d="M516,138 333,138 333,539 320,554 307,539 307,138 124,138 160,172 273,173 273,557 320,598 367,557 367,173 479,172ZM1261,139 1115,407 1172,407 1192,369 1331,369 1352,407 1408,407ZM1262,239 1307,325 1217,326 1216,323ZM2173,138 2173,407 2225,407 2226,271 2312,368 2400,271 2401,407 2453,407 2453,138 2313,293ZM1873,138 1873,308 1881,343 1896,368 1914,385 1931,395 1953,403 1976,407 2009,407 2027,404 2049,397 2073,383 2090,366 2100,350 2110,317 2111,139 2059,139 2059,308 2056,322 2046,340 2031,354 2012,362 1982,364 1965,360 1949,351 1935,336 1928,322 1925,308 1925,138ZM1751,138 1751,407 1803,407 1803,138ZM1440,138 1440,407 1492,407 1493,248 1681,407 1681,138 1629,184 1628,300ZM939,138 940,181 1020,182 1020,407 1072,407 1072,182 1151,181 1151,138ZM846,138 846,407 898,407 898,138ZM625,138 580,181 669,182 669,407 721,407 721,182 800,181 800,138Z"/></svg>
     </a>
     <span class="lema" id="lema">El que abandona pierde</span>
@@ -590,13 +617,12 @@ td.crit{color:var(--crit);font-weight:700}
 </div>
 <nav class="tabs" aria-label="Secciones">
   <div class="wrap" id="tabs">
-    <a href="#inicio" data-v="inicio">Inicio</a>
-    <a href="#clase" data-v="clase">Clase de hoy</a>
-    <a href="#horario" data-v="horario">Horario</a>
-    <a href="#alumnos" data-v="alumnos">Alumnos</a>
-    <a href="#pagos" data-v="pagos">Pagos</a>
-    <a href="#workouts" data-v="workouts">Workouts</a>
-    <a href="#registro" data-v="registro">Registro</a>
+    <a href="#clase" data-v="clase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 4l9 6.5V20h-6v-6H9v6H3z"/></svg><span>Hoy</span></a>
+    <a href="#horario" data-v="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v15H4zM4 9h16M9 3v4M15 3v4"/></svg><span>Horario</span></a>
+    <a href="#alumnos" data-v="alumnos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 100-6M22 21a6 6 0 00-5-6"/></svg><span>Alumnos</span></a>
+    <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg><span>Pagos</span></a>
+    <a href="#workouts" data-v="workouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16M18 4v16M2 8v8M22 8v8M6 12h12"/></svg><span>Rutinas</span></a>
+    <a href="#mas" data-v="mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Más</span></a>
   </div>
 </nav>
 <main class="wrap" id="view">
@@ -662,7 +688,7 @@ const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/
 const S = {
   cfg: null, alumnos: new Map(), rutinas: new Map(), dias: new Map(),
   loaded: {alumnos:false, rutinas:false, dias:false, cfg:false}, dbState: 'pending',
-  view: 'inicio',
+  view: 'clase',
   ui: { claseFecha: null, claseHora: null, openRut: {}, openCar: {}, horarioQ: '', horarioDia: null,
         alumnosQ: '', alumnosF: 'activos', pagosMes: today().slice(0,7), pagosQ: '', pagosF: 'todos', pagosFoco: null,
         wkQ: '', wkNivel: 'todos', wkCat: 'Fuerza', regFecha: today(), showTimer: false }
@@ -984,7 +1010,8 @@ function render() {
   const ae = document.activeElement;
   if (ae && ae.tagName === 'SELECT' && $('#view') && $('#view').contains(ae)) { renderPend = true; return; }
   const v = S.view;
-  document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  const navV = ['inicio', 'registro', 'mas'].includes(v) ? 'mas' : v;
+  document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.v === navV) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const c = cfg();
   $('#lema').textContent = c.lema;
   const act = activos().length;
@@ -1012,7 +1039,7 @@ document.addEventListener('click', ev => { if (S.view !== 'inicio') return; cons
   ev.preventDefault(); ev.stopPropagation(); const m = iniMin(), k = sec.dataset.ik; const min = !sec.classList.contains('ini-min');
   sec.classList.toggle('ini-min', min); min ? m.add(k) : m.delete(k); try { localStorage.setItem('tl-ini-min', JSON.stringify([...m])); } catch (_) {} }, true);
 function route() {
-  let h = (location.hash || '#inicio').slice(1);
+  let h = (location.hash || '#clase').slice(1);
   // link de un aviso: #clase/2026-11-09/11:30 abre esa clase en su día y bloque
   // link de un comprobante: abre el Inicio y el panel de solicitudes
   if (h === 'solicitudes') { history.replaceState(null, '', '#inicio'); h = 'inicio'; let n = 0; const t = setInterval(() => { const b = document.getElementById('tl-sol'); if ((b && !b.hidden) || ++n > 20) { clearInterval(t); if (b && !b.hidden) b.click(); } }, 300); }
@@ -1021,7 +1048,7 @@ function route() {
   if (mn) { h = 'inicio'; history.replaceState(null, '', '#inicio'); const code = mn[1]; let n = 0; const t = setInterval(() => { if (S.alumnos && S.alumnos.has(code)) { clearInterval(t); nuIr(code); } else if (++n > 60) clearInterval(t); }, 250); }
   const mc = h.match(/^clase\/(\d{4}-\d\d-\d\d)\/(\d\d:\d\d)$/);
   if (mc) { S.ui.claseFecha = mc[1] === today() ? null : mc[1]; S.ui.claseHora = mc[2]; h = 'clase'; history.replaceState(null, '', '#clase'); }
-  S.view = VIEWS[h] ? h : 'inicio';
+  S.view = VIEWS[h] ? h : 'clase';
   render(); window.scrollTo({top:0});
 }
 
@@ -1195,7 +1222,7 @@ VIEWS.clase = () => {
   const ruts = [...S.rutinas.entries()].sort((a,b) => rutOrder(a[1], b[1]));
   return `
   <div class="vhead">
-    <div><h1>Clase de hoy</h1><p>${esc(longDate(f))}${f === t ? '' : ' · <a href="#clase" data-act="clase-hoy" style="color:var(--red)">volver a hoy</a>'}</p></div>
+    <div><h1>${f === t ? 'Hoy' : 'Clase'}</h1><p>${esc(longDate(f))}${f === t ? '' : ' · <a href="#clase" data-act="clase-hoy" style="color:var(--red)">volver a hoy</a>'}</p></div>
     <div class="tools">
       <input type="date" id="clase-fecha" value="${f}" aria-label="Fecha de clase">
       <button class="btn" data-act="toggle-timer" type="button">${S.ui.showTimer ? 'Ocultar temporizador' : 'Temporizador'}</button>
@@ -1203,6 +1230,7 @@ VIEWS.clase = () => {
     </div>
   </div>
   ${S.ui.showTimer ? timerHTML() : ''}
+  ${f === t ? pendHTML() : ''}
   <div class="chips" role="group" aria-label="Bloque">
     ${hs.map(h => { const n = roster(f,h).length; return `<button class="chip" data-act="clase-hora" data-hora="${esc(h)}" aria-pressed="${h === hora}">${esc(h)}<span class="c">${n}</span></button>`; }).join('')}
   </div>
@@ -1212,6 +1240,22 @@ VIEWS.clase = () => {
   ${codes.length ? `<div class="students">${codes.map(code => studentCard(f, hora, code, ruts)).join('')}</div>`
     : `<div class="card empty">No hay alumnos en el bloque de las ${esc(hora)}. Agrega uno con el botón de arriba o asígnalos en Horario.</div>`}`;
 };
+// Hoy: lo pendiente en una fila de un toque (reemplaza la página larga de Inicio durante el día; el detalle sigue en Más › Resumen)
+function pendHTML() {
+  let venc = 0, renov = 0, sald = 0, sinp = 0;
+  activos().forEach(a => { const p = planActual(a); if (!p) { sinp++; return; } const v = vigencia(a, p);
+    if (v.k === 'vencido') venc++; if (v.k === 'hoy' || v.k === 'pronto') renov++; if (saldo(p) > 0) sald++; });
+  const sol = (window.__tlSol || []).length;
+  const it = [
+    [sol, sol === 1 ? 'solicitud de alumno' : 'solicitudes de alumnos', 'data-act="abrir-sol"', true],
+    [venc, venc === 1 ? 'plan vencido' : 'planes vencidos', 'href="#pagos" data-act="p-ir" data-v="vencidos"', true],
+    [renov, 'por renovar esta semana', 'href="#pagos" data-act="p-ir" data-v="renovar"', false],
+    [sald, 'con saldo pendiente', 'href="#pagos" data-act="p-ir" data-v="saldo"', false],
+    [sinp, sinp === 1 ? 'alumno sin plan' : 'alumnos sin plan', 'href="#alumnos" data-act="a-chip" data-v="sinplan"', false],
+  ].filter(x => x[0] > 0);
+  return `<div class="pend-strip" aria-label="Pendientes">${it.length ? it.map(([n, l, at, crit]) => `<a class="pend${crit ? ' crit' : ''}" ${at} role="button" tabindex="0"><b>${n}</b>${esc(l)}</a>`).join('')
+    : '<span class="pend ok"><b>✓</b>Nada pendiente</span>'}<a class="pend ok" href="#inicio">Ver resumen ›</a></div>`;
+}
 function studentCard(f, hora, code, ruts) {
   const a = S.alumnos.get(code); if (!a) return '';
   const r = rec(f, hora, code), p = planActual(a);
@@ -1597,12 +1641,22 @@ VIEWS.horario = () => {
   <p class="small muted">Para agregar o quitar horas del día (por ejemplo, un bloque a las 12:00), ve a Registro › Ajustes.</p>`;
 };
 
+VIEWS.mas = () => `
+  <div class="vhead"><div><h1>Más</h1><p>Todo lo que no usas durante la clase.</p></div></div>
+  <div class="mas-grid">
+    <a href="#inicio"><b>Resumen</b><span>Lo que necesita tu atención, seguimiento, renovaciones, reagendadas y alumnos online.</span></a>
+    <a href="#registro"><b>Registro y respaldo</b><span>Revisa y corrige asistencias de cualquier día, y descarga el respaldo completo.</span></a>
+  </div>`;
 VIEWS.alumnos = () => {
   nuResumen();
   const q = norm(S.ui.alumnosQ), F = S.ui.alumnosF;
   let list = [...S.alumnos.values()].sort((x,y) => norm(x.nombre).localeCompare(norm(y.nombre)));
   list = list.filter(a => F === 'todos' ? true : F === 'inactivos' ? a.estado === 'inactivo' : a.estado !== 'inactivo');
   if (F === 'riesgo') list = list.filter(a => riesgo(a));
+  if (F === 'necesitan') list = list.filter(a => necesitaAlgo(a));
+  if (F === 'vencen') list = list.filter(a => ['vencido', 'hoy', 'pronto'].includes(vigencia(a, planActual(a)).k));
+  if (F === 'sinplan') list = list.filter(a => !planActual(a));
+  if (F === 'flex') list = list.filter(a => a.flex);
   if (F === 'sinapp') list = list.filter(a => !a.vinculado);
   if (F === 'online') list = list.filter(a => a.online);
   if (F === 'presencial') list = list.filter(a => !a.online);
@@ -1611,17 +1665,22 @@ VIEWS.alumnos = () => {
   if (F === 'progpronto') list = list.filter(a => { const fin = progFin(a), t = today(); return fin && fin >= t && diffDays(t, fin) <= 7; });
   if (F === 'lesion') list = list.filter(a => { const i = ingDe(a); return i.lesiones.length || i.parq.length || (a.perfil?.ficha?.enfermedades || []).length; });
   if (q) list = list.filter(a => norm(a.nombre).includes(q) || norm(a.codigo).includes(q));
+  const act = activos();
+  const CH = [['activos', 'Activos', act.length], ['necesitan', 'Necesitan algo', act.filter(necesitaAlgo).length],
+    ['vencen', 'Vencen pronto', act.filter(a => ['vencido', 'hoy', 'pronto'].includes(vigencia(a, planActual(a)).k)).length],
+    ['sinapp', 'Sin app', act.filter(a => !a.vinculado).length], ['online', 'Online', act.filter(a => a.online).length], ['flex', 'Agenda libre', act.filter(a => a.flex).length]];
   return `
   <div class="vhead">
     <div><h1>Alumnos</h1><p>${list.length} en la lista · consumo del ciclo actual de cada plan.</p></div>
     <div class="tools">
       <input type="search" class="search" id="a-q" placeholder="Buscar alumno o código" value="${esc(S.ui.alumnosQ)}" aria-label="Buscar alumno">
-      <select id="a-f" aria-label="Filtrar">
-        ${[['activos','Activos'],['presencial','Presenciales'],['online',`🌐 Online (${activos().filter(a => a.online).length})`],['sinprog','Sin programa'],['progpronto','Programa termina en 7 días'],['progfin','Programa terminado'],['lesion','Con lesiones o PAR-Q'],['riesgo','En riesgo de abandonar'],['sinapp',`Sin app · por invitar (${activos().filter(a => !a.vinculado).length})`],['inactivos','Inactivos'],['todos','Todos']].map(([v,l]) => `<option value="${v}" ${F === v ? 'selected' : ''}>${l}</option>`).join('')}
+      <select id="a-f" aria-label="Más filtros">
+        ${[['activos','Activos'],['necesitan','Necesitan algo'],['vencen','Vencen pronto'],['sinplan','Sin plan'],['flex','Agenda libre'],['presencial','Presenciales'],['online',`🌐 Online (${activos().filter(a => a.online).length})`],['sinprog','Sin programa'],['progpronto','Programa termina en 7 días'],['progfin','Programa terminado'],['lesion','Con lesiones o PAR-Q'],['riesgo','En riesgo de abandonar'],['sinapp',`Sin app · por invitar (${activos().filter(a => !a.vinculado).length})`],['inactivos','Inactivos'],['todos','Todos']].map(([v,l]) => `<option value="${v}" ${F === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select>
       <button class="btn pri" data-act="nuevo-alumno">+ Nuevo alumno</button>
     </div>
   </div>
+  <div class="a-chips" role="group" aria-label="Filtros rápidos">${CH.map(([v, l, n]) => `<button type="button" data-act="a-chip" data-v="${v}" aria-pressed="${F === v}">${l}<span>${n}</span></button>`).join('')}</div>
   <div class="tbl-wrap"><table>
     <thead><tr><th>Alumno</th><th>Horario</th><th class="r">Clases</th><th class="r">Usadas</th><th class="r">Disponibles</th><th class="r">Asistencia</th><th>Plan</th><th></th></tr></thead>
     <tbody>
@@ -1637,10 +1696,17 @@ VIEWS.alumnos = () => {
         <td class="r num">${tot ? Math.max(0, tot - as.pres - as.aus) : '—'}</td>
         <td class="r num">${pct}</td>`}
         <td>${pill(vigencia(a,p))}</td>
-        <td class="r" style="white-space:nowrap">${a.estado === 'inactivo' ? '<span class="muted">›</span>' : !a.vinculado ? `<button class="btn sm" data-act="invitar" data-id="${esc(a.codigo)}" title="Mandarle el link de la app">📲 Invitar</button>` : `<button class="btn sm ghost" data-act="reinvitar" data-id="${esc(a.codigo)}" title="Si borró la app o cambió de correo: código nuevo">🔄 Reinvitar</button>`}</td></tr>`; }).join('')
+        <td class="r" style="white-space:nowrap">${a.estado === 'inactivo' ? '' : !p ? `<button class="btn sm pri" data-act="nuevo-plan" data-id="${esc(a.codigo)}">Crear plan</button> ` : ['vencido', 'hoy', 'pronto'].includes(vigencia(a, p).k) ? `<button class="btn sm pri" data-act="renovar" data-id="${esc(a.codigo)}">Renovar</button> ` : ''}${a.estado === 'inactivo' ? '<span class="muted">›</span>' : !a.vinculado ? `<button class="btn sm" data-act="invitar" data-id="${esc(a.codigo)}" title="Mandarle el link de la app">📲 Invitar</button>` : `<button class="btn sm ghost" data-act="reinvitar" data-id="${esc(a.codigo)}" title="Si borró la app o cambió de correo: código nuevo">🔄 Reinvitar</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="8" class="empty">${S.alumnos.size ? 'Nadie coincide con la búsqueda.' : 'Aún no hay alumnos. Agrega el primero con “Nuevo alumno”.'}</td></tr>`}
     </tbody></table></div>`;
 };
+// alumno activo al que hay que hacerle algo: plan vencido o por vencer, sin plan, sin programa o sin la app
+function necesitaAlgo(a) {
+  if (a.estado === 'inactivo') return false;
+  const p = planActual(a); if (!p) return true;
+  if (['vencido', 'hoy', 'pronto'].includes(vigencia(a, p).k)) return true;
+  return !progEstado(a) || !a.vinculado;
+}
 function riesgo(a) {
   if (a.estado === 'inactivo') return false;
   const fechas = [...S.dias.keys()].sort(); if (!fechas.length) return false;
@@ -1765,7 +1831,7 @@ VIEWS.registro = () => {
   </svg>`;
   return `
   <div class="vhead">
-    <div><h1>Registro</h1><p>Revisa y corrige asistencias de cualquier día. La clase en curso se marca en “Clase de hoy”.</p></div>
+    <div><h1>Registro</h1><p>Revisa y corrige asistencias de cualquier día. La clase en curso se marca en “Hoy”.</p></div>
     <div class="tools"><input type="date" id="r-fecha" value="${f}" aria-label="Fecha"></div>
   </div>
   <section class="card pad" style="display:grid;gap:8px">
@@ -3563,6 +3629,8 @@ document.addEventListener('click', e => {
     case 'ir-pago': { const a = S.alumnos.get(id); if (!a) break; if (!$('#modal').hidden) closeModal(); const pl = (a.planes||[]).find(x => x.id === el.dataset.p) || planActual(a);
       if (pl?.mes) S.ui.pagosMes = pl.mes; S.ui.pagosQ = a.nombre; S.ui.pagosF = 'todos'; S.ui.pagosFoco = a.codigo;
       if (S.view === 'pagos') { render(); window.scrollTo({top:0}); } else location.hash = '#pagos'; break; }
+    case 'abrir-sol': { const b = document.getElementById('tl-sol'); if (b) b.click(); break; }
+    case 'a-chip': S.ui.alumnosF = el.dataset.v; S.ui.alumnosQ = ''; if (S.view === 'alumnos') render(); else location.hash = '#alumnos'; break;
     case 'p-todos': S.ui.pagosQ = ''; S.ui.pagosFoco = null; render(); break;
     case 'abonar': abonarModal(id, el.dataset.p); break;
     case 'pago': pagoModal(id); break;
