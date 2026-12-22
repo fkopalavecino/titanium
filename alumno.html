@@ -209,6 +209,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 #tmr .w .tfase{color:#ff5a6a}#tmr .r .tfase{color:#6fd39a}
 #tmr .tbig{font:800 min(34vw,150px)/1 'Barlow Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
 #tmr .r .tbig{color:#6fd39a}
+#tmr .guia .tfase{font:800 32px/1.08 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.02em;color:var(--fg)}
 #tmr .tsub{font-size:20px;font-weight:700;min-height:26px}
 #tmr .tlist{font-size:18px;font-weight:600;line-height:1.5;margin:4px 0}
 #tmr .tsig{font-size:16px;font-weight:600;opacity:.75;margin-top:-4px}
@@ -1398,7 +1399,15 @@ function detectarTimer0(b) { const t = (b.titulo || '') + ' ' + (b.nota || ''); 
   if (min) return { modo: 'amrap', nombre: 'Cuenta regresiva', total: min * 60, ejs };
   return { modo: 'crono', nombre: 'Cronómetro', tope: 0, vueltas: 0, ejs }; }
 // intervalos por vueltas y estaciones: "6 vueltas", "40 s / 20 s por estación", "60 s entre vueltas"
-function detectarTimer(b) { const c = detectarTimer0(b); if (c.modo !== 'int' || /tabata/i.test(c.nombre)) return c;
+// concurrente guiado: "3 vueltas de 4 min" con todos los ejercicios de igual duración (2 min + 2 min): avisa solo cuándo cambiar
+function timerGuiado(b) { const ejs = b.ejercicios || [], v = ((b.titulo || '') + ' ' + (b.nota || '')).match(/(\d+)\s*vueltas\s+de\s+(\d+)\s*min/i); if (!v || ejs.length < 2) return null;
+  const mins = ejs.map(e => Number((String(e.dosis || '').match(/^\s*(\d+)\s*min\b/i) || [])[1]) || 0);
+  if (!mins[0] || mins.some(m => m !== mins[0]) || mins[0] * ejs.length !== Number(v[2])) return null;
+  const pasos = ejs.map(e => { const n = String(e.nombre || '').trim(), resto = String(e.dosis || '').replace(/^\s*\d+\s*min\b\s*(·\s*)?/i, '').trim();
+    const al = resto.match(/^alternando\s+(.+)$/i), ns = n.split(/\s+\+\s+/), ds = al ? al[1].split(/\s+\+\s+/) : [];
+    return { n, d: al && ns.length > 1 && ns.length === ds.length ? 'Alterna: ' + ns.map((x, i) => ds[i] + ' ' + x).join(' + ') : resto }; });
+  return { modo: 'int', guiado: true, nombre: /concurrente/i.test(b.titulo || '') ? 'Concurrente' : 'Circuito', w: mins[0] * 60, r: 0, rv: 0, n: Number(v[1]), est: ejs.length, pasos, ejs: pasos.map(x => x.n + (x.d ? ' · ' + x.d : '')) }; }
+function detectarTimer(b) { const g = timerGuiado(b); if (g) return g; const c = detectarTimer0(b); if (c.modo !== 'int' || /tabata/i.test(c.nombre)) return c;
   const tit = b.titulo || '', nota = b.nota || '', t = tit + ' ' + nota;
   const vtTit = Number((tit.match(/(\d+)\s*(vueltas|rondas|series)\b/i) || [])[1]) || 0, vtNota = Number((nota.match(/(\d+)\s*(vueltas|rondas|series)\b/i) || [])[1]) || 0;
   const min = Number((tit.match(/(\d+)\s*min/i) || [])[1]) || 0, nEj = (b.ejercicios || []).length;
@@ -1416,7 +1425,7 @@ function detectarTimer(b) { const c = detectarTimer0(b); if (c.modo !== 'int' ||
 function tramosInt(c) { const est = c.est || 1, out = []; for (let v = 0; v < c.n; v++) for (let s = 0; s < est; s++) { out.push({ w: 1, d: c.w, v, s });
     const ult = s === est - 1, fin = ult && v === c.n - 1; if (!fin) out.push({ w: 0, d: ult && est > 1 ? (c.rv ?? c.r) : c.r, v, s }); } return out.filter(x => x.d > 0); }
 const segTxt = x => x >= 60 ? mmss(x) : x + 's';
-const timerTxt = c => c.modo === 'emom' ? `${c.nombre} · ${c.n} × ${mmss(c.w)}` : c.modo === 'int' ? (c.est > 1 ? `${c.nombre} · ${c.n} vueltas × ${c.est} estaciones · ${segTxt(c.w)} / ${segTxt(c.r)}` : `${c.nombre} · ${c.n} × ${segTxt(c.w)} / ${segTxt(c.r)}`) : c.modo === 'amrap' ? `${c.nombre} · ${Math.round(c.total / 60)} min` : `${c.nombre}${c.tope ? ' · tope ' + Math.round(c.tope / 60) + ' min' : ''}${c.vueltas ? ' · ' + c.vueltas + ' vueltas' : ''}`;
+const timerTxt = c => c.modo === 'emom' ? `${c.nombre} · ${c.n} × ${mmss(c.w)}` : c.guiado ? `${c.nombre} · ${c.n} vueltas · cambio cada ${mmss(c.w)}` : c.modo === 'int' ? (c.est > 1 ? `${c.nombre} · ${c.n} vueltas × ${c.est} estaciones · ${segTxt(c.w)} / ${segTxt(c.r)}` : `${c.nombre} · ${c.n} × ${segTxt(c.w)} / ${segTxt(c.r)}`) : c.modo === 'amrap' ? `${c.nombre} · ${Math.round(c.total / 60)} min` : `${c.nombre}${c.tope ? ' · tope ' + Math.round(c.tope / 60) + ' min' : ''}${c.vueltas ? ' · ' + c.vueltas + ' vueltas' : ''}`;
 let TM = null, TMTX = '', TMAT = 0;
 // el panel del profe ve el cronómetro del circuito del alumno (EMOM, AMRAP, por tiempo…), en vivo y sin guardar nada
 const avisarTmr = (x, forzar) => { try { const tx = JSON.stringify(x); if (!forzar && (tx === TMTX || Date.now() - TMAT < 900)) return; TMTX = tx; TMAT = Date.now(); const rd = rutinaDeHoy();
@@ -1424,7 +1433,7 @@ const avisarTmr = (x, forzar) => { try { const tx = JSON.stringify(x); if (!forz
 function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (o.vueltas && c.modo === 'crono' && !c.vueltas) { c.vueltas = o.vueltas; if (c.nombre === 'Cronómetro') c.nombre = 'Circuito'; } const el = document.createElement('div'); el.id = 'tmr';
   const st = { c, fase: 'cfg', t0: 0, pausa: 0, pausedAt: 0, vuelta: 0, last: -1, marcas: [] };
   const parciales = () => st.marcas.map((m, i) => 'V' + (i + 1) + ' ' + mmss(m - (st.marcas[i - 1] || 0))); let wake = null;
-  const campos = () => c.modo === 'emom' ? [['n', 'Rondas', 1], ['w', 'Cada (seg)', 15]] : c.modo === 'int' ? [['n', c.est > 1 ? 'Vueltas' : 'Rondas', 1], ['w', 'Trabajo (seg)', 5], ['r', 'Descanso (seg)', 5], ...(c.est > 1 ? [['rv', 'Descanso entre vueltas (seg)', 5]] : [])] : c.modo === 'amrap' ? [['total', 'Minutos', 1]] : [['tope', 'Tope (min, 0 = sin tope)', 1]];
+  const campos = () => c.modo === 'emom' ? [['n', 'Rondas', 1], ['w', 'Cada (seg)', 15]] : c.guiado ? [['n', 'Vueltas', 1], ['w', 'Cada ejercicio (seg)', 15]] : c.modo === 'int' ? [['n', c.est > 1 ? 'Vueltas' : 'Rondas', 1], ['w', 'Trabajo (seg)', 5], ['r', 'Descanso (seg)', 5], ...(c.est > 1 ? [['rv', 'Descanso entre vueltas (seg)', 5]] : [])] : c.modo === 'amrap' ? [['total', 'Minutos', 1]] : [['tope', 'Tope (min, 0 = sin tope)', 1]];
   const val = (k) => k === 'total' || k === 'tope' ? Math.round(c[k] / 60) : c[k];
   const total = () => c.modo === 'emom' ? c.n * c.w : c.modo === 'int' ? tramosInt(c).reduce((a, x) => a + x.d, 0) : c.modo === 'amrap' ? c.total : c.tope;
   const transcurrido = () => st.fase === 'run' ? (Date.now() - st.t0 - st.pausa) / 1000 : st.fase === 'pausa' ? (st.pausedAt - st.t0 - st.pausa) / 1000 : 0;
@@ -1444,6 +1453,7 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
       ronda = `${x.v + 1}/${c.n}`; fase = (trab ? 'TRABAJO' : (est > 1 && x.s === est - 1 ? 'DESCANSO ENTRE VUELTAS' : 'DESCANSO')) + (est > 1 ? ` · estación ${x.s + 1}/${est}` : ` · ${x.v + 1}/${c.n}`);
       const ejDe = (v, s2) => c.ejs.length ? c.ejs[(est > 1 ? s2 : v) % c.ejs.length] : '';
       const sg = tr.slice(k + 1).find(y => y.w); sub = trab ? ejDe(x.v, x.s) : (sg ? 'Sigue: ' + ejDe(sg.v, sg.s) : ''); if (trab && sg && c.ejs.length > 1) sig = 'Sigue: ' + ejDe(sg.v, sg.s);
+      if (c.guiado) { fase = c.pasos[x.s].n; sub = c.pasos[x.s].d; sig = sg ? 'Sigue: ' + c.pasos[sg.s].n : 'Último ejercicio 💪'; }
       if (k !== st.last) { st.last = k; snd(trab ? 'inicio' : 'fin'); } else if (q <= 3.05 && Math.ceil(q) !== st.lb) { st.lb = Math.ceil(q); snd('cuenta', st.lb); } }
     else if (c.modo === 'amrap') { const q = T - e; if (q <= 0) return terminar(); big = mmss(Math.ceil(q)); fase = 'Tiempo restante'; cls = 'w';
       if (c.ejs.length) { fase = `Tiempo restante · ronda ${st.vuelta + 1}`; lista = c.ejs; } if (st.last === -1) { st.last = 0; snd('inicio'); } else if (q <= 3.05 && Math.ceil(q) !== st.lb) { st.lb = Math.ceil(q); snd('cuenta', st.lb); } }
@@ -1451,17 +1461,17 @@ function abrirTimer(b, o = {}) { cerrarTimer(); const c = detectarTimer(b); if (
       if (c.ejs.length) { if (c.vueltas) ronda = `${Math.min(st.vuelta + 1, c.vueltas)}/${c.vueltas}`; else if (st.vuelta) sub = `Vueltas hechas: ${st.vuelta}`; lista = c.ejs; }
       else sub = c.vueltas || st.vuelta ? `Vueltas hechas: ${st.vuelta}${c.vueltas ? ' de ' + c.vueltas : ''}` : ''; }
     avisarTmr({ n: c.nombre, fase: (st.fase === 'pausa' ? '⏸ ' : '') + fase, big, sub, sig, ronda, modo: c.modo, t0: st.t0 + st.pausa, T: T || 0, e: Math.floor(e), pz: st.fase === 'pausa' ? 1 : 0 });
-    el.innerHTML = `<div class="tin ${cls}"><div class="trow"><button data-tsnd="1" aria-label="Sonidos y volumen">🔊</button><b class="tname">${esc(c.nombre)}</b><button data-tx="1" aria-label="Cerrar">✕</button></div>
-      ${st.fase === 'run' && window.SND && SND.activo && !SND.activo() ? '<div class="tmute">🔇 Toca la pantalla para reactivar el sonido</div>' : ''}${ronda ? `<div class="tronda">RONDA <b>${ronda.split('/')[0]}</b> / ${ronda.split('/')[1]}</div>` : ''}<div class="tfase">${esc(fase)}</div><div class="tbig" aria-live="off">${big}</div><div class="tsub">${esc(sub)}</div>${lista ? `<div class="tlist">${lista.map(esc).join('<br>')}</div>` : ''}${sig ? `<div class="tsig">${esc(sig)}</div>` : ''}
+    el.innerHTML = `<div class="tin ${cls}${c.guiado ? ' guia' : ''}"><div class="trow"><button data-tsnd="1" aria-label="Sonidos y volumen">🔊</button><b class="tname">${esc(c.nombre)}</b><button data-tx="1" aria-label="Cerrar">✕</button></div>
+      ${st.fase === 'run' && window.SND && SND.activo && !SND.activo() ? '<div class="tmute">🔇 Toca la pantalla para reactivar el sonido</div>' : ''}${ronda ? `<div class="tronda">${c.guiado ? 'VUELTA' : 'RONDA'} <b>${ronda.split('/')[0]}</b> / ${ronda.split('/')[1]}</div>` : ''}<div class="tfase">${esc(fase)}</div><div class="tbig" aria-live="off">${big}</div><div class="tsub">${esc(sub)}</div>${lista ? `<div class="tlist">${lista.map(esc).join('<br>')}</div>` : ''}${sig ? `<div class="tsig">${esc(sig)}</div>` : ''}
       ${st.marcas.length ? `<div class="tlist" style="font-size:15px;opacity:.85">${esc(parciales().join(' · '))}</div>` : ''}<div class="tbar"><i style="width:${T ? Math.min(100, e / T * 100) : 0}%"></i></div>
       <div class="tbtns">${c.modo === 'amrap' ? '<button class="btn" data-tv="1">✓ Ronda hecha</button>' : ''}${c.modo === 'crono' ? '<button class="btn" data-tv="1">✓ Vuelta hecha</button>' : ''}<button class="btn" data-tp="1">${st.fase === 'pausa' ? '▶ Seguir' : '⏸ Pausa'}</button><button class="btn pri" data-tf="1">${c.modo === 'crono' ? '■ Terminé' : '■ Terminar'}</button></div></div>`; };
-  const auto = x => !String(x || '').trim() || /rondas?\b|^\d{1,2}:\d\d(\s·.*)?$/i.test(String(x).trim());
+  const auto = x => !String(x || '').trim() || /rondas?\b|^\d+ vueltas completas$|hasta la vuelta \d+ de \d+$|^\d{1,2}:\d\d(\s·.*)?$/i.test(String(x).trim());
   const ponerRes = v => { if (!v) return; const inp = document.getElementById('carga'); if (inp) { if (!auto(inp.value) && !confirm(`¿Reemplazar «${inp.value}» por «${v}»?`)) return; inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); } else { const d = getDraft(); if (!auto(d.carga ?? rutinaDeHoy().rec?.carga)) return; d.carga = v; putDraft(d); autoGuardar(800); } };
   const terminar = () => { const e = Math.max(0, transcurrido()); clearInterval(TM); TM = null; st.fase = 'fin'; snd('final');
     let res = '';
     if (c.modo === 'crono') res = mmss(Math.floor(e)) + (st.vuelta ? ' · ' + st.vuelta + (st.vuelta === 1 ? ' vuelta' : ' vueltas') + ' · ' + parciales().join(' · ') : '');
     else if (c.modo === 'emom') { const r = Math.min(c.n, Math.floor(e / c.w)); res = r >= c.n ? `${c.nombre} completo · ${c.n} rondas` : `${c.nombre} · ${r} de ${c.n} rondas`; }
-    else if (c.modo === 'int') { const tr = tramosInt(c); let acc = 0, v = 0; for (const x of tr) { if (acc > e) break; v = x.v; acc += x.d; } const pal = c.est > 1 ? 'vueltas' : 'rondas', una = c.est > 1 ? 'vuelta' : 'ronda'; res = e >= total() - 0.5 ? `${c.nombre} completo · ${c.n} ${pal}` : `${c.nombre} · hasta la ${una} ${v + 1} de ${c.n}`; }
+    else if (c.modo === 'int') { const tr = tramosInt(c); let acc = 0, v = 0; for (const x of tr) { if (acc > e) break; v = x.v; acc += x.d; } const pal = c.est > 1 ? 'vueltas' : 'rondas', una = c.est > 1 ? 'vuelta' : 'ronda'; res = c.guiado && e >= total() - 0.5 ? `${c.n} vueltas completas` : e >= total() - 0.5 ? `${c.nombre} completo · ${c.n} ${pal}` : `${c.nombre} · hasta la ${una} ${v + 1} de ${c.n}`; }
     if (e < 5) res = ''; // lo detuvo al tiro: no se anota nada
     avisarTmr({ n: c.nombre, fin: 1, big: mmss(Math.floor(e)), res }, true);
     const pide = c.modo === 'amrap' && e >= 5 && !o.sinRes;
