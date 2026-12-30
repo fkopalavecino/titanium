@@ -293,6 +293,7 @@ details.sec summary{cursor:pointer;font-weight:700;display:flex;gap:8px;align-it
 details.sec[open] summary{margin-bottom:10px}
 .seg-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .seg-row:first-child{border-top:0}
+.fin-b{height:9px;border-radius:5px;background:var(--sunk);overflow:hidden;margin-top:4px}.fin-b i{display:block;height:100%;border-radius:5px;background:var(--red)}.fin-k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.mus{display:grid;grid-template-columns:84px 1fr 38px;gap:10px;align-items:center}.mus b{text-align:right}#pf-ent{display:grid;gap:18px}
 .seg-row .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--sunk);font-size:16px;flex:none}
 .rut{background:var(--sunk);border-radius:8px;padding:12px;display:grid;gap:10px}
 .rut h4{margin:0;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
@@ -687,7 +688,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261210b"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230b"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20261230a"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230b"></script><script src="entreno.js?v=20261230a"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -1231,6 +1232,7 @@ VIEWS.inicio = () => {
       <div>${seg.length ? seg.slice(0, 10).map(x => `<div class="seg-row"><span class="ic">${x.ic}</span><div class="grow" style="flex:1;min-width:0"><button class="st-name" data-act="ficha" data-id="${esc(x.a.codigo)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:15px;text-align:left">${esc(x.a.nombre)}</button><div class="small muted">${esc(x.t)}</div></div><button class="btn sm" data-act="${x.btn[0]}" data-id="${esc(x.a.codigo)}" ${x.btn[2] ? `data-tipo="${esc(x.btn[2])}"` : ''}>${x.btn[1]}</button></div>`).join('')
         : `<p class="muted">Todo al día. Agrega la fecha de nacimiento en la ficha de cada alumno para ver sus cumpleaños aquí.</p>`}</div>
     </section>
+    ${rendimientoHTML()}
     ${(() => { // alumnos online: qué sesiones hicieron esta semana (entrenan por su cuenta con la rutina de la app)
       const ons = al.filter(a => a.online && a.estado !== 'inactivo'); if (!ons.length) return '';
       const lun = addDays(t, -((parseISO(t).getDay() + 6) % 7));
@@ -1824,6 +1826,95 @@ VIEWS.online = () => {
   <div class="onl-kpi"><div><b class="num">${totH}${totM ? '/' + totM : ''}</b><span>sesiones ${off === 0 ? 'esta semana' : 'esa semana'}</span></div><div class="${nuevas.length ? 'warn' : ''}"><b class="num">${nuevas.length}</b><span>por revisar</span></div><div class="${sinEnt ? 'crit' : ''}"><b class="num">${sinEnt}</b><span>sin entrenar 7+ días</span></div><div><b class="num">${ons.length}</b><span>alumnos online</span></div></div>
   <div class="onl-grid">${datos.map(card).join('')}</div>`;
 };
+/* ---------- Finanzas (dentro de Pagos): ingresos = pagos registrados según su fecha; gastos = tabla finanzas_gastos (solo la ve el profe) ---------- */
+const FIN_G = ['Arriendo', 'Servicios (luz, agua, internet)', 'Sueldos y honorarios', 'Equipamiento', 'Impuestos y contador', 'Publicidad', 'Aplicaciones y software', 'Otros'];
+const mesMas = (m, n) => { const [y, mm] = m.split('-').map(Number); const d = new Date(y, mm - 1 + n, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
+async function cargarGastos() { if (!window.__sb) return; const { data, error } = await window.__sb.from('finanzas_gastos').select('*').order('monto', { ascending: false }); S.gastosErr = !!error; if (!error) S.gastos = data || []; schedule(); }
+const gastosMes = m => (S.gastos || []).filter(g => g.fijo ? g.desde <= m && (!g.hasta || g.hasta >= m) : g.desde === m);
+function finMes(m) { let ing = 0, n = 0; for (const a of S.alumnos.values()) for (const p of (a.planes || [])) for (const x of (p.pagos || [])) if (String(x.fecha || '').startsWith(m) && Number(x.monto)) { ing += Number(x.monto); n++; }
+  const g = gastosMes(m), gas = g.reduce((s, x) => s + x.monto, 0); return { m, ing, n, g, gas, queda: ing - gas }; }
+const pagosTabs = v => `<div class="chips" role="group" aria-label="Sección">${[['cobros', '💳 Planes y cobros'], ['finanzas', '📊 Finanzas']].map(([k, l]) => `<button class="chip" style="min-height:42px;font-size:15px" data-act="pg-vista" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+function finanzasHTML() { const m = S.ui.finMes || today().slice(0, 7), hoyM = today().slice(0, 7); if (S.gastos === undefined && !S.gastosPed) { S.gastosPed = true; cargarGastos(); }
+  const x = finMes(m), ant = finMes(mesMas(m, -1)); const enCurso = m === hoyM; const nm = k => fmtMes(k).split(' ')[0].toLowerCase();
+  const dif = (a, b) => { if (!b) return ''; const d = a - b; return d === 0 ? `Igual que ${nm(ant.m)}` : `${mClp(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} que ${nm(ant.m)}`; };
+  const grupos = {}; x.g.forEach(g => grupos[g.grupo] = (grupos[g.grupo] || 0) + g.monto); const gl = Object.entries(grupos).sort((a, b) => b[1] - a[1]);
+  const meses = Array.from({ length: 6 }, (_, i) => finMes(mesMas(m, i - 5))).filter(y => y.ing || y.gas); const mx = Math.max(1, ...meses.flatMap(y => [y.ing, y.gas]));
+  const fila = g => `<div class="li"><span class="grow" style="min-width:0"><b>${esc(g.nombre)}</b><span class="small muted" style="display:block">${esc(g.grupo)}${g.fijo && g.hasta ? ' · hasta ' + esc(nm(g.hasta)) : ''}</span></span><b class="num">${mClp(g.monto)}</b><button class="btn sm" data-act="fin-edit" data-id="${esc(g.id)}">Editar</button></div>`;
+  const lista = (t, l, vac) => `<section class="card pad"><h2 style="font-size:20px">${t} <span class="muted num" style="font-size:16px">${l.length ? mClp(l.reduce((s, g) => s + g.monto, 0)) : ''}</span></h2>${l.length ? `<div class="list" style="margin-top:6px">${l.map(fila).join('')}</div>` : `<p class="small muted" style="margin:6px 0 0">${vac}</p>`}</section>`;
+  return `<div class="vhead"><div><h1>Finanzas</h1><p>Lo que entra, lo que sale y lo que te queda.</p></div>
+    <div class="tools"><button class="btn" data-act="fin-mes" data-v="-1" aria-label="Mes anterior">‹</button><b style="min-width:130px;text-align:center">${esc(fmtMes(m))}</b><button class="btn" data-act="fin-mes" data-v="1" aria-label="Mes siguiente" ${m >= hoyM ? 'disabled style="opacity:.35"' : ''}>›</button><button class="btn pri" data-act="fin-nuevo">+ Agregar gasto</button></div></div>
+  ${pagosTabs('finanzas')}
+  ${S.gastosErr ? '<div class="notice">No se pudieron cargar tus gastos. Revisa la conexión y vuelve a entrar.</div>' : S.gastos === undefined ? '<p class="small muted" style="margin:0">Cargando tus gastos…</p>' : ''}
+  <section class="kpis">
+    <div class="card kpi"><div class="l">Entró ${ojoMontos()}</div><div class="v">${mClp(x.ing)}</div><div class="s">${x.n} pago${x.n === 1 ? '' : 's'}${enCurso ? ' hasta hoy' : ''}${ant.ing ? ' · ' + dif(x.ing, ant.ing) : ''}</div></div>
+    <div class="card kpi"><div class="l">Gastos ${ojoMontos()}</div><div class="v">${mClp(x.gas)}</div><div class="s">${x.g.length ? x.g.length + ' anotado' + (x.g.length === 1 ? '' : 's') + (ant.gas ? ' · ' + dif(x.gas, ant.gas) : '') : 'Aún sin gastos anotados'}</div></div>
+    <div class="card kpi ${x.queda < 0 ? 'alert' : ''}"><div class="l">Te queda ${ojoMontos()}</div><div class="v" style="${verMontos() && x.g.length ? `color:var(--${x.queda < 0 ? 'crit' : 'ok'})` : ''}">${x.g.length ? (verMontos() && x.queda < 0 ? '−' : '') + mClp(Math.abs(x.queda)) : '—'}</div><div class="s">${!x.g.length ? 'Anota tus gastos para calcularlo' : x.ing && verMontos() && x.queda > 0 ? `De cada $1.000 te quedan ${clp(Math.round(1000 * x.queda / x.ing))}` : x.queda < 0 ? 'Salió más de lo que entró' : ''}</div></div>
+  </section>
+  ${enCurso ? '<p class="small muted" style="margin:0">El mes va en curso: los gastos fijos ya se cuentan completos.</p>' : ''}
+  <div class="grid2" style="align-items:start">
+    ${lista('Gastos fijos', x.g.filter(g => g.fijo), 'Arriendo, luz, internet… Los anotas una vez y se repiten solos cada mes.')}
+    ${lista('Gastos solo de ' + nm(m), x.g.filter(g => !g.fijo), 'Compras o arreglos de este mes.')}
+    ${gl.length ? `<section class="card pad"><h2 style="font-size:20px">En qué se va</h2><div style="display:grid;gap:10px;margin-top:10px">${gl.map(([k, v]) => `<div><div style="display:flex;justify-content:space-between;gap:10px" class="small"><b>${esc(k)}</b><span class="num">${mClp(v)} · ${Math.round(100 * v / x.gas)} %</span></div><div class="fin-b"><i style="width:${Math.max(2, 100 * v / x.gas)}%"></i></div></div>`).join('')}</div></section>` : ''}
+    ${meses.length > 1 ? `<section class="card pad"><h2 style="font-size:20px">Últimos meses</h2><div class="small muted" style="margin-bottom:8px"><span class="fin-k" style="background:var(--ok)"></span>Entró <span class="fin-k" style="background:var(--red);margin-left:10px"></span>Gastos</div><div style="display:grid;gap:12px">${meses.map(y => `<div><div style="display:flex;justify-content:space-between;gap:10px" class="small"><b>${esc(fmtMes(y.m))}</b><span class="num">${y.g.length ? 'Quedó ' + (verMontos() && y.queda < 0 ? '−' : '') + mClp(Math.abs(y.queda)) : 'Sin gastos anotados'}</span></div><div class="fin-b"><i style="width:${100 * y.ing / mx}%;background:var(--ok)"></i></div><div class="fin-b"><i style="width:${100 * y.gas / mx}%"></i></div></div>`).join('')}</div></section>` : ''}
+  </div>
+  <p class="small muted" style="margin:0">Lo que entra se suma solo desde los pagos que registras, según la fecha de cada pago. Es para orientarte: no reemplaza a tu contador.</p>`; }
+function gastoModal(id) { const g = id ? (S.gastos || []).find(x => x.id === id) : null; const m = S.ui.finMes || today().slice(0, 7);
+  openModal(g ? 'Editar gasto' : 'Agregar gasto', `<label class="f">Nombre<input type="text" id="fg-n" maxlength="80" value="${esc(g?.nombre || '')}" placeholder="Ej: Arriendo del local"></label>
+    <div class="frow"><label class="f">Monto en pesos<input type="text" inputmode="numeric" id="fg-m" value="${g ? Number(g.monto).toLocaleString('es-CL') : ''}" placeholder="Ej: 450.000"></label>
+    <label class="f">Grupo<select id="fg-g">${FIN_G.map(k => `<option ${k === g?.grupo ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label></div>
+    ${g ? '' : `<label class="f">¿Cada cuánto?<select id="fg-t"><option value="fijo">Se repite todos los meses</option><option value="mes">Solo ${esc(fmtMes(m))}</option></select></label>`}
+    <p class="small muted" style="margin:0">${g ? (g.fijo && g.desde < m ? `El cambio vale desde ${esc(fmtMes(m))}. Los meses anteriores quedan como estaban.` : '') : `Se cuenta desde ${esc(fmtMes(m))}.`}</p>`, {
+    extra: g ? `<button type="button" class="btn ghost" style="color:var(--crit)" data-act="fin-del" data-id="${esc(g.id)}">${g.fijo && g.desde < m ? 'Ya no lo pago' : 'Borrar'}</button>` : '',
+    onSubmit: () => { const nombre = val('fg-n'), monto = Number(val('fg-m').replace(/\D/g, '')), grupo = val('fg-g'); if (!nombre) { toast('Ponle un nombre al gasto.', true); return false; } if (!(monto > 0) || monto > 2e9) { toast('Escribe el monto en pesos.', true); return false; }
+      const T = window.__sb.from('finanzas_gastos');
+      if (!g) finGuardar(T.insert({ nombre, monto, grupo, fijo: val('fg-t') === 'fijo', desde: m }), 'Gasto agregado ✓');
+      else if (g.fijo && g.desde < m && monto !== g.monto) finGuardar(T.insert({ nombre, monto, grupo, fijo: true, desde: m, hasta: g.hasta }), 'Gasto actualizado ✓', () => window.__sb.from('finanzas_gastos').update({ hasta: mesMas(m, -1) }).eq('id', g.id));
+      else finGuardar(T.update({ nombre, monto, grupo }).eq('id', g.id), 'Gasto actualizado ✓'); } }); }
+async function finGuardar(q, ok, despues) { let { error } = await q; if (!error && despues) ({ error } = await despues()); toast(error ? 'No se pudo guardar: ' + error.message : ok, !!error); cargarGastos(); }
+function gastoBorrar(id) { const g = (S.gastos || []).find(x => x.id === id); if (!g) return; const m = S.ui.finMes || today().slice(0, 7); const corta = g.fijo && g.desde < m;
+  if (!confirm(corta ? `¿Dejar de contar «${g.nombre}» desde ${fmtMes(m)}? Los meses anteriores quedan igual.` : `¿Borrar «${g.nombre}»? No se puede deshacer.`)) return; closeModal(); const T = window.__sb.from('finanzas_gastos');
+  finGuardar(corta ? T.update({ hasta: mesMas(m, -1) }).eq('id', id) : T.delete().eq('id', id), corta ? 'Listo, ya no se cuenta ✓' : 'Gasto borrado ✓'); }
+
+/* ---------- rendimiento: ejercicios que bajan o no avanzan, con los kilos que ya se anotan (regla en entreno.js) ---------- */
+let _rend = { d: null, t: '', l: [] };
+function rendimiento() { const t = today(); if (_rend.d === S.dias && _rend.t === t && _rend.a === S.alumnos) return _rend.l; const by = new Map();
+  [...S.dias.keys()].sort().forEach(f => { if (f > t || f < addDays(t, -120)) return; const d = S.dias.get(f); Object.keys(d.bloques || {}).sort().forEach(h => { for (const code in d.bloques[h]) (d.bloques[h][code].ej || []).forEach(x => { if (x.kg == null || CORP_RE.test(x.n)) return; const k = code + '|' + TLEnt.limpio(x.n); if (!by.has(k)) by.set(k, []); by.get(k).push({ f, n: x.n, kg: x.kg, r: x.r, sets: x.sets }); }); }); });
+  const al = {}; by.forEach((xs, k) => { const code = k.split('|')[0], a = S.alumnos.get(code); if (!a || a.estado === 'inactivo') return; const r = TLEnt.tendencia(xs, t); if (r) (al[code] = al[code] || []).push(Object.assign(r, { ej: limpiarEj(xs[xs.length - 1].n) })); });
+  const l = Object.entries(al).map(([code, x]) => ({ code, x: x.sort((p, q) => (q.k === 'baja') - (p.k === 'baja') || (q.pct || 0) - (p.pct || 0)) })).sort((p, q) => (q.x[0].k === 'baja') - (p.x[0].k === 'baja') || (q.x[0].pct || 0) - (p.x[0].pct || 0) || q.x.length - p.x.length);
+  _rend = { d: S.dias, a: S.alumnos, t, l }; return l; }
+const rendTxt = r => r.k === 'baja' ? `<span class="crit-t" style="font-weight:600">↓ Bajando</span> ${esc(r.ej)}: ${esc(fmtSet(r.de))} → ${esc(fmtSet(r.a))}` : `<span class="warn-t">= Sin avanzar</span> ${esc(r.ej)}: 5 sesiones cerca de ${esc(fmtSet(r.a))}`;
+function rendimientoHTML() { let l = []; try { l = rendimiento(); } catch (e) { console.error(e); return ''; } const todo = S.ui.rendTodo;
+  return `<section class="card pad"><h2 style="font-size:22px;margin-bottom:2px">Rendimiento</h2><p class="muted small" style="margin:0 0 6px">Ejercicios que vienen bajando o que no avanzan hace 3 semanas o más. Puede ser cansancio, una descarga o hora de cambiar algo.</p>
+    ${l.length ? (todo ? l : l.slice(0, 6)).map(({ code, x }) => `<div class="seg-row"><span class="ic">${x[0].k === 'baja' ? '📉' : '⏸️'}</span><div style="flex:1;min-width:0"><button class="st-name" data-act="ficha" data-tab="progreso" data-id="${esc(code)}" style="border:0;background:none;padding:0;cursor:pointer;font-size:15px;text-align:left">${esc(nombre(code))}</button>${x.slice(0, 2).map(r => `<div class="small">${rendTxt(r)}</div>`).join('')}${x.length > 2 ? `<div class="small muted">y ${x.length - 2} ejercicio${x.length === 3 ? '' : 's'} más</div>` : ''}</div><button class="btn sm" data-act="ficha" data-tab="progreso" data-id="${esc(code)}">Ver</button></div>`).join('') + (l.length > 6 ? `<button class="btn sm" data-act="rend-todo" style="margin-top:8px">${todo ? 'Ver menos' : 'Ver los ' + l.length}</button>` : '') : '<p class="muted">Nadie viene bajando ni estancado con las cargas anotadas.</p>'}</section>`; }
+
+/* ---------- series por músculo a la semana, por programa y nivel ---------- */
+function musculosHTML(items) { const niv = new Map(); items.forEach(([, r]) => { const k = lvlLabel(r); if (!niv.has(k)) niv.set(k, []); niv.get(k).push(r); }); const f1 = v => String(Math.round(v * 2) / 2).replace('.', ',');
+  const cs = [...niv.entries()].map(([k, l]) => [k, l, TLEnt.seriesSemana(l)]).filter(([, l, s]) => l.length <= 6 && Object.values(s.t).some(v => v)); if (!cs.length) return '';
+  return `<details class="card wk"><summary><span class="grow"><b>💪 Series por músculo a la semana</b></span><span class="muted">›</span></summary><div class="body">${cs.map(([k, l, s]) => { const mx = Math.max(20, ...Object.values(s.t));
+    return `<div style="display:grid;gap:6px">${cs.length > 1 ? `<b>${esc(k)}</b>` : ''}<div class="small muted">${l.length} ${l.length === 1 ? 'sesión' : 'sesiones'} a la semana</div>${TLEnt.MUS.map(m => `<div class="mus"><span class="small">${m}</span><div class="fin-b" style="margin:0"><i style="width:${100 * s.t[m] / mx}%;background:${s.t[m] > 20 ? 'var(--warn)' : s.t[m] >= 10 ? 'var(--ok)' : 'var(--muted)'}"></i></div><b class="num small">${f1(s.t[m])}</b></div>`).join('')}${s.sin.length ? `<div class="small muted">Sin contar: ${esc(s.sin.join(', '))}</div>` : ''}</div>`; }).join('')}
+    <p class="small muted" style="margin:0"><span class="fin-k" style="background:var(--muted)"></span>menos de 10 · <span class="fin-k" style="background:var(--ok)"></span>10 a 20, referencia para ganar músculo · <span class="fin-k" style="background:var(--warn)"></span>más de 20. Para salud o fuerza puede bastar con menos. Cuenta las series del bloque de fuerza; los músculos que solo ayudan suman media serie.</p></div></details>`; }
+
+/* ---------- ficha › Progreso: competencias, ritmos de running e historial del check-in ---------- */
+S.ent = {};
+async function entCargar(code) { const sb = window.__sb; if (!sb) return; const [c, r, e] = await Promise.all([sb.from('checkins').select('fecha,animo,zonas,nivel,nota').eq('alumno', code).gte('fecha', addDays(today(), -90)).order('fecha', { ascending: false }), sb.from('ritmos').select('metros,seg,fecha').eq('alumno', code).maybeSingle(), sb.from('eventos').select('id,fecha,titulo,detalle').or('alumno.eq.' + code + ',alumno.is.null').eq('tipo', 'Competencia').gte('fecha', today()).order('fecha')]);
+  S.ent[code] = { ck: c.data || [], rit: r.data || null, comp: e.data || [], err: !!(c.error || r.error || e.error) }; entPintar(code); }
+function entPintar(code) { const b = document.getElementById('pf-ent'); if (b && b.dataset.id === code) b.innerHTML = entHTML(code); }
+const faltan = f => { const d = diffDays(today(), f); return d === 0 ? '¡Es hoy!' : d === 1 ? 'Falta 1 día' : `Faltan ${d} días${d >= 14 ? ` · ${Math.floor(d / 7)} semanas` : ''}`; };
+function ritmosTabla(r) { const x = TLEnt.ritmos(Number(r.metros), r.seg); if (!x) return '<div class="small warn-t">Ese tiempo no calza con la distancia. Revísalo.</div>'; const m = TLEnt.mmss;
+  return `<div class="small">Ritmo umbral: <b style="font-size:18px">${m(x.umbral)}</b> por km</div><div class="list small">${x.zonas.map(([n, a, b, t]) => `<div class="li" style="padding:7px 0"><span class="grow"><b>${n}</b><span class="muted" style="display:block">${t}</span></span><b class="num">${m(a)}–${m(b)}</b></div>`).join('')}</div><div class="small muted">Equivale a: ${x.equiv.filter(q => !q[2]).map(([l, s]) => l + ' en ' + TLEnt.hms(s)).join(' · ')}. Es una estimación.</div>`; }
+function entHTML(code) { const d = S.ent[code]; if (!d) { entCargar(code); return '<div class="small muted">Cargando check-ins y ritmos…</div>'; }
+  const mol = d.ck.filter(ckMol), z = {}; mol.forEach(x => x.zonas.forEach(k => { z[k] = z[k] || { n: 0, u: x }; z[k].n++; })); const an = {}; d.ck.forEach(x => { if (x.animo) an[x.animo] = (an[x.animo] || 0) + 1; }); const od = '<option value="">Distancia</option>';
+  return `${d.err ? '<div class="notice">No se pudo cargar todo. Vuelve a abrir la ficha.</div>' : ''}
+    <div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>🏁 Competencias</b><button type="button" class="btn sm" data-act="comp-nueva" data-id="${esc(code)}">+ Agregar</button></div>${d.comp.length ? `<div class="list small">${d.comp.map(e => `<div class="li"><span class="grow"><b>${esc(e.titulo)}</b><span class="muted" style="display:block">${esc(fmtDY(e.fecha))}${e.detalle ? ' · ' + esc(e.detalle) : ''}</span></span><b>${faltan(e.fecha)}</b></div>`).join('')}</div>` : '<div class="small muted" style="margin-top:4px">Sin competencias. Si agregas una, el alumno ve la cuenta regresiva en su Agenda.</div>'}</div>
+    <div><b>🩹 Check-in</b> <span class="muted small">· últimos 90 días</span>${!d.ck.length ? '<div class="small muted" style="margin-top:4px">Aún no hace check-in en su app.</div>' : `<div class="small" style="margin-top:6px">${d.ck.length} check-in${d.ck.length === 1 ? '' : 's'}: ${Object.entries(an).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(CK_AN[k] || k)} <b>${n}</b>`).join(' · ')}</div>
+      ${mol.length ? `<div class="list small" style="margin-top:4px">${Object.entries(z).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<div class="li" style="padding:7px 0"><span class="grow"><b>${esc(k)}</b> <span class="muted">· última ${esc(fmtD(v.u.fecha))}, ${v.u.nivel || '–'}/10${v.u.nota ? ' «' + esc(v.u.nota) + '»' : ''}</span></span><b class="${v.n >= 3 ? 'crit-t' : ''}">${v.n} ${v.n === 1 ? 'vez' : 'veces'}</b></div>`).join('')}</div>` : '<div class="small muted">Sin molestias anotadas.</div>'}
+      <details class="small"><summary style="cursor:pointer;font-weight:600;padding:6px 0">Ver día por día</summary>${d.ck.map(x => `<div style="padding:4px 0">${esc(fmtD(x.fecha))} · ${esc(CK_AN[x.animo] || '—')}${ckMol(x) ? ' · 🩹 ' + esc(ckTxt(x)) : ''}</div>`).join('')}</details>`}</div>
+    <div><b>🏃 Ritmos de running</b>${d.rit ? `<div class="small muted">Con ${TLEnt.DIST.find(q => q[0] === Number(d.rit.metros))?.[1]} en ${TLEnt.hms(d.rit.seg)}, anotado el ${esc(fmtDY(d.rit.fecha))}</div>${ritmosTabla(d.rit)}` : '<div class="small muted" style="margin-top:4px">Pon un tiempo de carrera reciente y salen sus ritmos. Los verá en su app, en Progreso.</div>'}
+      <div class="tools" style="margin-top:8px"><select id="rt-d" aria-label="Distancia">${TLEnt.DIST.map(([v, l]) => `<option value="${v}" ${d.rit && Number(d.rit.metros) === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="text" id="rt-t" placeholder="Tiempo: 25:30" aria-label="Tiempo en minutos y segundos" style="width:140px"><button type="button" class="btn sm pri" data-act="rt-ok" data-id="${esc(code)}">Calcular</button></div></div>`; }
+async function ritmoGuardar(code) { const m = Number(val('rt-d')), s = TLEnt.aSeg(val('rt-t')); if (!s) { toast('Escribe el tiempo así: 25:30 o 1:52:10.', true); return; } if (s < 600 || s > 36000 || !TLEnt.ritmos(m, s)) { toast('Ese tiempo no calza con la distancia.', true); return; }
+  const { error } = await window.__sb.from('ritmos').upsert({ alumno: code, metros: m, seg: s, fecha: today(), updated_at: new Date().toISOString() }, { onConflict: 'alumno' }); if (error) { toast('No se pudo guardar: ' + error.message, true); return; } toast('Ritmos guardados ✓'); entCargar(code); }
+function compModal(code) { openModal('Competencia de ' + firstName(nombre(code)), `<label class="f">Nombre<input type="text" id="cp-n" maxlength="80" placeholder="Ej: XCO de Machalí"></label><div class="frow"><label class="f">Fecha<input type="date" id="cp-f" min="${today()}"></label><label class="f">Detalle (opcional)<input type="text" id="cp-d" maxlength="200" placeholder="Ej: 30 km, categoría Máster"></label></div><p class="small muted" style="margin:0">Le llega un aviso y ve la cuenta regresiva en su Agenda.</p>`, { onSubmit: () => { const n = val('cp-n'), f = val('cp-f'); if (!n) { toast('Ponle un nombre.', true); return false; } if (!f || f < today()) { toast('Elige una fecha de hoy en adelante.', true); return false; }
+    window.__sb.from('eventos').insert({ alumno: code, tipo: 'Competencia', fecha: f, titulo: n, detalle: val('cp-d') || null }).then(({ error }) => { toast(error ? 'No se pudo guardar: ' + error.message : 'Competencia agregada ✓', !!error); delete S.ent[code]; entPintar(code); }); } }); }
 VIEWS.mas = () => `
   <div class="vhead"><div><h1>Más</h1><p>Todo lo que no usas durante la clase.</p></div></div>
   <div class="mas-grid">
@@ -1900,6 +1991,7 @@ function riesgo(a) {
 }
 
 VIEWS.pagos = () => {
+  if (S.ui.pagosVista === 'finanzas') return finanzasHTML();
   const mes = S.ui.pagosMes, q = norm(S.ui.pagosQ), F = S.ui.pagosF;
   const rows = [];
   for (const a of S.alumnos.values()) for (const p of (a.planes||[])) if (p.mes === mes) rows.push({a, p});
@@ -1924,6 +2016,7 @@ VIEWS.pagos = () => {
     <div><h1>Pagos</h1><p>Planes asignados en ${esc(fmtMes(mes))}.</p></div>
     <div class="tools"><input type="month" id="p-mes" value="${mes}" aria-label="Mes a revisar"><button class="btn pri" data-act="abrir-mes">Abrir ${esc(fmtMes(mes))}</button><button class="btn" data-act="exportar-csv">Exportar CSV</button></div>
   </div>
+  ${pagosTabs('cobros')}
   <section class="kpis">
     <div class="card kpi"><div class="l">Monto acordado ${ojoMontos()}</div><div class="v">${mClp(acordado)}</div><div class="s">${rows.length} planes del mes</div></div>
     <div class="card kpi"><div class="l">Recibido ${ojoMontos()}</div><div class="v">${mClp(recibido)}</div><div class="s">Abonos registrados</div></div>
@@ -1993,6 +2086,7 @@ VIEWS.workouts = () => {
         <div class="body">${rutinaBody(r)}${r.guia ? `<p class="small muted" style="margin:0">${esc(r.guia)}</p>` : ''}${progHTML(r)}
           <div class="tools"><button class="btn sm" data-act="editar-wk" data-id="${esc(id)}">Editar</button><button class="btn sm" data-act="duplicar-wk" data-id="${esc(id)}">Duplicar</button></div></div>
       </details>`).join('')}
+      ${q || N !== 'todos' ? '' : musculosHTML(items)}
     </section>`).join('')
   : `<div class="card empty">${S.rutinas.size ? 'Ninguna rutina coincide.' : 'Aún no hay rutinas. Crea la primera con “Crear workout”.'}</div>`}`;
 };
@@ -2431,7 +2525,7 @@ async function nuResumen() { if (S.nuRes || S.nuResCargando || !window.__sb) ret
     S.nuRes = m; } catch (_) { S.nuRes = new Map(); } S.nuResCargando = false; if (S.view === 'alumnos' || S.view === 'inicio') render(); }
 const nuPill = code => { const r = S.nuRes && S.nuRes.get(code); if (r == null) return ''; if (r.revisar) return ` <button type="button" class="pill" data-act="nu-ir" data-id="${esc(code)}" title="Eligió objetivo: revisa y envía su pauta" style="background:var(--warn-soft);color:var(--warn);border:0;cursor:pointer">🥗 pauta por revisar ›</button>`;
   const x = r.dias; return ` <span class="pill" title="Nutrición: días registrados en los últimos 7" style="background:${x >= 5 ? 'var(--ok-soft)' : x >= 3 ? 'var(--warn-soft)' : 'var(--crit-soft)'};color:${x >= 5 ? 'var(--ok)' : x >= 3 ? 'var(--warn)' : 'var(--crit)'}">🥗 ${x}/7</span>`; };
-function fichaAlumno(code, tabIni) {
+function fichaAlumno(code, tabIni) { if (code) delete S.ent[code];
   const isNew = !code;
   const a = isNew ? {codigo: nextCode(), nombre:'', estado:'activo', telefono:'', notas:'', clases:8, bloques:[], planes:[]} : clone(S.alumnos.get(code));
   if (!a) return;
@@ -2955,6 +3049,7 @@ function progresoHTML(a, {cuerpo = true} = {}) {
     ${(() => { const pg = progEstado(a, today()); const rid = pg && !pg.terminado ? pg.next[0] : ''; const rut = rid ? S.rutinas.get(rid) : null; const ejs = rut ? ejsDe(rut) : []; if (!ejs.length) return '';
       return `<div><b>Próxima sesión · carga sugerida</b> <span class="muted small">· ${esc(rut.tipo || 'Rutina')} · semana ${Math.min(pg.semana, pg.total)}</span>
       <div class="list small" style="margin-top:4px">${ejs.map(e => `<div class="li"><span class="grow"><b>${esc(limpiarEj(e.n))}</b> <span class="muted">· ${esc(e.d)}</span>${sugLineP(sugP(a.codigo, today(), '99:99', e, rut))}</span></div>`).join('')}</div></div>`; })()}
+    <div id="pf-ent" data-id="${esc(code)}">${entHTML(code)}</div>
     <div><b>Récords recientes</b>
       <div class="list small" style="margin-top:4px">${prs.slice(0, 6).map(x => `<div class="li"><span class="grow"><b>${esc(x.n)}</b> <span class="muted num">· ${fmtDY(x.f)}</span></span><span class="num">${esc(fmtSet(x.prev))} → <b>${esc(fmtSet(x))}</b></span><span class="pr">🏆 PR</span></div>`).join('') || '<div class="muted">Aún sin récords. Aparecen solos cuando supera su mejor carga anotada.</div>'}</div></div>
     <div><b>Cargas por ejercicio</b> <span class="muted small">· serie más pesada de cada sesión</span>
@@ -3813,11 +3908,19 @@ document.addEventListener('click', e => {
     case 'p-f': S.ui.pagosF = el.dataset.v; S.ui.pagosQ = ''; S.ui.pagosFoco = null; render(); break;
     case 'p-ir': S.ui.pagosF = el.dataset.v; S.ui.pagosQ = ''; S.ui.pagosFoco = null; if (S.view === 'pagos') render(); break;
     case 'ir-pago': { const a = S.alumnos.get(id); if (!a) break; if (!$('#modal').hidden) closeModal(); const pl = (a.planes||[]).find(x => x.id === el.dataset.p) || planActual(a);
-      if (pl?.mes) S.ui.pagosMes = pl.mes; S.ui.pagosQ = a.nombre; S.ui.pagosF = 'todos'; S.ui.pagosFoco = a.codigo;
+      if (pl?.mes) S.ui.pagosMes = pl.mes; S.ui.pagosQ = a.nombre; S.ui.pagosF = 'todos'; S.ui.pagosVista = 'cobros'; S.ui.pagosFoco = a.codigo;
       if (S.view === 'pagos') { render(); window.scrollTo({top:0}); } else location.hash = '#pagos'; break; }
     case 'sc-mas': { const k = el.dataset.k; S.ui.scMas = S.ui.scMas || {}; S.ui.scMas[k] = !S.ui.scMas[k]; render(); break; }
     case 'compacto': { try { localStorage.setItem('tl-compacto', vistaCompacta() ? '0' : '1'); } catch (_) {} render(); break; }
     case 'ver-ck': ckModal(); break;
+    case 'pg-vista': S.ui.pagosVista = el.dataset.v; if (el.dataset.v === 'finanzas') cargarGastos(); render(); break;
+    case 'fin-mes': { const n = mesMas(S.ui.finMes || today().slice(0, 7), Number(el.dataset.v)); if (n <= today().slice(0, 7)) S.ui.finMes = n; render(); break; }
+    case 'fin-nuevo': gastoModal(); break;
+    case 'fin-edit': gastoModal(id); break;
+    case 'fin-del': gastoBorrar(id); break;
+    case 'rend-todo': S.ui.rendTodo = !S.ui.rendTodo; render(); break;
+    case 'comp-nueva': compModal(id); break;
+    case 'rt-ok': ritmoGuardar(id); break;
     case 'ad-si': case 'ad-no': case 'ad-deshacer': adAccion(act, el.dataset.k); break;
     case 'abrir-sol': { const b = document.getElementById('tl-sol'); if (b) b.click(); break; }
     case 'a-chip': S.ui.alumnosF = el.dataset.v; S.ui.alumnosQ = ''; if (S.view === 'alumnos') render(); else location.hash = '#alumnos'; break;
@@ -4013,7 +4116,7 @@ async function cpDesactivar() { const s = await (await cpReg()).pushManager.getS
   if (s) await window.__sb.rpc('borrar_push_coach', { p_endpoint: s.endpoint });
   S.cpush = false; toast('Avisos de asistencia desactivados'); schedule(); }
 /* ---------- Inicio: lo próximo en la agenda de alumnos (7 días) ---------- */
-const EV_ICO = { 'Reunión': '👥', 'Evaluación': '📋', 'Nutrición': '🥗', 'Documento': '📄', 'Actividad': '🏃', 'Evento': '⭐', 'Otro': '📌' };
+const EV_ICO = { 'Competencia': '🏁', 'Reunión': '👥', 'Evaluación': '📋', 'Nutrición': '🥗', 'Documento': '📄', 'Actividad': '🏃', 'Evento': '⭐', 'Otro': '📌' };
 /* clases que los alumnos agendaron (agenda libre o recuperación) o cancelaron desde su app */
 let apAbierta = null; // null: se abre sola si hay algo nuevo (últimas 24 h)
 document.addEventListener('toggle', e => { if (e.target.id === 'ap-card') apAbierta = e.target.open; }, true);

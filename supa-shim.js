@@ -450,9 +450,9 @@
   }
 
   /* ---------- agenda de alumnos: reuniones, evaluaciones, nutrición, documentos ---------- */
-  const TIPOS = ['Reunión', 'Evaluación', 'Nutrición', 'Documento', 'Actividad', 'Evento', 'Otro'];
-  const TICO = { 'Reunión': '👥', 'Evaluación': '📋', 'Nutrición': '🥗', 'Documento': '📄', 'Actividad': '🏃', 'Evento': '⭐', 'Otro': '📌' };
-  const TEJ = { 'Reunión': 'Ej: Reunión de objetivos', 'Evaluación': 'Ej: Evaluación InBody', 'Nutrición': 'Ej: Tu pauta de alimentación', 'Documento': 'Ej: Programa de 8 semanas', 'Actividad': 'Ej: Hiking grupal', 'Evento': 'Ej: Competencia Titanium', 'Otro': 'Ej: Recordatorio' };
+  const TIPOS = ['Reunión', 'Evaluación', 'Nutrición', 'Documento', 'Actividad', 'Competencia', 'Evento', 'Otro'];
+  const TICO = { 'Reunión': '👥', 'Evaluación': '📋', 'Nutrición': '🥗', 'Documento': '📄', 'Actividad': '🏃', 'Competencia': '🏁', 'Evento': '⭐', 'Otro': '📌' };
+  const TEJ = { 'Reunión': 'Ej: Reunión de objetivos', 'Evaluación': 'Ej: Evaluación InBody', 'Nutrición': 'Ej: Tu pauta de alimentación', 'Documento': 'Ej: Programa de 8 semanas', 'Actividad': 'Ej: Hiking grupal', 'Competencia': 'Ej: XCO de Machalí', 'Evento': 'Ej: Competencia Titanium', 'Otro': 'Ej: Recordatorio' };
   const escA = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const AGCSS = `
 #tl-agb{transition:transform .25s,opacity .25s,width .2s,padding .2s}#tl-agb.mini{width:48px;padding:0;justify-content:center}#tl-agb.mini .tx{display:none}#tl-agb.fuera{transform:translateY(90px);opacity:0;pointer-events:none}

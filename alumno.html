@@ -254,6 +254,7 @@ body.con-rest{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="alimentos.js?v=20261202a"></script>
 <script src="nutri-calc.js?v=20261202zq"></script>
 <script src="sug-carga.js?v=20261125a"></script>
+<script src="entreno.js?v=20261230a"></script>
 <script>
 (async () => {
 const sb = window.__sb;
@@ -457,6 +458,7 @@ async function load() {
     sb.from('tecnica').select('id,nombre,patron,claves,video,orden').order('orden'),
     sb.from('mensajes').select('id,titulo,cuerpo,enviado_at').not('enviado_at', 'is', null).gte('enviado_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('enviado_at', { ascending: false }).limit(5),
   ]);
+  try { const { data: rt } = await sb.from('ritmos').select('metros,seg,fecha').eq('alumno', codigo).maybeSingle(); S.ritmo = rt || null; } catch (_) {}
   if (S.ckListo) await ckCargar();
   S.mensajes = msj?.data || []; S.hechas = new Map((ah?.data || []).map(r => [String(r.evento), r]));
   S.tec = (tq?.data || []).map(t => { try { return Object.assign({}, t, { re: new RegExp(t.patron, 'i') }); } catch (_) { return null; } }).filter(Boolean);
@@ -1273,6 +1275,20 @@ S.ckListo = true; await ckCargar(); // la primera carga de datos ocurre antes de
 // avance del programa (se muestra en Agenda)
 function progCard() { const pe = progEstado(); if (!pe) return ''; const sem = Math.min(pe.semana, pe.total);
   return `<section class="card prg"><div class="row small"><b>Tu programa</b><span class="muted">${pe.semana > pe.total ? pe.total + ' semanas completas ✓' : 'Semana ' + sem + ' de ' + pe.total}</span></div><div class="sg" aria-hidden="true">${Array.from({ length: Math.min(16, pe.total) }, (_, i) => `<i class="${i < sem * Math.min(16, pe.total) / pe.total ? 'o' : ''}"></i>`).join('')}</div></section>`; }
+// cuenta regresiva a la próxima competencia (Agenda)
+function compCard() { const t = today(); const l = S.eventos.filter(e => e.tipo === 'Competencia' && e.fecha >= t).slice(0, 2); return l.map(e => { const d = diffDays(t, e.fecha);
+  return `<button class="card prg" data-evid="${esc(e.id)}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><div style="text-align:center;min-width:56px"><div class="disp" style="font-size:34px;line-height:1;color:var(--red-t)">${d === 0 ? '¡Hoy!' : d}</div>${d ? `<div class="small muted">día${d === 1 ? '' : 's'}</div>` : ''}</div><div style="min-width:0"><b>🏁 ${esc(e.titulo)}</b><div class="small muted">${esc(fmtD(e.fecha))}${d >= 14 ? ' · ' + Math.floor(d / 7) + ' semanas para prepararte' : ''}</div></div></button>`; }).join(''); }
+// ritmos de running (Progreso): solo a quien corre o ya tiene un tiempo anotado
+const corre = () => !!S.ritmo || (S.perfil?.deportes || []).some(d => /running|trail/i.test(d));
+function ritmosCard() { if (!corre()) return ''; const r = S.ritmo, x = r && TLEnt.ritmos(Number(r.metros), r.seg), m = TLEnt.mmss; const ed = S.rtEdit || !x;
+  return `<section class="card" id="rt-card"><div class="row"><h2>🏃 Tus ritmos</h2>${x && !ed ? '<button class="chip" data-rt="edit">Cambiar</button>' : ''}</div>
+    ${x ? `<div class="small muted">Con ${TLEnt.DIST.find(q => q[0] === Number(r.metros))?.[1]} en ${TLEnt.hms(r.seg)}</div><div><span class="disp" style="font-size:36px">${m(x.umbral)}</span> <span class="small muted">por km · tu ritmo umbral</span></div>
+    ${x.zonas.map(([n, a, b, t]) => `<div class="row" style="border-top:1px solid var(--line);padding-top:8px;align-items:flex-start"><div><b>${n}</b><div class="small muted">${t}</div></div><b style="white-space:nowrap">${m(a)}–${m(b)}</b></div>`).join('')}
+    <div class="small muted">Tiempos parecidos: ${x.equiv.filter(q => !q[2]).map(([l, s]) => l + ' en ' + TLEnt.hms(s)).join(' · ')}. Son estimaciones para orientarte.</div>` : '<div class="small muted">Pon el tiempo de una carrera o test reciente y te damos tus ritmos para entrenar.</div>'}
+    ${ed ? `<div class="grid2"><label class="field">Distancia<select id="rt-d">${TLEnt.DIST.map(([v, l]) => `<option value="${v}" ${r && Number(r.metros) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Tiempo<input id="rt-t" autocomplete="off" placeholder="25:30"></label></div><button class="btn pri" data-rt="ok">Calcular mis ritmos</button>` : ''}</section>`; }
+document.addEventListener('click', async ev => { const b = ev.target.closest('[data-rt]'); if (!b) return; if (b.dataset.rt === 'edit') { S.rtEdit = true; return render(true); }
+  const m = Number(document.getElementById('rt-d').value), s = TLEnt.aSeg(document.getElementById('rt-t').value); if (!s) return toast('Escribe el tiempo así: 25:30 o 1:52:10'); if (s < 600 || s > 36000 || !TLEnt.ritmos(m, s)) return toast('Ese tiempo no calza con la distancia');
+  b.disabled = true; const fila = { alumno: codigo, metros: m, seg: s, fecha: today(), updated_at: new Date().toISOString() }; let error; try { ({ error } = await sb.from('ritmos').upsert(fila, { onConflict: 'alumno' })); } catch (e) { error = e; } b.disabled = false; if (error) return toast('No se pudo guardar. Revisa tu conexión.'); S.ritmo = fila; S.rtEdit = false; render(true); toast('Ritmos listos ✓'); });
 const V = {};
 V.onl = () => vOnl(); // inicio online (definido arriba, junto al onboarding)
 const TL_LOGO = '<svg class="brand" viewBox="123 138 2331 461" role="img" aria-label="Titanium Sport Center"><path fill="#ea203a" fill-rule="evenodd" d="M480,198 393,198 393,534 512,431 512,323 478,352 478,415 431,456 427,457 427,233 453,232 478,288 478,308 512,279ZM160,198 123,285 213,363 213,456 210,457 162,415 162,352 128,323 128,431 247,534 247,342 165,271 183,232 212,232 213,279 247,308 247,198ZM2390,481 2390,559 2406,559 2407,531 2411,531 2432,559 2452,559 2433,532 2443,524 2448,514 2448,501 2445,494 2437,486 2428,482ZM2406,497 2408,495 2418,495 2427,498 2432,506 2430,513 2422,519 2407,519ZM2241,481 2240,558 2292,559 2291,545 2257,544 2258,527 2283,527 2283,513 2257,512 2257,496 2292,495 2292,482ZM2084,481 2083,495 2103,495 2105,497 2105,559 2121,559 2121,497 2123,495 2143,495 2142,481ZM1767,481 1767,559 1818,559 1818,545 1783,544 1783,529 1785,527 1809,527 1809,513 1783,512 1783,497 1785,495 1818,495 1818,481ZM1319,481 1319,495 1340,496 1340,559 1357,559 1357,496 1378,495 1378,481ZM1162,481 1161,558 1178,558 1177,535 1179,531 1183,531 1203,559 1223,559 1205,533 1219,516 1220,503 1216,493 1205,484 1199,482ZM1178,496 1189,495 1197,497 1203,504 1201,514 1193,519 1179,519 1177,514ZM861,482 821,482 821,559 837,559 838,536 862,534 871,529 879,520 881,514 879,497 873,489ZM837,497 839,495 858,497 865,506 863,515 854,521 839,521 837,519ZM1916,480 1916,559 1933,558 1934,516 1985,560 1985,481 1969,481 1969,523 1967,524ZM1621,483 1609,490 1602,497 1596,508 1594,523 1599,539 1614,554 1626,559 1643,560 1662,554 1668,548 1658,539 1644,545 1632,545 1621,540 1613,531 1611,515 1614,508 1627,497 1642,495 1657,502 1668,491 1657,484 1635,480ZM1016,480 1000,484 988,492 982,499 976,514 976,527 984,544 994,553 1008,559 1025,560 1042,555 1056,543 1063,529 1063,512 1055,496 1046,488 1034,482ZM1008,497 1015,495 1031,497 1045,510 1047,516 1046,528 1035,541 1025,545 1014,545 1006,542 996,533 992,522 993,513 997,506ZM693,480 685,482 675,489 670,499 670,509 678,520 703,530 707,537 698,545 690,544 685,537 669,540 674,551 680,556 687,559 700,560 713,555 719,549 723,541 723,532 714,520 692,512 688,509 686,503 694,495 702,497 706,503 719,501 721,497 712,485 703,481Z"/><path fill="#cbcbcb" fill-rule="evenodd" d="M516,138 333,138 333,539 320,554 307,539 307,138 124,138 160,172 273,173 273,557 320,598 367,557 367,173 479,172ZM1261,139 1115,407 1172,407 1192,369 1331,369 1352,407 1408,407ZM1262,239 1307,325 1217,326 1216,323ZM2173,138 2173,407 2225,407 2226,271 2312,368 2400,271 2401,407 2453,407 2453,138 2313,293ZM1873,138 1873,308 1881,343 1896,368 1914,385 1931,395 1953,403 1976,407 2009,407 2027,404 2049,397 2073,383 2090,366 2100,350 2110,317 2111,139 2059,139 2059,308 2056,322 2046,340 2031,354 2012,362 1982,364 1965,360 1949,351 1935,336 1928,322 1925,308 1925,138ZM1751,138 1751,407 1803,407 1803,138ZM1440,138 1440,407 1492,407 1493,248 1681,407 1681,138 1629,184 1628,300ZM939,138 940,181 1020,182 1020,407 1072,407 1072,182 1151,181 1151,138ZM846,138 846,407 898,407 898,138ZM625,138 580,181 669,182 669,407 721,407 721,182 800,181 800,138Z"/></svg>';
@@ -2034,7 +2050,7 @@ V.progreso = () => {
   return `<h1>${tab === 'cuerpo' && S.evalFirst ? 'Mis evaluaciones' : 'Mi progreso'}</h1>
   ${S.pdet && tab === 'entreno' ? '' : resumen}
   <div class="seg" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-ptab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
-  ${tab === 'entreno' ? entreno : tab === 'cuerpo' ? inbCard + medCard : fotosCard}`;
+  ${tab === 'entreno' ? (S.pdet ? '' : ritmosCard()) + entreno : tab === 'cuerpo' ? inbCard + medCard : fotosCard}`;
 };
 /* Progreso · Entreno: récords reales, fuerza estimada, tarjetas por ejercicio y detalle */
 const e1rm = x => x.t != null ? x.t : (x.kg || 0) * (x.r > 1 && x.r <= 15 ? 1 + x.r / 30 : 1);
@@ -2140,7 +2156,7 @@ function proximoHTML() { const t = today(); const pred = prediccion(); const it 
     return `<button class="nx c${x.tag ? ' tg-' + x.tag.c : ''}" data-goday="${x.f}">${badge}<span>${x.tag ? `<span class="tg ${x.tag.c}">${esc(x.tag.t)}</span>` : ''}<b>🏋️ ${esc(x.tit)}</b><span class="small muted">${esc(horaTxt(x.h))} · ${esc(x.sub)}</span></span><span class="chev" aria-hidden="true">›</span></button>`; };
   return `<section class="card"><span class="eyebrow">Lo que viene</span>
     ${lst.length ? `<div style="display:grid;gap:8px">${lst.map(fila).join('')}</div>` : '<div class="small muted">No tienes clases ni actividades en los próximos días.</div>'}</section>`; }
-const EVI = { 'Reunión': '👥', 'Evaluación': '📋', 'Actividad': '🏃', 'Evento': '⭐', 'Nutrición': '🥗', 'Documento': '📄', 'Otro': '📌' };
+const EVI = { 'Competencia': '🏁', 'Reunión': '👥', 'Evaluación': '📋', 'Actividad': '🏃', 'Evento': '⭐', 'Nutrición': '🥗', 'Documento': '📄', 'Otro': '📌' };
 // color por tipo (y en Actividad, por deporte) para distinguirlas de un vistazo
 const evColor = e => { const t = String(e?.titulo || '').toLowerCase();
   if (e?.tipo === 'Actividad') return /yoga|movilidad|estir|pilates/.test(t) ? '#b48cff' : /bici|mtb|ciclis|rodillo|🚴/.test(t) ? '#2fd0c4' : /run|trote|rodaje|series|carrera|🏃|trek|cerro/.test(t) ? '#ff8a3d' : '#4da3ff';
@@ -2368,7 +2384,7 @@ V.agenda = () => {
   return `<div class="row" style="align-items:center"><h1>Agenda</h1>${S.dia !== t ? '<button class="chip" data-hoy="1">Hoy</button>' : ''}</div>
   <div class="wknav"><button data-wk="-7" aria-label="Semana anterior" ${S.wk <= AGENDA_DESDE ? 'disabled style="opacity:.25;cursor:default"' : ''}>‹</button><b class="small">${esc(titulo)}</b><button data-wk="7" aria-label="Semana siguiente">›</button></div>
   ${weekStrip(S.wk, S.dia, 'data-dia')}
-  ${progCard()}
+  ${progCard()}${compCard()}
 
   <div class="eyebrow">${esc(longD(S.dia))}</div>
   ${items.length || evs.length ? [...items.map(x => ({ k: x.h, html: card(x) })), ...evs.map(e => ({ k: e.hora || '00:00', html: evHTML(e) }))].sort((a, b) => a.k.localeCompare(b.k)).map(x => x.html).join('') : `<div class="card"><div class="muted">${S.dia < t ? 'No tuviste clase este día.' : (ONL() ? 'No tienes nada agendado este día. Si quieres entrenar, tu próxima sesión está en «Entreno».' : 'No tienes nada agendado este día. ¡Descansa o muévete libre!')}</div></div>`}`;
