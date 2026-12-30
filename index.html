@@ -236,7 +236,7 @@ tr.click{cursor:pointer}
 .ser-row input{width:100%;padding:9px 6px;text-align:center;font-variant-numeric:tabular-nums}
 .ser-row .sn{text-align:center;font-weight:700;color:var(--muted)}
 .ser-row .btn{justify-content:center;padding:7px 0}
-.cbp-b{gap:4px;white-space:nowrap;overflow:hidden;color:var(--muted)}.cbp-b.on{color:var(--fg);border-color:var(--red)}.cb-band{forced-color-adjust:none;display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.cb-band.b1{background:#e5484d}.cb-band.b2{background:#000;border:1px solid #bbb}.cb-band.b3{background:#8e4ec6}.cb-band.b4{background:#30a46c}.cb-band.b5{background:#3f8cff}.cb-band.b6{width:14px;height:14px;border:1px solid #8a5a22;background:radial-gradient(circle at 28% 30%,#2a1608 0 17%,transparent 19%),radial-gradient(circle at 72% 26%,#2a1608 0 14%,transparent 16%),radial-gradient(circle at 52% 60%,#2a1608 0 18%,transparent 20%),radial-gradient(circle at 20% 74%,#2a1608 0 13%,transparent 15%),radial-gradient(circle at 82% 74%,#2a1608 0 14%,transparent 16%),#d9a04e}.cbg5 [data-cbv=b6]{grid-column:1/-1}.cbg5 .btn{padding:0 4px;min-width:0}
+.imp{display:flex;align-items:center;gap:8px;margin:6px 0}.imp .btn{min-height:40px;min-width:80px;justify-content:center;text-align:center}.imp .btn.on{background:var(--red);border-color:var(--red);color:#fff}.cbp-b{gap:4px;white-space:nowrap;overflow:hidden;color:var(--muted)}.cbp-b.on{color:var(--fg);border-color:var(--red)}.cb-band{forced-color-adjust:none;display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.cb-band.b1{background:#e5484d}.cb-band.b2{background:#000;border:1px solid #bbb}.cb-band.b3{background:#8e4ec6}.cb-band.b4{background:#30a46c}.cb-band.b5{background:#3f8cff}.cb-band.b6{width:14px;height:14px;border:1px solid #8a5a22;background:radial-gradient(circle at 28% 30%,#2a1608 0 17%,transparent 19%),radial-gradient(circle at 72% 26%,#2a1608 0 14%,transparent 16%),radial-gradient(circle at 52% 60%,#2a1608 0 18%,transparent 20%),radial-gradient(circle at 20% 74%,#2a1608 0 13%,transparent 15%),radial-gradient(circle at 82% 74%,#2a1608 0 14%,transparent 16%),#d9a04e}.cbg5 [data-cbv=b6]{grid-column:1/-1}.cbg5 .btn{padding:0 4px;min-width:0}
 .cbsh{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.cbsh .cbp{width:100%;max-width:440px;background:var(--bg,#111);border:1px solid var(--red,#c00);border-radius:16px;padding:16px;display:grid;gap:10px}.cbsh .cbg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cbsh .cbg5{grid-template-columns:repeat(5,1fr)}.cbsh .btn{justify-content:center;gap:6px;min-height:44px}
 .ses-blq{display:grid;gap:6px;background:var(--sunk);border-radius:8px;padding:10px 12px}
 .ses-blq h4{margin:0;font-size:14px}
@@ -1495,7 +1495,11 @@ function vivoInfo(f, hora, code, rut, r) {
   return {txt, al};
 }
 const valE = x => x.kg != null ? x.kg : x.t != null ? x.t : null;
-const fmtSetC = x => x.t != null ? x.t + ' s' : x.b != null ? 'banda ' + (BANDAS_P[x.b] || x.b) + (x.r != null ? ' × ' + x.r : '') : (x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '') + (x.r != null ? (x.kg != null ? ' × ' : '') + x.r + (x.kg != null ? '' : ' reps') : '');
+// leñador y variantes: el peso puede ser con disco (im = 1) o con balón (im = 2)
+const IMP_RE = /le[ñn]ador|wood ?chop/i, IMP_NO = /\bbandas?\b|polea|cable|landmine|mancuerna|kettlebell|\bkb\b/i;
+const llevaImp = n => IMP_RE.test(n || '') && !IMP_NO.test(n || '');
+const IMPL = ['', 'disco', 'balón'];
+const fmtSetC = x => x.t != null ? x.t + ' s' : x.b != null ? 'banda ' + (BANDAS_P[x.b] || x.b) + (x.r != null ? ' × ' + x.r : '') : (x.kg != null ? String(x.kg).replace('.', ',') + ' kg' + (x.im ? ' ' + IMPL[x.im] : '') : '') + (x.r != null ? (x.kg != null ? ' × ' : '') + x.r + (x.kg != null ? '' : ' reps') : '');
 function ejsDe(rut) {
   const bs = rut?.bloques || [];
   let src = bs.filter(b => /bloque b/i.test(b.titulo || ''));
@@ -1541,7 +1545,7 @@ function cargasDe(code) { // [{f,h,n,kg,r}] más reciente primero
   return out.sort((a, b) => (b.f + b.h).localeCompare(a.f + a.h));
 }
 const BANDAS_P = ['', 'roja', 'negra', 'morada', 'verde', 'azul', 'animal print']; // 1–5: de la más delgada a la más gruesa · 6: animal print, aparte
-const fmtSet = x => x.t != null ? x.t + ' s' : x.b != null ? ['banda ' + (BANDAS_P[x.b] || x.b), x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ') : [x.kg != null ? String(x.kg).replace('.', ',') + ' kg' : '', x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ');
+const fmtSet = x => x.t != null ? x.t + ' s' : x.b != null ? ['banda ' + (BANDAS_P[x.b] || x.b), x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ') : [x.kg != null ? String(x.kg).replace('.', ',') + ' kg' + ((x.im || x.sets?.find(z => z?.im)?.im) ? ' ' + IMPL[x.im || x.sets.find(z => z?.im).im] : '') : '', x.r != null ? '× ' + x.r : ''].filter(Boolean).join(' ');
 const setsOf = x => x?.sets?.length ? x.sets.map(s => s || {}) : (x && (x.kg != null || x.r != null) ? [{kg: x.kg ?? null, r: x.r ?? null}] : x && x.t != null ? [{t: x.t}] : []);
 const fmtSets = x => { const ss = setsOf(x).filter(s => s.kg != null || s.r != null || s.t != null || s.b != null); return ss.length > 1 ? ss.map(s => s.t != null ? s.t + ' s' : s.b != null ? 'banda ' + (BANDAS_P[s.b] || s.b) + '×' + (s.r ?? '–') : (s.kg != null ? String(s.kg).replace('.', ',') : '–') + '×' + (s.r ?? '–')).join(' · ') : fmtSet(x); };
 // carga sugerida (misma regla que la app del alumno, en sug-carga.js): última vez que hizo ese ejercicio antes de f|hora
@@ -1569,7 +1573,13 @@ function abrirCB(k, n, i) { document.getElementById('cbsh')?.remove(); const sh 
     if (v === 'libre') return poner(null, null); if (v[0] === 'b') return poner(Number(v.slice(1)), null); if (v[0] === 'k') return poner(null, Number(v.slice(1)));
     const x = Number((sh.querySelector('#cb-otro').value || '').trim().replace(',', '.')); if (x) poner(null, x); });
   document.body.appendChild(sh); }
+const impP = (k, n) => { const [f, h, code] = k.split('|'); const de = ss => (ss || []).find(z => z && z.im)?.im;
+  return S.ui.imp?.[k + '|' + n] || de((rec(f, h, code).ej || []).find(x => x.n === n)?.sets) || de(prevRecP(code, n, f + '|' + h)?.sets) || (/disco/i.test(n) ? 1 : 2); };
+function setImp(k, n, v) { const [f, h, code] = k.split('|'); (S.ui.imp = S.ui.imp || {})[k + '|' + n] = v;
+  const ej = clone(rec(f, h, code).ej || []); const x = ej.find(o => o.n === n); const ss = (x?.sets || []).filter(z => z && z.kg != null);
+  if (ss.length) { ss.forEach(z => { z.im = v; }); delete S.ui.imp[k + '|' + n]; patchDia(f, h, code, {ej}); } else render(); }
 function setSerie(k, n, i, patch) {
+  const im = llevaImp(n) ? impP(k, n) : null;
   const [f, h, code] = k.split('|');
   const ej = clone(rec(f, h, code).ej || []);
   let x = ej.find(o => o.n === n); if (!x) { x = {n}; ej.push(x); }
@@ -1578,6 +1588,7 @@ function setSerie(k, n, i, patch) {
   for (const fld in patch) { const v = patch[fld]; if (v == null || v === '' || isNaN(v)) delete sets[i][fld]; else sets[i][fld] = Number(v); }
   const lleno = s => s.kg != null || s.r != null || s.t != null || s.b != null;
   while (sets.length && !lleno(sets[sets.length - 1])) sets.pop();
+  if (im) { sets.forEach(s => { if (s.kg != null) s.im = im; }); if (S.ui.imp && sets.some(s => s.im)) delete S.ui.imp[k + '|' + n]; }
   const ok = sets.filter(lleno);
   delete x.kg; delete x.r; delete x.s; delete x.sets; delete x.t;
   if (ok.length) {
@@ -1614,6 +1625,7 @@ function cargasHTML(f, hora, code, key, rut, r) {
       const pr = b && c.kg != null && (c.kg > b.kg || (c.kg === b.kg && (c.r || 0) > (b.r || 0)));
       return `<div class="ej-blk">
       <div class="ej-n">${esc(e.n)}${pr ? '<span class="pr">🏆 Récord</span>' : ''}<span class="d">${esc(e.d)}</span>${sugLineP(sugP(code, f, hora, e, rut))}</div>${c.c ? `<div class="small" style="color:var(--muted);font-style:italic">💬 ${esc(c.c)}</div>` : ''}
+      ${llevaImp(e.n) && !esTiempo(e.n, e.d) ? `<div class="imp" role="group" aria-label="Disco o balón"><span class="small muted">Peso con</span>${[1, 2].map(v => `<button type="button" class="btn sm${impP(key, e.n) === v ? ' on' : ''}" data-act="imp" data-k="${esc(key)}" data-n="${esc(e.n)}" data-v="${v}" aria-pressed="${impP(key, e.n) === v}">${v === 1 ? 'Disco' : 'Balón'}</button>`).join('')}</div>` : ''}
       ${esTiempo(e.n, e.d) ? `<div class="ser-row h"><span>Serie</span><span style="grid-column:span 2">segundos</span><span></span></div>${Array.from({length: nS}, (_, j) => { const s = sets[j] || {}, ls = lsets[j]; return `
       <div class="ser-row"><span class="sn num">${j + 1}</span><input type="text" inputmode="numeric" style="grid-column:span 2" id="tt-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="t" value="${s.t != null ? esc(s.t) : ''}" placeholder="${ls?.t != null ? esc(ls.t) : 'seg'}" aria-label="segundos serie ${j + 1} ${esc(e.n)}"><span></span></div>`; }).join('')}` : esSalto(e.n) ? `<div class="ser-row h"><span>Serie</span><span style="grid-column:span 2">reps</span><span></span></div>${Array.from({length: nS}, (_, j) => { const s = sets[j] || {}, ls = lsets[j]; return `
       <div class="ser-row"><span class="sn num">${j + 1}</span><input type="text" inputmode="numeric" style="grid-column:span 2" id="rp-${kid}-${i}-${j}" data-act="ser" data-k="${esc(key)}" data-n="${esc(e.n)}" data-i="${j}" data-field="r" value="${s.r != null ? esc(s.r) : ''}" placeholder="${ls?.r != null ? esc(ls.r) : 'reps'}" aria-label="reps serie ${j + 1} ${esc(e.n)}"><span></span></div>`; }).join('')}` : `
@@ -3888,6 +3900,7 @@ document.addEventListener('click', e => {
     case 'st-open': { const k = el.dataset.k, was = !!(S.ui.stOpen || {})[k]; if (S.ui.stTab) delete S.ui.stTab[k]; if (S.ui.scMas) delete S.ui.scMas[k]; if (was) delete S.ui.stOpen[k]; else abrirFicha(k); render(); if (!was) requestAnimationFrame(() => cardDe(k)?.scrollIntoView({block: 'start', behavior: 'smooth'})); break; }
     case 'ver-car': S.ui.openCar[el.dataset.k] = !S.ui.openCar[el.dataset.k]; render(); break;
     case 'ser-igual': setSerie(el.dataset.k, el.dataset.n, +el.dataset.i, {kg: el.dataset.kg === '' ? null : Number(el.dataset.kg), b: el.dataset.b ? Number(el.dataset.b) : null, r: el.dataset.r === '' ? null : Number(el.dataset.r)}); break;
+    case 'imp': setImp(el.dataset.k, el.dataset.n, +el.dataset.v); break;
     case 'cb': abrirCB(el.dataset.k, el.dataset.n, +el.dataset.i); break;
     case 'ser-add': S.ui.extraSer = S.ui.extraSer || {}; S.ui.extraSer[el.dataset.k + '|' + el.dataset.n] = +el.dataset.c + 1; render(); break;
     case 'ej-igual': setEj(el.dataset.k, el.dataset.n, Object.assign({kg: el.dataset.kg === '' ? null : Number(el.dataset.kg), r: el.dataset.r === '' ? null : Number(el.dataset.r)}, el.dataset.s ? {s: Number(el.dataset.s)} : {})); break;
