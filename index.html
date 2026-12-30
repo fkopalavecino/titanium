@@ -1320,10 +1320,23 @@ function pendHTML() {
     [renov, 'por renovar esta semana', 'href="#pagos" data-act="p-ir" data-v="renovar"', false],
     [sald, 'con saldo pendiente', 'href="#pagos" data-act="p-ir" data-v="saldo"', false],
     [sinp, sinp === 1 ? 'alumno sin plan' : 'alumnos sin plan', 'href="#alumnos" data-act="a-chip" data-v="sinplan"', false],
+    ...(() => { const h = (S.ck || []).filter(x => x.fecha === today() && S.alumnos.has(x.alumno)), m = h.filter(ckMol).length; // un solo botón: check-ins y molestias
+      return [[h.length, (h.length === 1 ? 'check-in hoy' : 'check-ins hoy') + (m ? ` · 🩹 ${m} con molestia` : ''), 'data-act="ver-ck"', m > 0]]; })(),
   ].filter(x => x[0] > 0);
   return `<div class="pend-strip" aria-label="Pendientes">${it.length ? it.map(([n, l, at, crit]) => `<a class="pend${crit ? ' crit' : ''}" ${at} role="button" tabindex="0"><b>${n}</b>${esc(l)}</a>`).join('')
     : '<span class="pend ok"><b>✓</b>Nada pendiente</span>'}</div>`;
 }
+// check-in que hace el alumno al abrir su app: ánimo + molestia (tabla checkins)
+const CK_AN = { feliz: '😄 Feliz', motivado: '💪 Motivado', tranquilo: '😌 Tranquilo', cansado: '😴 Cansado', triste: '😔 Triste', estresado: '😰 Estresado', frustrado: '😤 Frustrado' };
+const ckDe = (f, code) => (S.ck || []).find(x => x.fecha === f && x.alumno === code);
+const ckMol = x => !!x && (x.zonas || []).length > 0;
+const ckTxt = x => (x.zonas || []).join(', ') + (x.nivel ? ' ' + x.nivel + '/10' : '');
+const ckMarca = (f, code) => { const x = ckDe(f, code); if (!x) return ''; const an = CK_AN[x.animo];
+  return (ckMol(x) ? `<span class="sc-ic ${x.nivel >= 5 ? 'crit' : 'warn'}" title="${esc('Molestia de hoy: ' + ckTxt(x) + (x.nota ? ' · ' + x.nota : ''))}">🩹 ${esc(ckTxt(x))}</span>` : '') + (an ? `<span title="${esc('Hoy se siente: ' + an.split(' ')[1])}">${an.split(' ')[0]}</span>` : ''); };
+function ckModal() { const t = today(), l = (S.ck || []).filter(x => S.alumnos.has(x.alumno));
+  const fila = x => `<div style="display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)"><span class="grow" style="min-width:0"><b style="cursor:pointer" data-act="ficha" data-tab="ficha" data-id="${esc(x.alumno)}">${esc(nombre(x.alumno))}</b>${x.fecha === t ? '' : ` <span class="small muted">· ${esc(fmtD(x.fecha))}</span>`}${ckMol(x) ? `<div class="${x.nivel >= 5 ? 'crit-t' : 'warn-t'}" style="font-weight:600">🩹 ${esc(ckTxt(x))}</div>` : ''}${x.nota ? `<div class="small muted" style="word-break:break-word">«${esc(x.nota)}»</div>` : ''}</span><span class="small" style="white-space:nowrap">${esc(CK_AN[x.animo] || '')}</span></div>`;
+  const hoy = l.filter(x => x.fecha === t).sort((a, b) => (ckMol(b) - ckMol(a)) || (b.nivel || 0) - (a.nivel || 0)), ant = l.filter(x => x.fecha < t && ckMol(x)).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  openModal('Check-in de hoy', `${hoy.length ? hoy.map(fila).join('') : '<div class="small muted">Nadie ha hecho su check-in hoy.</div>'}${ant.length ? `<h3 style="margin:18px 0 6px">Molestias de los últimos 7 días</h3>${ant.map(fila).join('')}` : ''}`, { cancel: 'Cerrar' }); }
 function studentCard(f, hora, code, ruts) {
   const a = S.alumnos.get(code); if (!a) return '';
   const r = rec(f, hora, code), p = planActual(a);
@@ -1349,7 +1362,7 @@ function studentCard(f, hora, code, ruts) {
     (a.perfil?.ficha?.enfermedades || []).length ? (enf => `<span class="sc-ic warn" title="${esc(enf.join(', '))}">❤️ ${esc(enf[0])}${enf.length > 1 ? ' +' + (enf.length - 1) : ''}</span>`)(a.perfil.ficha.enfermedades.map(k => F_ENF_L[k] || k)) : '',
     debe ? `<span class="sc-ic crit go" role="link" tabindex="0" data-act="ir-pago" data-id="${esc(code)}" data-p="${esc(p?.id || '')}" title="Ir a Pagos de este alumno" style="cursor:pointer">$ debe ›</span>` : '',
     (S.tardesMes?.get(code) || 0) ? `<span class="sc-ic warn" title="Avisos tardíos este mes (menos de 2 h antes)">⏰ ${S.tardesMes.get(code)} tarde</span>` : '',
-    cu && cu.dias === 0 ? '<span title="Cumpleaños">🎂</span>' : '',
+    cu && cu.dias === 0 ? '<span title="Cumpleaños">🎂</span>' : '', ckMarca(f, code),
     cf === 'voy' && !r.asis ? '<span class="sc-ic sc-cf" title="Confirmó que viene">✅ Confirmó</span>' : ''].filter(Boolean).join('');
   const rutNom = r.rutina ? String(S.rutinas.get(r.rutina)?.tipo || 'Rutina').split(' · ')[0] : sug ? 'Le toca ' + String(S.rutinas.get(sug)?.tipo || '').split(' · ')[0] : 'Sin rutina';
   const v = vivoInfo(f, hora, code, rut, r);
@@ -3777,6 +3790,7 @@ document.addEventListener('click', e => {
       if (S.view === 'pagos') { render(); window.scrollTo({top:0}); } else location.hash = '#pagos'; break; }
     case 'sc-mas': { const k = el.dataset.k; S.ui.scMas = S.ui.scMas || {}; S.ui.scMas[k] = !S.ui.scMas[k]; render(); break; }
     case 'compacto': { try { localStorage.setItem('tl-compacto', vistaCompacta() ? '0' : '1'); } catch (_) {} render(); break; }
+    case 'ver-ck': ckModal(); break;
     case 'abrir-sol': { const b = document.getElementById('tl-sol'); if (b) b.click(); break; }
     case 'a-chip': S.ui.alumnosF = el.dataset.v; S.ui.alumnosQ = ''; if (S.view === 'alumnos') render(); else location.hash = '#alumnos'; break;
     case 'p-todos': S.ui.pagosQ = ''; S.ui.pagosFoco = null; render(); break;
@@ -4109,6 +4123,11 @@ route();
       S.conf = nuevo; schedule(); };
     cpRevisar(); cargarProxEventos(); sbc.channel('tl-ev-ini').on('postgres_changes', { event: '*', schema: 'public', table: 'eventos' }, cargarProxEventos).subscribe();
     cargarConf();
+    const cargarCk = async () => { const { data, error } = await sbc.from('checkins').select('alumno,fecha,animo,zonas,nivel,nota,updated_at').gte('fecha', addDays(today(), -7)); if (error) return;
+      const antes = S.ck; S.ck = data || []; const t = today();
+      if (antes) S.ck.forEach(x => { if (x.fecha !== t || !ckMol(x)) return; const o = antes.find(y => y.fecha === t && y.alumno === x.alumno); if (!o || ckTxt(o) !== ckTxt(x)) toast(`🩹 ${nombre(x.alumno)}: ${ckTxt(x)}`, x.nivel >= 5); });
+      schedule(); };
+    cargarCk();
     // reloj de descanso en vivo de cada alumno (lo envía su app; no se guarda)
     S.rest = {}; const vivoSub = () => sbc.channel('tl-vivo').on('broadcast', { event: 'rest' }, ({ payload: p }) => { if (!p || !p.a) return;
       const k = p.f + '|' + p.h + '|' + p.a; if (p.rem > 0) S.rest[k] = { fin: Date.now() + p.rem * 1000, ej: p.ej || '' }; else delete S.rest[k]; pintarRest(); })
@@ -4119,13 +4138,14 @@ route();
       .on('broadcast', { event: 'circ' }, ({ payload: p }) => { if (!p || !p.a) return; S.circ = S.circ || {}; const k = p.f + '|' + p.h + '|' + p.a; S.circ[k] = { bi: p.bi, v: p.v, it: p.it || [], at: Date.now() }; pintarVivo(k); })
       .on('broadcast', { event: 'paso' }, ({ payload: p }) => { if (!p || !p.a) return; S.paso = S.paso || {}; S.paso[p.f + '|' + p.h + '|' + p.a] = { ej: p.ej || '', k: p.k, n: p.n }; schedule(); });
     // reconexión: si el iPad se duerme o se corta internet, el canal en vivo muere en silencio; se revisa y se vuelve a abrir
-    const CHS = { vivo: vivoSub, conf: () => sbc.channel('tl-conf').on('postgres_changes', { event: '*', schema: 'public', table: 'confirmaciones' }, cargarConf) };
+    const CHS = { vivo: vivoSub, conf: () => sbc.channel('tl-conf').on('postgres_changes', { event: '*', schema: 'public', table: 'confirmaciones' }, cargarConf),
+      ck: () => sbc.channel('tl-ck').on('postgres_changes', { event: '*', schema: 'public', table: 'checkins' }, cargarCk) };
     const soltarCanal = (cli, ch) => { if (!ch || !ch.topic) return; try { cli.realtime._remove(ch); } catch (_) {} try { ch.teardown(); } catch (_) {} }; const abiertos = {}; const abrir = k => { soltarCanal(sbc, abiertos[k]); abiertos[k] = CHS[k]().subscribe(); };
     Object.keys(CHS).forEach(abrir);
     const revisarCanales = forzar => { Object.keys(CHS).forEach(k => { const st = abiertos[k] && abiertos[k].state; if (forzar || !['joined', 'joining'].includes(st)) abrir(k); }); };
     setInterval(() => revisarCanales(false), 20000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { revisarCanales(true); cargarConf(); } });
-    window.addEventListener('online', () => { revisarCanales(true); cargarConf(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { revisarCanales(true); cargarConf(); cargarCk(); } });
+    window.addEventListener('online', () => { revisarCanales(true); cargarConf(); cargarCk(); });
     setInterval(pintarRest, 500); }
   db.doc('config/general').onSnapshot(d => { S.cfg = d.exists ? clone(d.data()) : null; S.loaded.cfg = true; schedule(); maybeMigrateLib(); }, fail);
 })();
