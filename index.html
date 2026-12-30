@@ -687,7 +687,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261210b"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230a"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20261210b"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230b"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -1345,7 +1345,7 @@ function adDatos(key) { const [f, h, code] = key.split('|'); const a = S.alumnos
   return { f, h, code, x, r, rid, base, bloques, pr, ya: TLAdapta.aplicados(bloques) }; }
 const adLi = c => `<li>${c.tipo === 'cambio' ? `<s>${esc(c.de)}</s> → <b>${esc(c.a)}</b>${c.dosis ? ` <span class="muted">· ${esc(c.dosis)}</span>` : ''}` : c.tipo === 'baja' ? `<b>${esc(c.de)}</b> → más liviano, sin dolor` : `<s>${esc(c.de)}</s> → <b>se quita</b>`}</li>`;
 const adUl = l => `<ul>${l.slice(0, 4).map(adLi).join('')}</ul>${l.length > 4 ? `<details><summary>Ver ${l.length - 4} más</summary><ul>${l.slice(4).map(adLi).join('')}</ul></details>` : ''}`;
-function adHTML(key) { const d = adDatos(key); if (!d) return ''; const { x, r, pr, ya } = d; const fin = r.rpe != null || r.asis === 'ausente' || r.asis === 'aviso'; const k = esc(key); let out = '';
+function adHTML(key) { let d = null; try { d = adDatos(key); } catch (e) { console.error(e); } /* un error acá nunca debe botar el panel */ if (!d) return ''; const { x, r, pr, ya } = d; const fin = r.rpe != null || r.asis === 'ausente' || r.asis === 'aviso'; const k = esc(key); let out = '';
   if (!fin && ckMol(x) && !AD_NO().k.includes(adFirma(key, x))) { const t = `🩹 ${esc(ckTxt(x))}${x.nota ? ` <span style="font-weight:400">«${esc(x.nota)}»</span>` : ''}`; const no = txt => `<button type="button" class="btn sm ghost" data-act="ad-no" data-k="${k}">${txt}</button>`;
     const ojo = x.nivel >= 7 ? '<div class="crit-t" style="font-weight:600">Es fuerte: habla con el alumno antes de que empiece.</div>' : '';
     if (pr && pr.cambios.length) out += `<div class="ad${pr.fuerte ? ' fu' : ''}"><b>${t}</b>${ojo}<span>${pr.cambios.length === 1 ? 'Sugiero este cambio' : 'Sugiero estos ' + pr.cambios.length + ' cambios'} solo para hoy:</span>${adUl(pr.cambios)}<div class="ad-b"><button type="button" class="btn sm pri" data-act="ad-si" data-k="${k}">Aplicar cambios</button>${no('Dejar igual')}</div></div>`;

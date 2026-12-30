@@ -70,9 +70,13 @@ const descanso = d => String(d || '').split('·').map(x => x.trim()).slice(1).fi
         const cardio = p === 'cardio' || esC; const lista = cardio ? [...R.cardio, ...(esC ? CORE : [])] : [...zs.flatMap(z => PREF[z]?.[p] || []), ...(R[p] || R.otro)];
         const ok = lista.filter(([n]) => zs.every(z => riesgo(n, z) <= tope) && lz.every(z => riesgo(n, z) <= 1));
         const maq = n => (norm(n).match(/skierg|airbike/) || [])[0]; // en un EMOM no repite la misma máquina
-        const s = ok.find(([n]) => !usados.has(norm(n)) && !(cardio && maq(n) && [...usados].some(u => u.includes(maq(n)))) && !(esC && n === 'Caminata')) || (cardio ? ok[0] : null); const pre = prefijo(e.nombre);
+        const s = ok.find(([n]) => !usados.has(norm(n)) && !(cardio && maq(n) && [...usados].some(u => u.includes(maq(n)))) && !(esC && n === 'Caminata')) || (cardio && !esC ? ok[0] : esC ? ok.find(([n]) => !usados.has(norm(n))) : null); /* en el circuito, si no queda nada seguro sin repetir, se quita */ const pre = prefijo(e.nombre);
         if (!s) { cambios.push({ tipo: 'quita', de: e.nombre, bloque: b.titulo }); quit.push({ i: ei, e: antes }); return null; }
         usados.add(norm(s[0])); const x = { nombre: pre + s[0], dosis: dosisDe(e.dosis, s[1], cardio && !s[1], /emom/i.test(b.titulo || '') ? '35 s' : '1 min'), antes }; cambios.push({ tipo: 'cambio', de: e.nombre, a: x.nombre, dosis: x.dosis, bloque: b.titulo }); return x; }).filter(Boolean);
+      // un bloque nunca queda vacío: deja una opción suave en lugar del primer ejercicio
+      if (!ej.length && quit.length > (b.quitados || []).length) { const q = quit.splice((b.quitados || []).length, 1)[0]; const cam = zs.concat(lz).every(z => riesgo('Caminata', z) <= tope);
+        const x = cam ? { nombre: 'Caminata', dosis: '1 min, ritmo cómodo', antes: q.e } : { nombre: 'Respiración diafragmática 90/90 en el suelo', dosis: '5 respiraciones', antes: q.e };
+        const c = cambios.find(c => c.tipo === 'quita' && c.de === q.e.nombre && c.bloque === b.titulo); if (c) Object.assign(c, { tipo: 'cambio', a: x.nombre, dosis: x.dosis }); ej.push(x); }
       return Object.assign({}, b, { ejercicios: ej }, quit.length ? { quitados: quit } : {}); });
     return { cambios, bloques: nb, fuerte: nv >= 7, sinRegla: (zonas || []).filter(z => !Z[z]) }; }
   // lo que ya se aplicó (para mostrarlo) y cómo volver atrás sin perder otros ajustes del profe
