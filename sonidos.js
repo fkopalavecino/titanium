@@ -4,7 +4,7 @@
    (queda guardado solo en su teléfono). La configuración también queda guardada en el teléfono. */
 (function () {
   const KEY = 'tl-sonido';
-  const DEF = { vol: 120, inicio: 'pro', fin: 'descanso', final: 'meta', cuenta: 'pro', vib: true, efecto: {}, v: 3 };
+  const DEF = { vol: 120, inicio: 'pro', fin: 'descanso', final: 'meta', cuenta: 'pro', vib: true, mezclar: false, efecto: {}, v: 3 };
   let cfg = Object.assign({}, DEF);
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
   // v2: sonidos nuevos tipo timer profesional; quien tenía los de fábrica pasa a los nuevos (lo que eligió a mano se respeta)
@@ -31,8 +31,11 @@
   // iPhone: 'playback' hace que suene aunque el teléfono esté en silencio, pero bloquea el micrófono;
   // mientras se graba se cambia a 'play-and-record' y al terminar se vuelve a 'playback'
   function modoAudio(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (_) {} }
+  // "Mezclar con mi música" (iPhone, app de alumnos): 'ambient' suena encima de Spotify y otras apps, pero respeta el modo silencio
+  const PUEDE_MEZCLAR = !!navigator.audioSession && /alumno/.test(location.pathname);
+  const modoBase = () => PUEDE_MEZCLAR && cfg.mezclar ? 'ambient' : 'playback';
   function ctx() {
-    if (!GRABANDO) modoAudio('playback');
+    if (!GRABANDO) modoAudio(modoBase());
     if (!AC) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       AC = new C();
@@ -166,10 +169,10 @@
     GRABANDO = true; modoAudio('play-and-record');
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
-    catch (e) { GRABANDO = false; modoAudio('playback'); throw e; }
+    catch (e) { GRABANDO = false; modoAudio(modoBase()); throw e; }
     const mr = new MediaRecorder(stream), partes = [];
     mr.ondataavailable = e => e.data.size && partes.push(e.data);
-    mr.onstop = async () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(REC?.t); REC = null; GRABANDO = false; modoAudio('playback'); let err = null;
+    mr.onstop = async () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(REC?.t); REC = null; GRABANDO = false; modoAudio(modoBase()); let err = null;
       try { await guardarMio(ev, new Blob(partes, { type: mr.mimeType || 'audio/mp4' })); } catch (e) { err = e; } alTerminar(err); };
     mr.start(); REC = { mr, ev, t: setTimeout(() => mr.state === 'recording' && mr.stop(), MAX_SEG * 1000) };
   }
@@ -244,6 +247,7 @@
       <div class="row"><span>Volumen</span><div class="vol"><input type="range" min="0" max="150" step="5" value="${cfg.vol}" data-sv="1" aria-label="Volumen"><b id="sndp-v">${cfg.vol}%</b><button class="play" data-st="inicio" aria-label="Probar volumen">▶</button></div></div>
       ${EVENTOS.map(([ev, nom]) => `<div class="row"><span>${nom}</span><div class="ln"><select data-se="${ev}" aria-label="${nom}">${opts(ev)}</select><button class="play" data-st="${ev}" aria-label="Probar">▶</button></div>${mio(ev)}</div>`).join('')}
       <div class="row"><label class="sw">📳 Vibrar con cada aviso <input type="checkbox" data-svib="1"${cfg.vib ? ' checked' : ''}></label></div>
+      ${PUEDE_MEZCLAR ? `<div class="row"><label class="sw">🎵 Mezclar con mi música <input type="checkbox" data-smez="1"${cfg.mezclar ? ' checked' : ''}></label><div class="nota">Tu música sigue y los avisos suenan encima. Ojo: con el iPhone en silencio los avisos no suenan. Si tu música se pausó, dale play de nuevo.</div></div>` : ''}
       <div class="nota">Toca ▶ para escuchar cada sonido. Si aun así se oye bajo, sube el volumen del teléfono con los botones laterales o conéctalo a un parlante Bluetooth. Los cambios y tus audios quedan guardados en este teléfono.</div>
       <button class="ok" data-sx="1">Listo</button></div>`; };
     const refrescar = () => { const y = el.querySelector('.sp')?.scrollTop || 0; render(); const sp = el.querySelector('.sp'); if (sp) sp.scrollTop = y; };
@@ -269,6 +273,7 @@
       if (t.dataset.sv) { unlock(); play('cuenta', 3); }
       if (t.dataset.se) { cfg[t.dataset.se] = t.value; guardar(); unlock(); if (t.value !== 'mio' || MIO[t.dataset.se]) play(t.dataset.se, 3); if (t.value === 'mio') { await decodificar(t.dataset.se); } refrescar(); }
       if (t.dataset.svib) { cfg.vib = t.checked; guardar(); }
+      if (t.dataset.smez) { cfg.mezclar = t.checked; guardar(); unlock(); play('cuenta', 3); }
       if (t.dataset.sfx) { cfg.efecto = Object.assign({}, cfg.efecto, { [t.dataset.sfx]: t.value }); guardar(); unlock(); play(t.dataset.sfx); }
       if (t.dataset.sf && t.files && t.files[0]) { const e = t.dataset.sf; unlock(); aviso[e] = '⏳ Cargando…'; refrescar();
         try { await guardarMio(e, t.files[0]); delete aviso[e]; play(e); } catch (err) { aviso[e] = '⚠️ ' + err.message; } refrescar(); }
