@@ -418,6 +418,9 @@ body:has(#t-barra:not([hidden])) #tl-sol{bottom:96px!important}body:has(#t-barra
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:9px;font-weight:600;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
 .toast.err{background:var(--crit);color:#fff}
 .empty{padding:28px;text-align:center;color:var(--muted)}
+.ad{display:grid;gap:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft);border-radius:10px;padding:10px 12px;font-size:14px;min-width:0}.ad.fu{border-color:color-mix(in srgb,var(--crit) 50%,transparent);background:var(--crit-soft)}.ad.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-soft)}
+.ad ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.ad li{line-height:1.35;overflow-wrap:anywhere}.ad s{color:var(--muted)}.ad .ad-b{display:flex;gap:8px;flex-wrap:wrap}.ad .btn{min-height:42px}.ad summary{cursor:pointer;font-weight:600;padding:4px 0}.ad details ul{margin-top:5px}
+.students.compacto>.sc:not(.open)>.ad{grid-column:1/-1;margin-top:6px}
 .notice{background:var(--warn-soft);color:var(--warn);border-radius:var(--r);padding:12px 16px;font-weight:600}
 .quote{font-family:var(--display);font-size:24px;line-height:1.15;font-weight:600}
 .spark{display:block;width:100%;height:auto}
@@ -684,7 +687,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261210b"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20261210b"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230a"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -1333,8 +1336,31 @@ const ckMol = x => !!x && (x.zonas || []).length > 0;
 const ckTxt = x => (x.zonas || []).join(', ') + (x.nivel ? ' ' + x.nivel + '/10' : '');
 const ckMarca = (f, code) => { const x = ckDe(f, code); if (!x) return ''; const an = CK_AN[x.animo];
   return (ckMol(x) ? `<span class="sc-ic ${x.nivel >= 5 ? 'crit' : 'warn'}" title="${esc('Molestia de hoy: ' + ckTxt(x) + (x.nota ? ' · ' + x.nota : ''))}">🩹 ${esc(ckTxt(x))}</span>` : '') + (an ? `<span title="${esc('Hoy se siente: ' + an.split(' ')[1])}">${an.split(' ')[0]}</span>` : ''); };
+// aviso en la tarjeta: molestia del check-in + cambios sugeridos (adapta.js). Nada se cambia hasta tocar «Aplicar cambios»
+const AD_NO = () => { try { const o = JSON.parse(localStorage.getItem('tl-ad-no') || '{}'); return o.d === today() ? o : { d: today(), k: [] }; } catch (_) { return { d: today(), k: [] }; } };
+const adFirma = (key, x) => key + '|' + ckTxt(x);
+function adDatos(key) { const [f, h, code] = key.split('|'); const a = S.alumnos.get(code), x = ckDe(f, code); if (!a || f !== today() || !window.TLAdapta) return null; const r = rec(f, h, code);
+  const pg = r.rutina ? null : progEstado(a, f); const rid = r.rutina || (pg ? pg.next[0] : ''); const base = rid ? S.rutinas.get(rid) : null; const bloques = r.sesion || base?.bloques || [];
+  const pr = ckMol(x) && bloques.length ? TLAdapta.calc({ bloques, zonas: x.zonas, nivel: x.nivel, lesiones: ingDe(a).lesiones || [], hechos: (r.ej || []).filter(e => e.kg != null || e.r != null || e.t != null || (e.sets || []).length).map(e => e.n) }) : null;
+  return { f, h, code, x, r, rid, base, bloques, pr, ya: TLAdapta.aplicados(bloques) }; }
+const adLi = c => `<li>${c.tipo === 'cambio' ? `<s>${esc(c.de)}</s> → <b>${esc(c.a)}</b>${c.dosis ? ` <span class="muted">· ${esc(c.dosis)}</span>` : ''}` : c.tipo === 'baja' ? `<b>${esc(c.de)}</b> → más liviano, sin dolor` : `<s>${esc(c.de)}</s> → <b>se quita</b>`}</li>`;
+const adUl = l => `<ul>${l.slice(0, 4).map(adLi).join('')}</ul>${l.length > 4 ? `<details><summary>Ver ${l.length - 4} más</summary><ul>${l.slice(4).map(adLi).join('')}</ul></details>` : ''}`;
+function adHTML(key) { const d = adDatos(key); if (!d) return ''; const { x, r, pr, ya } = d; const fin = r.rpe != null || r.asis === 'ausente' || r.asis === 'aviso'; const k = esc(key); let out = '';
+  if (!fin && ckMol(x) && !AD_NO().k.includes(adFirma(key, x))) { const t = `🩹 ${esc(ckTxt(x))}${x.nota ? ` <span style="font-weight:400">«${esc(x.nota)}»</span>` : ''}`; const no = txt => `<button type="button" class="btn sm ghost" data-act="ad-no" data-k="${k}">${txt}</button>`;
+    const ojo = x.nivel >= 7 ? '<div class="crit-t" style="font-weight:600">Es fuerte: habla con el alumno antes de que empiece.</div>' : '';
+    if (pr && pr.cambios.length) out += `<div class="ad${pr.fuerte ? ' fu' : ''}"><b>${t}</b>${ojo}<span>${pr.cambios.length === 1 ? 'Sugiero este cambio' : 'Sugiero estos ' + pr.cambios.length + ' cambios'} solo para hoy:</span>${adUl(pr.cambios)}<div class="ad-b"><button type="button" class="btn sm pri" data-act="ad-si" data-k="${k}">Aplicar cambios</button>${no('Dejar igual')}</div></div>`;
+    else if (!ya.length) out += `<div class="ad${x.nivel >= 7 ? ' fu' : ''}"><b>${t}</b>${ojo}<span>${!d.bloques.length ? 'Asígnale una rutina y te sugiero los cambios.' : pr && pr.sinRegla.length ? 'No sé qué cambiar para esa zona: revísalo con el alumno.' : 'La rutina de hoy no carga esa zona. No hace falta cambiar nada.'}</span><div class="ad-b">${no('Entendido')}</div></div>`; }
+  if (ya.length) out += `<div class="ad ok"><details><summary>✓ Rutina adaptada por molestia · ${ya.length} cambio${ya.length === 1 ? '' : 's'}</summary><ul>${ya.map(adLi).join('')}</ul></details>${fin ? '' : `<div class="ad-b"><button type="button" class="btn sm ghost" data-act="ad-deshacer" data-k="${k}">Deshacer</button></div>`}</div>`;
+  return out; }
+function adAccion(act, key) { const d = adDatos(key); if (!d) return; const enModal = !$('#modal').hidden; const nom = firstName(nombre(d.code));
+  if (act === 'ad-no') { const o = AD_NO(); o.k.push(adFirma(key, d.x)); try { localStorage.setItem('tl-ad-no', JSON.stringify(o)); } catch (_) {} }
+  if (act === 'ad-si') { if (!d.pr || !d.pr.cambios.length) return; patchDia(d.f, d.h, d.code, { rutina: d.rid, sesion: d.pr.bloques }); toast(`Rutina de ${nom} adaptada ✓ Ya le sale en su app.`); }
+  if (act === 'ad-deshacer') { const nb = TLAdapta.deshacer(d.bloques); patchDia(d.f, d.h, d.code, { sesion: JSON.stringify(nb) === JSON.stringify(d.base?.bloques || []) ? null : nb }); toast(`${nom} vuelve a su rutina de antes.`); }
+  schedule(); if (enModal) ckModal(); }
+// clases de hoy de un alumno (en el centro u online), para mostrar el aviso también en la lista de check-ins
+const adClases = code => { const t = today(), hs = new Set([...cfg().horas, ...Object.keys(S.dias.get(t)?.bloques || {})]); return [...hs].filter(h => h !== 'libre' && (roster(t, h).includes(code) || (h === 'online' && rec(t, h, code).rutina && !rec(t, h, code).quitado))).sort(); };
 function ckModal() { const t = today(), l = (S.ck || []).filter(x => S.alumnos.has(x.alumno));
-  const fila = x => `<div style="display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)"><span class="grow" style="min-width:0"><b style="cursor:pointer" data-act="ficha" data-tab="ficha" data-id="${esc(x.alumno)}">${esc(nombre(x.alumno))}</b>${x.fecha === t ? '' : ` <span class="small muted">· ${esc(fmtD(x.fecha))}</span>`}${ckMol(x) ? `<div class="${x.nivel >= 5 ? 'crit-t' : 'warn-t'}" style="font-weight:600">🩹 ${esc(ckTxt(x))}</div>` : ''}${x.nota ? `<div class="small muted" style="word-break:break-word">«${esc(x.nota)}»</div>` : ''}</span><span class="small" style="white-space:nowrap">${esc(CK_AN[x.animo] || '')}</span></div>`;
+  const fila = x => `<div style="display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)"><span class="grow" style="min-width:0"><b style="cursor:pointer" data-act="ficha" data-tab="ficha" data-id="${esc(x.alumno)}">${esc(nombre(x.alumno))}</b>${x.fecha === t ? '' : ` <span class="small muted">· ${esc(fmtD(x.fecha))}</span>`}${ckMol(x) ? `<div class="${x.nivel >= 5 ? 'crit-t' : 'warn-t'}" style="font-weight:600">🩹 ${esc(ckTxt(x))}</div>` : ''}${x.nota ? `<div class="small muted" style="word-break:break-word">«${esc(x.nota)}»</div>` : ''}</span><span class="small" style="white-space:nowrap">${esc(CK_AN[x.animo] || '')}</span></div>${x.fecha === t && ckMol(x) ? adClases(x.alumno).map(h => { const c = adHTML(t + '|' + h + '|' + x.alumno); return c ? `<div style="display:grid;gap:6px;padding-bottom:12px"><span class="small muted">${h === 'online' ? 'Sesión online de hoy' : 'Clase de las ' + esc(h)}</span>${c}</div>` : ''; }).join('') : ''}`;
   const hoy = l.filter(x => x.fecha === t).sort((a, b) => (ckMol(b) - ckMol(a)) || (b.nivel || 0) - (a.nivel || 0)), ant = l.filter(x => x.fecha < t && ckMol(x)).sort((a, b) => b.fecha.localeCompare(a.fecha));
   openModal('Check-in de hoy', `${hoy.length ? hoy.map(fila).join('') : '<div class="small muted">Nadie ha hecho su check-in hoy.</div>'}${ant.length ? `<h3 style="margin:18px 0 6px">Molestias de los últimos 7 días</h3>${ant.map(fila).join('')}` : ''}`, { cancel: 'Cerrar' }); }
 function studentCard(f, hora, code, ruts) {
@@ -1380,6 +1406,7 @@ function studentCard(f, hora, code, ruts) {
     </button>
     <div class="seg seg-sm" role="group" aria-label="Asistencia">${seg('presente', '✓')}${seg('ausente', '✗')}${seg('aviso', 'Avisó', 'No vino pero te avisó: decides si le das la recuperación')}</div></div>
     <div class="sc-live" data-act="st-edit" data-k="${esc(key)}">${(S.vivoCtx = S.vivoCtx || {})[key] = {f, hora, code, rut}, ''}${estado ? `<span class="sc-l3" data-vivo-k="${esc(key)}">${estado}</span>` : ''}<span data-rest-k="${esc(key)}">${restHTML(key)}</span><span data-tmr-k="${esc(key)}">${tmrHTML(key)}</span>${v && v.al.length ? `<span class="sc-al">⚠ ${v.al.map(esc).join(' · ')}</span>` : ''}</div>
+    ${f === today() ? adHTML(key) : ''}
     ${det ? (() => { let tab = (S.ui.stTab || {})[key] || 'rutina'; if (tab === 'mas') tab = 'rutina';
       const tb = (id, txt) => `<button type="button" class="sc-tab${tab === id ? ' on' : ''}" data-act="st-tab" data-t="${id}" data-k="${esc(key)}" aria-pressed="${tab === id}">${txt}</button>`;
       const cierreN = (r.carga ? 1 : 0) + (r.rpe != null && r.rpe !== '' ? 1 : 0) + (r.notas ? 1 : 0);
@@ -3560,7 +3587,7 @@ function sesionModal(key, rid) {
     wide: true, submit: 'Guardar sesión',
     extra: r.sesion ? `<button type="button" class="btn ghost" data-act="ses-reset" data-k="${esc(key)}">Volver a la original</button>` : '',
     onSubmit: () => {
-      const nb = bloques.map((b, i) => Object.assign({}, b, {ejercicios: [...document.querySelectorAll(`.ses-blq[data-b="${i}"] .ses-row`)].map(row => { const nm = row.querySelector('.ses-n').value.trim(); const pr = (b.ejercicios || []).find(x => x.nombre === nm); return Object.assign({nombre: nm, dosis: row.querySelector('.ses-d').value.trim()}, pr?.alt ? {alt: pr.alt} : {}); }).filter(e => e.nombre)}));
+      const nb = bloques.map((b, i) => Object.assign({}, b, {ejercicios: [...document.querySelectorAll(`.ses-blq[data-b="${i}"] .ses-row`)].map(row => { const nm = row.querySelector('.ses-n').value.trim(); const pr = (b.ejercicios || []).find(x => x.nombre === nm); return Object.assign({nombre: nm, dosis: row.querySelector('.ses-d').value.trim()}, pr?.alt ? {alt: pr.alt} : {}, pr?.antes ? {antes: pr.antes} : {}); }).filter(e => e.nombre)}));
       if ($('#ses-plantilla').checked) {
         saveRutina(rid, Object.assign(clone(base), {bloques: nb}));
         patchDia(f, h, code, {rutina: rid, sesion: null});
@@ -3791,6 +3818,7 @@ document.addEventListener('click', e => {
     case 'sc-mas': { const k = el.dataset.k; S.ui.scMas = S.ui.scMas || {}; S.ui.scMas[k] = !S.ui.scMas[k]; render(); break; }
     case 'compacto': { try { localStorage.setItem('tl-compacto', vistaCompacta() ? '0' : '1'); } catch (_) {} render(); break; }
     case 'ver-ck': ckModal(); break;
+    case 'ad-si': case 'ad-no': case 'ad-deshacer': adAccion(act, el.dataset.k); break;
     case 'abrir-sol': { const b = document.getElementById('tl-sol'); if (b) b.click(); break; }
     case 'a-chip': S.ui.alumnosF = el.dataset.v; S.ui.alumnosQ = ''; if (S.view === 'alumnos') render(); else location.hash = '#alumnos'; break;
     case 'p-todos': S.ui.pagosQ = ''; S.ui.pagosFoco = null; render(); break;
