@@ -837,7 +837,7 @@ async function compartirFrase(btn) {
   } catch (e) { console.error(e); toast('No se pudo armar la imagen. Intenta de nuevo.'); }
   btn.disabled = false; btn.innerHTML = t0;
 }
-document.addEventListener('click', ev => { const am = ev.target.closest('[data-animo]'); if (am) { setAnimo(am.dataset.animo); S.animoSel = false; ckTrasAnimo(); render(true); return; } if (ev.target.closest('[data-animocambiar]')) { S.animoSel = true; render(true); return; } if (ev.target.closest('[data-animoskip]')) { try { localStorage.setItem(ANIMO_SKIP, today()); } catch (_) {} render(true); return; } });
+document.addEventListener('click', ev => { const am = ev.target.closest('[data-animo]'); if (am) { setAnimo(am.dataset.animo); S.animoSel = false; S.sinCk = false; ckTrasAnimo(); render(true); return; } if (ev.target.closest('[data-animocambiar]')) { S.animoSel = true; render(true); return; } if (ev.target.closest('[data-animoskip]')) { try { localStorage.setItem(ANIMO_SKIP, today()); } catch (_) {} render(true); return; } });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-frshare]'); if (b) { ev.preventDefault(); ev.stopPropagation(); compartirFrase(b); } });
 // las 3 fotos de una vez, en el orden elegido: frente, perfil, espalda
 async function subirFotos3Alumno(input) { const f = $('#fu-f')?.value || today(); const files = [...(input.files || [])].slice(0, 3); if (!files.length) return;
@@ -1264,7 +1264,8 @@ function ckTrasAnimo() { const o = ckHoy(); S.ckPaso = 'mol'; S.ckf = o ? { zona
 async function ckGuardar(f) { ckPoner({ d: today(), zonas: f.zonas, nivel: f.zonas.length ? f.nivel : null, nota: f.zonas.length ? f.nota.trim() : '', pend: true, v: Date.now() }); S.ckPaso = null; S.ckf = null; render(true);
   const ok = await ckEnviar(); if (ok && S.v === 'hoy' && !S.ckPaso && !document.getElementById('sheet')) render(true);
   toast(ok ? (f.zonas.length ? 'Listo ✓ Tu profe ya lo ve' : 'Check-in listo ✓') : 'Sin señal: quedó guardado y se envía solo cuando vuelva'); }
-function ckModalAl() { if (!animoHoy()) return animoModal(); if (ckHoy() && S.ckPaso !== 'mol') return '';
+// si entró tocando el aviso de un mensaje (S.sinCk), no se le pregunta nada: el check-in queda para la próxima vez que abra la app
+function ckModalAl() { if (S.sinCk) return ''; if (!animoHoy()) return animoModal(); if (ckHoy() && S.ckPaso !== 'mol') return '';
   const f = S.ckf = S.ckf || { zonas: [], nivel: null, nota: '', si: false };
   return `<div class="ckn" role="dialog" aria-modal="true" aria-label="¿Tienes alguna molestia hoy?"><div><h2 style="font-size:27px">¿Alguna molestia hoy?</h2>
     ${!f.si ? `<div class="small muted">Dolor o algo que te limite para entrenar.</div><button class="btn" data-ck="no">No, todo bien</button><button class="btn" data-ck="si">Sí, tengo una molestia</button>` : `
@@ -1281,6 +1282,8 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-ck
   if (d.ckn) f.nivel = Number(d.ckn);
   if (d.ck === 'ok') { if (!f.zonas.length) return toast('Marca dónde te molesta'); if (!f.nivel) return toast('Marca cuánto molesta, del 1 al 10'); return void ckGuardar(f); }
   const caja = document.querySelector('.ckn'), y = caja ? caja.scrollTop : 0; render(true); const c2 = document.querySelector('.ckn'); if (c2) c2.scrollTop = y; });
+try { if (new URLSearchParams(location.search).get('msg')) S.sinCk = true;
+  else if ('caches' in window) { const r = await (await caches.open('tl-push')).match('pending'); const p = r && await r.json(); if (p && String(p.ev).startsWith('msg|') && Date.now() - p.t < 15 * 60e3) S.sinCk = true; } } catch (_) {}
 S.ckListo = true; await ckCargar(); // la primera carga de datos ocurre antes de este punto del script
 // avance del programa (se muestra en Agenda)
 function progCard() { const pe = progEstado(); if (!pe) return ''; const sem = Math.min(pe.semana, pe.total);
@@ -2490,7 +2493,7 @@ function render(mantener) {
   if (!lock && !onb && S.v === 'rutina' && document.querySelector('.ej,#guardar')) wakeOn(); else wakeOff();
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === S.v || (S.v === 'clases' && b.dataset.v === 'agenda') ? 'page' : 'false'));
   applyDraft(); relojFlota();
-  if (!lock && !onb && S.v === 'hoy' && !tourHecho() && !TR && !S.tourAuto) { S.tourAuto = true; setTimeout(() => { if (S.v === 'hoy' && !TR) iniciarTour(); }, 700); }
+  if (!lock && !onb && S.v === 'hoy' && !tourHecho() && !TR && !S.tourAuto && !S.sinCk) { S.tourAuto = true; setTimeout(() => { if (S.v === 'hoy' && !TR) iniciarTour(); }, 700); }
   if (mantener) { window.scrollTo(0, y); anclar(); return; }
   window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));
 }
@@ -3464,20 +3467,36 @@ async function irAClase(k, r) { if (!/^\d{4}-\d\d-\d\d_\d\d:\d\d$/.test(k || '')
   const est = r === 'voy' ? 'voy' : r === 'no' ? 'no_voy' : null; if (est && S.conf?.get(k) !== est && await confirmarAsis(k, est)) await confirmar(k, est); }
 // aviso «tu pauta está lista»: recarga la nutrición (la pauta recién enviada) y abre Mi pauta
 async function irANutri() { document.getElementById('sheet')?.remove(); document.getElementById('tl-pdfv')?.remove(); await cargarNutri(); S.v = S.nu ? 'nutri' : 'hoy'; S.nuTab = 'pauta'; S.nuDia = null; render(); window.scrollTo({ top: 0 }); }
-const revisarAviso = async () => { const id = await avisoPendiente(); if (!id) return; if (id === 'nutri') irANutri(); else if (String(id).startsWith('clase|')) { const [, k, r] = String(id).split('|'); irAClase(k, r); } else irAEvento(id); };
-const qs0 = new URLSearchParams(location.search); const evq = qs0.get('ev'), clq = qs0.get('clase'); if (qs0.get('msg')) { history.replaceState(null, '', location.pathname); S.v = 'hoy'; }
+// aviso de un mensaje del profe: se abre solo el mensaje, encima de lo que estaba viendo, sin check-in
+let msgAb = null;
+async function irAMensaje(id) { if (msgAb && msgAb.id === String(id) && Date.now() - msgAb.t < 3000) return; msgAb = { id: String(id), t: Date.now() };
+  S.sinCk = true; if (document.querySelector('.ckn,[aria-label="¿Cómo te sientes hoy?"]')) render(true);
+  if (appBloqueada() || onboardingHTML()) return;
+  let m = (S.mensajes || []).find(x => String(x.id) === String(id));
+  if (!m) { try { const { data } = await sb.from('mensajes').select('id,titulo,cuerpo,enviado_at').eq('id', id).maybeSingle(); m = data; } catch (_) {}
+    if (!m) { toast('No se pudo cargar el mensaje. Revisa tu señal'); return; }
+    if (!S.mensajes.some(x => x.id === m.id)) S.mensajes = [m, ...S.mensajes]; if (S.v === 'hoy') render(true); }
+  document.getElementById('sheet')?.remove();
+  const sh = document.createElement('div'); sh.id = 'sheet';
+  sh.innerHTML = `<div class="in" role="dialog" aria-modal="true" aria-label="Mensaje de tu profe"><span class="eyebrow red">📣 Mensaje de ${esc((S.cfg.coach || 'tu profe').split(' ')[0])}</span>
+    ${m.titulo ? `<h2 style="font-size:26px">${esc(m.titulo)}</h2>` : ''}<div style="white-space:pre-wrap;word-break:break-word;font-size:18px;line-height:1.45">${esc(m.cuerpo)}</div>
+    <button class="btn pri" data-close="1">Listo</button></div>`;
+  sh.addEventListener('click', ev => { if (ev.target === sh || ev.target.closest('[data-close]')) sh.remove(); });
+  document.body.appendChild(sh); }
+const revisarAviso = async () => { const id = await avisoPendiente(); if (!id) return; if (id === 'nutri') irANutri(); else if (String(id).startsWith('msg|')) irAMensaje(String(id).slice(4)); else if (String(id).startsWith('clase|')) { const [, k, r] = String(id).split('|'); irAClase(k, r); } else irAEvento(id); };
+const qs0 = new URLSearchParams(location.search); const evq = qs0.get('ev'), clq = qs0.get('clase'); if (qs0.get('msg')) { history.replaceState(null, '', location.pathname); avisoPendiente(); irAMensaje(qs0.get('msg')); }
 if (qs0.get('nutri')) { history.replaceState(null, '', location.pathname); avisoPendiente(); irANutri(); }
 if (qs0.get('pago')) { history.replaceState(null, '', location.pathname); secAbiertos.add('pagos'); S.v = 'plan'; render(); }
 if (evq) { history.replaceState(null, '', location.pathname); avisoPendiente(); irAEvento(evq); }
 else if (clq) { history.replaceState(null, '', location.pathname); avisoPendiente(); irAClase(clq, qs0.get('r')); }
 else revisarAviso();
 let ocultaDesde = 0;
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { ocultaDesde = Date.now(); return; } revisarAviso();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { ocultaDesde = Date.now(); S.sinCk = false; return; } revisarAviso();
   const quieto = !(document.activeElement && document.activeElement.matches('input,textarea'));
   const fuera = ocultaDesde ? Date.now() - ocultaDesde : 0;
   if (fuera > 120000) nuevaFrase();
   if ((diaRender && today() !== diaRender) || fuera > 60000) refrescar(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', m => { if (m.data && m.data.ev) revisarAviso(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', m => { if (!m.data || !m.data.ev) return; let mid = null; try { mid = new URL(m.data.ev).searchParams.get('msg'); } catch (_) {} if (mid) { avisoPendiente(); irAMensaje(mid); } else revisarAviso(); });
 // sincronía: los cambios que hace Franco (asistencia, rutina, pagos, horario, actividades) llegan solos.
 // No reacciona al eco de lo que este teléfono acaba de guardar, y mientras entrena actualiza los datos sin redibujar.
 let RF = null, RFcorriendo = false;
