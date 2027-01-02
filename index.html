@@ -688,7 +688,7 @@ td.crit{color:var(--crit);font-weight:700}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="supa-shim.js?v=20261230a"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230b"></script><script src="entreno.js?v=20261230a"></script><script src="sonidos.js?v=4"></script>
+<script src="supa-shim.js?v=20270102a"></script><script src="inbody-ocr.js?v=20261202d"></script><script src="alimentos.js?v=20261202a"></script><script src="nutri-calc.js?v=20261202zq"></script><script src="sug-carga.js?v=20261125a"></script><script src="adapta.js?v=20261230b"></script><script src="entreno.js?v=20261230a"></script><script src="sonidos.js?v=4"></script>
 <script>
 (() => {
 'use strict';
@@ -763,6 +763,8 @@ function saveAlumno(a) {
   S.alumnos.set(a.codigo, a); schedule();
   if (!db) return noDb();
   enqueue('alumnos/'+a.codigo, () => db.doc('alumnos/'+a.codigo).set(clone(a)));
+  // al crearle un plan deja de ser clase suelta; sus fechas y pagos anteriores quedan guardados
+  if (sueltaOn(a)) { const np = planesOrden(a).find(p => p.inicio && p.inicio >= a.suelta.desde); if (np) saveSuelta(a.codigo, Object.assign({}, a.suelta, {activa: false, hasta: np.inicio})); }
 }
 function deleteAlumno(code) {
   S.alumnos.delete(code); schedule();
@@ -803,6 +805,29 @@ let warnedNoDb = false;
 function noDb() { if (!warnedNoDb) { warnedNoDb = true; toast('Sin conexión a tu base de datos: los cambios no se guardarán.', true); } }
 
 /* ---------- domain ---------- */
+/* clase suelta: viene de a una clase, sin plan ni vencimiento. a.suelta = {activa, desde, hasta, tarifas:[{desde,valor}], pagos:[{fecha,monto,medio}]} */
+const sueltaOn = a => !!a?.suelta?.activa;
+const SUELTA_VALOR = 8000;
+function saveSuelta(code, su) {
+  const a = S.alumnos.get(code); if (!a) return; S.alumnos.set(code, Object.assign({}, a, {suelta: su})); schedule();
+  if (!window.__sb) return noDb();
+  enqueue('alumnos/' + code, async () => { const {error} = await window.__sb.from('alumnos').update({suelta: su}).eq('codigo', code); if (error) throw error; });
+}
+// todas las clases de un alumno en Titanium (sin sesiones libres ni quitadas), de la más nueva a la más antigua
+function visitas(code) {
+  const out = [], t = today(), ahora = nowHM();
+  for (const [f, d] of S.dias) for (const h in d.bloques || {}) { if (!/^\d\d:\d\d$/.test(h)) continue; const x = d.bloques[h][code]; if (!x || x.quitado) continue;
+    const k = x.asis === 'presente' ? 'vino' : x.asis === 'ausente' ? 'falto' : x.asis === 'aviso' ? 'aviso' : (f < t || (f === t && h <= ahora)) ? 'marcar' : x.extra ? 'agendada' : '';
+    if (k && (x.asis || x.extra)) out.push({f, h, k}); }
+  return out.sort((x, y) => (y.f + y.h).localeCompare(x.f + x.h));
+}
+const enPlan = (a, f) => (a.planes || []).some(p => p.inicio && p.inicio <= f && (!p.fin || f < p.fin));
+function sueltaValor(su, f) { const l = [...(su?.tarifas || [])].sort((x, y) => x.desde.localeCompare(y.desde)); let v = l[0]?.valor ?? SUELTA_VALOR; l.forEach(x => { if (x.desde <= f) v = x.valor; }); return Number(v) || 0; }
+function sueltaCta(a) {
+  const su = a.suelta || {}; const cl = visitas(a.codigo).filter(v => v.k === 'vino' && v.f >= (su.desde || '') && (!su.hasta || v.f <= su.hasta) && !enPlan(a, v.f));
+  const total = cl.reduce((s, v) => s + sueltaValor(su, v.f), 0), pagado = abonado(su);
+  return {n: cl.length, total, pagado, debe: Math.max(0, total - pagado), favor: Math.max(0, pagado - total)};
+}
 function planesOrden(a) { return [...(a.planes||[])].sort((x,y) => (x.inicio||'9999').localeCompare(y.inicio||'9999')); }
 function planActual(a) {
   const ps = planesOrden(a); if (!ps.length) return null;
@@ -814,6 +839,7 @@ function tieneSiguiente(a, p) { const ps = planesOrden(a); const i = ps.findInde
 const abonado = p => (p?.pagos||[]).reduce((s,x) => s + (Number(x.monto)||0), 0);
 const saldo = p => Math.max(0, (Number(p?.monto)||0) - abonado(p));
 function vigencia(a, p) {
+  if (sueltaOn(a)) return {k:'suelta', l:'Clase suelta', t:'info'};
   if (!p) return {k:'sinplan', l:'Sin plan', t:'muted'};
   const t = today();
   if (!p.inicio || !p.fin) return {k:'poriniciar', l:'Por iniciar', t:'info'};
@@ -1135,6 +1161,7 @@ VIEWS.inicio = () => {
   const vencidos = [], renov = [], saldos = [], incompletos = [], sinPlan = [];
   al.forEach(a => {
     const p = planActual(a), v = vigencia(a, p);
+    if (sueltaOn(a)) return;
     if (!p) { sinPlan.push(a); return; }
     if (!Number(p.monto) || !p.inicio) incompletos.push(a);
     if (v.k === 'vencido') vencidos.push(a);
@@ -1316,7 +1343,7 @@ function asisNuevos() {
 // Hoy: lo pendiente en una fila de un toque (reemplaza la página larga de Inicio durante el día; el detalle sigue en Más › Resumen)
 function pendHTML() {
   let venc = 0, renov = 0, sald = 0, sinp = 0;
-  activos().forEach(a => { const p = planActual(a); if (!p) { sinp++; return; } const v = vigencia(a, p);
+  activos().forEach(a => { if (sueltaOn(a)) return; const p = planActual(a); if (!p) { sinp++; return; } const v = vigencia(a, p);
     if (v.k === 'vencido') venc++; if (v.k === 'hoy' || v.k === 'pronto') renov++; if (saldo(p) > 0) sald++; });
   const sol = (window.__tlSol || []).length;
   const it = [
@@ -1433,7 +1460,7 @@ function studentCard(f, hora, code, ruts) {
       <label class="f">Notas<textarea rows="1" id="nota-${esc(key)}" data-act="campo" data-field="notas" data-k="${esc(key)}" placeholder="Molestias, ajustes…">${esc(r.notas||'')}</textarea></label>
     </div>`;
       const masOn = !!(S.ui.scMas || {})[key];
-      return `<div class="sc-det"><div class="st-row small sc-acc">${tab !== 'rutina' ? `<button type="button" class="btn sm" data-act="st-tab" data-t="rutina" data-k="${esc(key)}">‹ Rutina</button><b class="sc-vista">${tab === 'series' ? 'Series' : 'Cierre'}</b>` : ''}<button class="btn sm ghost" data-act="reag" data-k="${esc(key)}">↻ Reagendar</button><button class="btn sm ghost crit-t" data-act="quitar-hoy" data-k="${esc(key)}">✕ Quitar de esta clase</button><span class="sc-mas"><button type="button" class="btn sm ghost" data-act="sc-mas" data-k="${esc(key)}" aria-expanded="${masOn}" aria-label="Más opciones" title="Series, Cierre, Ficha y Progreso">⋯</button>${masOn ? `<span class="sc-mas-m" role="menu">${tb('series', 'Series')}${tb('cierre', 'Cierre' + (cierreN ? ' ✓' : ''))}<button class="sc-tab" data-act="ficha" data-tab="ficha" data-id="${esc(code)}">Ficha</button><button class="sc-tab" data-act="progreso" data-id="${esc(code)}">Progreso</button></span>` : ''}</span>${ve.k !== 'vigente' ? (['vencido','hoy','pronto'].includes(ve.k) ? pillPago(ve, code, p?.id) : pill(ve)) : ''}${pe.k !== 'pagado' ? (['pendiente','parcial'].includes(pe.k) ? pillPago(pe, code, p?.id) : pill(pe)) : ''}</div><div class="sc-c">${body}</div></div>`; })() : ''}
+      return `<div class="sc-det"><div class="st-row small sc-acc">${tab !== 'rutina' ? `<button type="button" class="btn sm" data-act="st-tab" data-t="rutina" data-k="${esc(key)}">‹ Rutina</button><b class="sc-vista">${tab === 'series' ? 'Series' : 'Cierre'}</b>` : ''}<button class="btn sm ghost" data-act="reag" data-k="${esc(key)}">↻ Reagendar</button><button class="btn sm ghost crit-t" data-act="quitar-hoy" data-k="${esc(key)}">✕ Quitar de esta clase</button><span class="sc-mas"><button type="button" class="btn sm ghost" data-act="sc-mas" data-k="${esc(key)}" aria-expanded="${masOn}" aria-label="Más opciones" title="Series, Cierre, Ficha y Progreso">⋯</button>${masOn ? `<span class="sc-mas-m" role="menu">${tb('series', 'Series')}${tb('cierre', 'Cierre' + (cierreN ? ' ✓' : ''))}<button class="sc-tab" data-act="ficha" data-tab="ficha" data-id="${esc(code)}">Ficha</button><button class="sc-tab" data-act="progreso" data-id="${esc(code)}">Progreso</button></span>` : ''}</span>${ve.k !== 'vigente' ? (['vencido','hoy','pronto'].includes(ve.k) ? pillPago(ve, code, p?.id) : pill(ve)) : ''}${pe.k !== 'pagado' && ve.k !== 'suelta' ? (['pendiente','parcial'].includes(pe.k) ? pillPago(pe, code, p?.id) : pill(pe)) : ''}</div><div class="sc-c">${body}</div></div>`; })() : ''}
   </article>`;
 }
 // lo que el alumno va anotando desde su app durante la clase (se actualiza solo)
@@ -1843,9 +1870,9 @@ const FIN_G = ['Arriendo', 'Servicios (luz, agua, internet)', 'Sueldos y honorar
 const mesMas = (m, n) => { const [y, mm] = m.split('-').map(Number); const d = new Date(y, mm - 1 + n, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
 async function cargarGastos() { if (!window.__sb) return; const { data, error } = await window.__sb.from('finanzas_gastos').select('*').order('monto', { ascending: false }); S.gastosErr = !!error; if (!error) S.gastos = data || []; schedule(); }
 const gastosMes = m => (S.gastos || []).filter(g => g.fijo ? g.desde <= m && (!g.hasta || g.hasta >= m) : g.desde === m);
-function finMes(m) { let ing = 0, n = 0; for (const a of S.alumnos.values()) for (const p of (a.planes || [])) for (const x of (p.pagos || [])) if (String(x.fecha || '').startsWith(m) && Number(x.monto)) { ing += Number(x.monto); n++; }
+function finMes(m) { let ing = 0, n = 0; for (const a of S.alumnos.values()) for (const p of [...(a.planes || []), a.suelta || {}]) for (const x of (p.pagos || [])) if (String(x.fecha || '').startsWith(m) && Number(x.monto)) { ing += Number(x.monto); n++; }
   const g = gastosMes(m), gas = g.reduce((s, x) => s + x.monto, 0); return { m, ing, n, g, gas, queda: ing - gas }; }
-const pagosTabs = v => `<div class="chips" role="group" aria-label="Sección">${[['cobros', '💳 Planes y cobros'], ['finanzas', '📊 Finanzas']].map(([k, l]) => `<button class="chip" style="min-height:42px;font-size:15px" data-act="pg-vista" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+const pagosTabs = v => `<div class="chips" role="group" aria-label="Sección">${[['cobros', '💳 Planes y cobros'], ['sueltas', '📅 Sueltas y libres'], ['finanzas', '📊 Finanzas']].map(([k, l]) => `<button class="chip" style="min-height:42px;font-size:15px" data-act="pg-vista" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
 function finanzasHTML() { const m = S.ui.finMes || today().slice(0, 7), hoyM = today().slice(0, 7); if (S.gastos === undefined && !S.gastosPed) { S.gastosPed = true; cargarGastos(); }
   const x = finMes(m), ant = finMes(mesMas(m, -1)); const enCurso = m === hoyM; const nm = k => fmtMes(k).split(' ')[0].toLowerCase();
   const dif = (a, b) => { if (!b) return ''; const d = a - b; return d === 0 ? `Igual que ${nm(ant.m)}` : `${mClp(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} que ${nm(ant.m)}`; };
@@ -1941,7 +1968,7 @@ VIEWS.alumnos = () => {
   if (F === 'riesgo') list = list.filter(a => riesgo(a));
   if (F === 'necesitan') list = list.filter(a => necesitaAlgo(a));
   if (F === 'vencen') list = list.filter(a => ['vencido', 'hoy', 'pronto'].includes(vigencia(a, planActual(a)).k));
-  if (F === 'sinplan') list = list.filter(a => !planActual(a));
+  if (F === 'sinplan') list = list.filter(a => !planActual(a) && !sueltaOn(a));
   if (F === 'flex') list = list.filter(a => a.flex);
   if (F === 'sinapp') list = list.filter(a => !a.vinculado);
   if (F === 'online') list = list.filter(a => a.online);
@@ -1982,14 +2009,14 @@ VIEWS.alumnos = () => {
         <td class="r num">${tot ? Math.max(0, tot - as.pres - as.aus) : '—'}</td>
         <td class="r num">${pct}</td>`}
         <td>${pill(vigencia(a,p))}</td>
-        <td class="r" style="white-space:nowrap">${a.estado === 'inactivo' ? '' : !p ? `<button class="btn sm pri" data-act="nuevo-plan" data-id="${esc(a.codigo)}">Crear plan</button> ` : ['vencido', 'hoy', 'pronto'].includes(vigencia(a, p).k) ? `<button class="btn sm pri" data-act="renovar" data-id="${esc(a.codigo)}">Renovar</button> ` : ''}${a.estado === 'inactivo' ? '<span class="muted">›</span>' : !a.vinculado ? `<button class="btn sm" data-act="invitar" data-id="${esc(a.codigo)}" title="Mandarle el link de la app">📲 Invitar</button>` : `<button class="btn sm ghost" data-act="reinvitar" data-id="${esc(a.codigo)}" title="Si borró la app o cambió de correo: código nuevo">🔄 Reinvitar</button>`}</td></tr>`; }).join('')
+        <td class="r" style="white-space:nowrap">${a.estado === 'inactivo' || sueltaOn(a) ? '' : !p ? `<button class="btn sm pri" data-act="nuevo-plan" data-id="${esc(a.codigo)}">Crear plan</button> ` : ['vencido', 'hoy', 'pronto'].includes(vigencia(a, p).k) ? `<button class="btn sm pri" data-act="renovar" data-id="${esc(a.codigo)}">Renovar</button> ` : ''}${a.estado === 'inactivo' ? '<span class="muted">›</span>' : !a.vinculado ? `<button class="btn sm" data-act="invitar" data-id="${esc(a.codigo)}" title="Mandarle el link de la app">📲 Invitar</button>` : `<button class="btn sm ghost" data-act="reinvitar" data-id="${esc(a.codigo)}" title="Si borró la app o cambió de correo: código nuevo">🔄 Reinvitar</button>`}</td></tr>`; }).join('')
     : `<tr><td colspan="8" class="empty">${S.alumnos.size ? 'Nadie coincide con la búsqueda.' : 'Aún no hay alumnos. Agrega el primero con “Nuevo alumno”.'}</td></tr>`}
     </tbody></table></div>`;
 };
 // alumno activo al que hay que hacerle algo: plan vencido o por vencer, sin plan, sin programa o sin la app
 function necesitaAlgo(a) {
   if (a.estado === 'inactivo') return false;
-  const p = planActual(a); if (!p) return true;
+  const p = planActual(a); if (sueltaOn(a)) return false; if (!p) return true;
   if (['vencido', 'hoy', 'pronto'].includes(vigencia(a, p).k)) return true;
   return !progEstado(a) || !a.vinculado;
 }
@@ -2002,12 +2029,80 @@ function riesgo(a) {
   return asistencias(a.codigo, addDays(t, -10), t).pres === 0;
 }
 
+/* ---------- Pagos › Sueltas y libres: cuándo vino cada persona sin horario fijo ---------- */
+const VIS = {vino: ['✓', 'ok', 'vino'], falto: ['✕', 'crit', 'faltó'], aviso: ['📩', 'warn', 'avisó'], agendada: ['🗓', 'info', 'agendada']};
+const diaTxt = v => `${DSHORT[dayKey(v.f)]} ${fmtD(v.f)} · ${v.h}`;
+function visitasHTML(code, vs) {
+  if (!vs.length) return '<p class="small muted" style="margin:0">Sin clases en este período.</p>';
+  const mk = vs.filter(v => v.k === 'marcar'), ms = {}; vs.forEach(v => { if (v.k !== 'marcar') (ms[v.f.slice(0, 7)] = ms[v.f.slice(0, 7)] || []).push(v); });
+  return `${mk.length ? `<div class="list"><div class="small" style="font-weight:700;color:var(--warn)">Sin marcar: ¿vino?</div>${mk.map(v => { const k = esc(v.f + '|' + v.h + '|' + code); return `<div class="li" style="padding:6px 0"><span class="grow num">${esc(diaTxt(v))}</span><button type="button" class="btn sm" data-act="asis" data-v="presente" data-k="${k}">✓ Vino</button><button type="button" class="btn sm" data-act="asis" data-v="ausente" data-k="${k}">✕ No vino</button></div>`; }).join('')}</div>` : ''}
+  ${Object.entries(ms).map(([m, l]) => { const n = l.filter(v => v.k === 'vino').length; return `<div><div class="small muted" style="margin-bottom:4px"><b>${esc(fmtMes(m))}</b> · vino ${n} ${n === 1 ? 'vez' : 'veces'}</div><div class="chips">${l.map(v => `<span class="pill ${VIS[v.k][1]} num" title="${VIS[v.k][2]}" aria-label="${esc(diaTxt(v))}, ${VIS[v.k][2]}">${VIS[v.k][0]} ${esc(diaTxt(v))}</span>`).join('')}</div></div>`; }).join('')}`;
+}
+function sueltasHTML() {
+  const m = S.ui.sueltasMes || '', hoyM = today().slice(0, 7), q = norm(S.ui.sueltasQ || '');
+  const ver = code => visitas(code).filter(v => !m || v.f.startsWith(m));
+  const als = [...S.alumnos.values()].filter(a => !q || norm(a.nombre).includes(q)).sort((x, y) => norm(x.nombre).localeCompare(norm(y.nombre)));
+  const su = als.filter(a => a.suelta && ((sueltaOn(a) && a.estado !== 'inactivo') || sueltaCta(a).debe > 0)), li = als.filter(a => a.flex && a.estado !== 'inactivo' && !sueltaOn(a));
+  const pas = als.filter(a => a.suelta && !su.includes(a));
+  const nom = a => `<b style="cursor:pointer;font-size:17px" data-act="ficha" data-id="${esc(a.codigo)}">${esc(a.nombre)}</b>`;
+  const cta = a => { const c = sueltaCta(a); return `<div class="small num">${c.n} clase${c.n === 1 ? '' : 's'} suelta${c.n === 1 ? '' : 's'} en total · pagado ${mClp(c.pagado)} · ${c.debe ? `<b style="color:var(--crit)">debe ${mClp(c.debe)}</b>` : c.favor ? `<b style="color:var(--ok)">a favor ${mClp(c.favor)}</b>` : '<b style="color:var(--ok)">al día</b>'}</div>`; };
+  const caja = (a, extra) => `<section class="card pad" style="display:grid;gap:10px;align-content:start"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow" style="flex:1;min-width:0">${nom(a)}</span><button type="button" class="btn sm ghost" data-act="su-copiar" data-id="${esc(a.codigo)}">Copiar fechas</button></div>${extra}${visitasHTML(a.codigo, ver(a.codigo))}</section>`;
+  const cajaSu = a => caja(a, `${cta(a)}<div class="tools"><button type="button" class="btn sm pri" data-act="su-pago" data-id="${esc(a.codigo)}">💳 Pagó</button>${sueltaOn(a) ? `<button type="button" class="btn sm" data-act="su-plan" data-id="${esc(a.codigo)}">Pasar a plan</button><button type="button" class="btn sm" data-act="su-editar" data-id="${esc(a.codigo)}">Editar</button>` : ''}</div>`);
+  const cajaLi = a => { const p = planActual(a), vig = p?.inicio && p.inicio <= today() && (!p.fin || p.fin > today()); const x = vig ? asistencias(a.codigo, p.inicio, p.fin ? addDays(p.fin, -1) : null) : null, tot = p?.clases || a.clases;
+    return caja(a, `<div class="small muted num">${vig ? `Plan ${fmtD(p.inicio)} → ${fmtD(p.fin)} · usó ${x.pres + x.aus}${tot ? ' de ' + tot : ''}` : 'Sin plan vigente'}</div>`); };
+  const g = 'display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start';
+  return `<div class="vhead"><div><h1>Sueltas y libres</h1><p>Quiénes vienen sin horario fijo y en qué fechas vinieron.</p></div>
+    <div class="tools"><button type="button" class="chip" data-act="su-mes" data-v="todo" aria-pressed="${!m}">Todo</button><button type="button" class="btn" data-act="su-mes" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="chip" data-act="su-mes" data-v="0" aria-pressed="${!!m}" style="min-width:130px">${esc(fmtMes(m || hoyM))}</button><button type="button" class="btn" data-act="su-mes" data-v="1" aria-label="Mes siguiente">›</button></div></div>
+  ${pagosTabs('sueltas')}
+  <div class="tools"><input type="search" class="search" id="su-q" placeholder="Buscar alumno" value="${esc(S.ui.sueltasQ || '')}" aria-label="Buscar alumno"><button type="button" class="btn pri" data-act="su-nueva">+ Clase suelta</button>${ojoMontos()}</div>
+  <h2 style="font-size:20px;margin:0">🎟 Clases sueltas <span class="muted">${su.length}</span></h2>
+  ${su.length ? `<div style="${g}">${su.map(cajaSu).join('')}</div>` : '<p class="small muted" style="margin:0">Nadie por ahora. Toca «+ Clase suelta» y elige al alumno.</p>'}
+  <h2 style="font-size:20px;margin:0">📅 Agenda libre <span class="muted">${li.length}</span></h2>
+  ${li.length ? `<div style="${g}">${li.map(cajaLi).join('')}</div>` : '<p class="small muted" style="margin:0">Ningún alumno con agenda libre.</p>'}
+  ${pas.length ? `<details class="sec"><summary>Antes venían por clase suelta <span class="muted">${pas.length}</span></summary><div style="${g};margin-top:10px">${pas.map(a => caja(a, cta(a))).join('')}</div></details>` : ''}`;
+}
+function sueltaModal(code) {
+  const a = S.alumnos.get(code); if (!a) return; const on = sueltaOn(a), su = a.suelta || {}, t = today();
+  if (!on && enPlan(a, t)) { toast(`${a.nombre} tiene un plan vigente. Clase suelta es para quienes no tienen plan.`, true); return; }
+  const ult = planesOrden(a).pop(), prim = visitas(code).filter(v => v.k !== 'agendada' && !enPlan(a, v.f) && (!ult?.fin || v.f >= ult.fin)).pop();
+  openModal(`🎟 Clase suelta · ${a.nombre}`, `<p class="small muted" style="margin:0">Sin plan ni vencimiento: cada clase en que lo marques Presente se anota sola con su valor.</p>
+    <div class="frow"><label class="f">Valor por clase<input type="number" id="su-valor" min="0" step="1" value="${sueltaValor(su, t)}" required></label>
+    <label class="f">Contar clases desde<input type="date" id="su-desde" value="${esc(su.desde || prim?.f || t)}" required></label></div>
+    ${on ? '<p class="small muted" style="margin:0">Si cambias el valor, rige desde hoy. Las clases anteriores conservan el suyo.</p>' : ''}
+    ${(su.pagos || []).length ? `<div class="list"><b class="small">Pagos registrados</b>${su.pagos.map((x, i) => `<div class="li"><span class="grow num">${fmtDY(x.fecha)} · ${clp(x.monto)} · ${esc(x.medio || '')}</span><button type="button" class="btn sm ghost" data-act="su-pago-del" data-id="${esc(code)}" data-i="${i}">Borrar</button></div>`).join('')}</div>` : ''}`, {
+    submit: on ? 'Guardar' : 'Activar', extra: on ? `<button type="button" class="btn ghost" data-act="su-off" data-id="${esc(code)}">Quitar modo</button>` : '',
+    onSubmit: () => { const v = Number(val('su-valor')), d = val('su-desde'); if (!(v >= 0) || val('su-valor') === '' || !d) { toast('Indica el valor y la fecha.', true); return false; }
+      const cur = clone(S.alumnos.get(code)).suelta || {}; let tar = cur.tarifas || [];
+      if (!tar.length) tar = [{desde: d, valor: v}]; else if (sueltaValor(cur, t) !== v) tar = tar.filter(x => x.desde !== t).concat([{desde: t, valor: v}]);
+      saveSuelta(code, {activa: true, desde: d, tarifas: tar, pagos: cur.pagos || []}); toast(`${a.nombre}: clase suelta a ${clp(v)} ✓`); } });
+}
+function sueltaPagoModal(code) {
+  const a = S.alumnos.get(code); if (!a?.suelta) return; const c = sueltaCta(a);
+  openModal(`💳 Pagó clase suelta · ${a.nombre}`, `<p class="muted" style="margin:0">${c.n} clase${c.n === 1 ? '' : 's'} · ${c.debe ? 'debe ' + clp(c.debe) : 'al día'}</p>
+    <div class="frow"><label class="f">Monto<input type="number" id="sp-monto" min="1" step="1" value="${c.debe || sueltaValor(a.suelta, today())}" required></label>
+    <label class="f">Fecha<input type="date" id="sp-fecha" value="${today()}" required></label>
+    <label class="f">Medio<select id="sp-medio">${MEDIOS.map(m => `<option>${m}</option>`).join('')}</select></label></div>`, {submit: 'Registrar pago',
+    onSubmit: () => { const m = Number(val('sp-monto')); if (!(m > 0)) { toast('Indica el monto pagado.', true); return false; }
+      const su = clone(S.alumnos.get(code).suelta); su.pagos = [...(su.pagos || []), {fecha: val('sp-fecha') || today(), monto: m, medio: val('sp-medio')}]; saveSuelta(code, su); toast(`Pago de ${clp(m)} registrado ✓ ${a.nombre}`); } });
+}
+function sueltaNuevaModal() {
+  const l = activos().filter(a => !sueltaOn(a) && !a.online && !enPlan(a, today()));
+  openModal('¿Quién viene por clase suelta?', `<input type="search" id="as-q" placeholder="Buscar alumno" aria-label="Buscar alumno"><div class="list" id="as-list" style="max-height:50vh;overflow:auto">${l.map(a => `<button type="button" class="li" data-act="su-editar" data-id="${esc(a.codigo)}" data-n="${esc(norm(a.nombre))}" style="border-left:0;border-right:0;border-bottom:0;background:none;color:inherit;text-align:left;cursor:pointer;width:100%"><span class="grow"><b>${esc(a.nombre)}</b></span><span class="small muted">${planActual(a) ? 'Plan vencido' : 'Sin plan'}</span></button>`).join('') || '<p class="small muted">Todos tus alumnos activos tienen plan vigente.</p>'}</div><p class="small muted" style="margin:0">¿No está en la lista? Créalo primero en Alumnos › Nuevo alumno.</p>`);
+}
+async function sueltaCopiar(code) {
+  const a = S.alumnos.get(code); if (!a) return; const m = S.ui.sueltasMes || '', vs = visitas(code).filter(v => v.k !== 'agendada' && (!m || v.f.startsWith(m))).reverse();
+  const E = {vino: 'vino', falto: 'faltó', aviso: 'avisó', marcar: 'sin marcar'};
+  const txt = `${a.nombre} · ${m ? fmtMes(m) : 'todas sus clases'}\n${vs.length ? vs.map(v => `${DSHORT[dayKey(v.f)]} ${fmtDY(v.f)} ${v.h} · ${E[v.k]}`).join('\n') : 'Sin clases'}\nVino ${vs.filter(v => v.k === 'vino').length} en total`;
+  try { await navigator.clipboard.writeText(txt); toast('Fechas copiadas ✓'); } catch (_) { openModal('Fechas', `<textarea rows="10" readonly style="width:100%">${esc(txt)}</textarea>`, {cancel: 'Cerrar'}); }
+}
+
 VIEWS.pagos = () => {
   if (S.ui.pagosVista === 'finanzas') return finanzasHTML();
+  if (S.ui.pagosVista === 'sueltas') return sueltasHTML();
   const mes = S.ui.pagosMes, q = norm(S.ui.pagosQ), F = S.ui.pagosF;
   const rows = [];
   for (const a of S.alumnos.values()) for (const p of (a.planes||[])) if (p.mes === mes) rows.push({a, p});
-  const sinPlan = activos().filter(a => !(a.planes||[]).length);
+  const sinPlan = activos().filter(a => !(a.planes||[]).length && !sueltaOn(a));
   let acordado = 0, recibido = 0; rows.forEach(({p}) => { acordado += Number(p.monto)||0; recibido += abonado(p); });
   const todosMeses = F === 'renovar' || F === 'vencidos';
   const actuales = activos().map(a => ({a, p: planActual(a)})).filter(x => x.p);
@@ -3517,12 +3612,13 @@ function pfPagos(a) {
   const desde = ps.length ? ps[ps.length - 1].inicio : null, meses = desde ? Math.max(1, Math.round(diffDays(desde, today()) / 30.4)) : 0;
   return `<div class="pf-pg">
     <div class="pf-sec-h"><h4>💳 Plan y pagos</h4><div class="tools">${ojoMontos()}<button type="button" class="btn sm" data-act="ir-pago" data-id="${esc(code)}" data-p="${esc(p?.id || '')}">Abrir en Pagos ›</button></div></div>
+    ${a.suelta ? (() => { const c = sueltaCta(a); return `<div class="card pad" style="box-shadow:none;background:var(--sunk);display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="grow small num" style="flex:1">🎟 <b>${sueltaOn(a) ? 'Clase suelta' : 'Antes vino por clase suelta'}</b> · ${c.n} clase${c.n === 1 ? '' : 's'} · pagado ${mClp(c.pagado)}${c.debe ? ` · <b style="color:var(--crit)">debe ${mClp(c.debe)}</b>` : ''}</span><button type="button" class="btn sm pri" data-act="su-pago" data-id="${esc(code)}">💳 Pagó clase</button></div>`; })() : ''}
     <div class="pf-pg-k">
       <div><span class="l">Plan actual</span><b>${p ? pill(vigencia(a, p)) + ' ' + pill(pagoEstado(p)) : '<span class="muted">Sin plan</span>'}</b><span class="s num">${p ? `${fmtDY(p.inicio)} → ${fmtDY(p.fin)} · ${p.clases || '—'} clases · ${mClp(p.monto)}` : ''}</span></div>
       <div><span class="l">Saldo pendiente</span><b class="num ${deuda ? 'crit' : 'ok'}">${deuda ? mClp(deuda) : '✓ Al día'}</b><span class="s">${deuda ? 'Entre todos sus planes' : 'No debe nada'}</span></div>
       <div><span class="l">Pagado en total</span><b class="num">${mClp(total)}</b><span class="s">${meses ? `${ps.length} plan${ps.length === 1 ? '' : 'es'} · alumno hace ${meses} mes${meses === 1 ? '' : 'es'}` : '—'}</span></div>
     </div>
-    <div class="tools">${p ? `<button type="button" class="btn sm pri" data-act="pago" data-id="${esc(code)}">💳 Pagó</button><button type="button" class="btn sm" data-act="abonar" data-id="${esc(code)}" data-p="${esc(p.id)}">Abonar</button><button type="button" class="btn sm" data-act="renovar" data-id="${esc(code)}">Renovar</button><button type="button" class="btn sm" data-act="editar-plan" data-id="${esc(code)}" data-p="${esc(p.id)}">Editar plan</button>` : `<button type="button" class="btn sm pri" data-act="nuevo-plan" data-id="${esc(code)}">Crear plan</button>`}<button type="button" class="btn sm ghost" data-act="msg" data-id="${esc(code)}" data-p="${esc(p?.id || '')}">Mensaje de cobro</button></div>
+    <div class="tools">${p ? `<button type="button" class="btn sm pri" data-act="pago" data-id="${esc(code)}">💳 Pagó</button><button type="button" class="btn sm" data-act="abonar" data-id="${esc(code)}" data-p="${esc(p.id)}">Abonar</button><button type="button" class="btn sm" data-act="renovar" data-id="${esc(code)}">Renovar</button><button type="button" class="btn sm" data-act="editar-plan" data-id="${esc(code)}" data-p="${esc(p.id)}">Editar plan</button>` : `<button type="button" class="btn sm pri" data-act="nuevo-plan" data-id="${esc(code)}">Crear plan</button>`}<button type="button" class="btn sm" data-act="su-editar" data-id="${esc(code)}">🎟 Clase suelta</button><button type="button" class="btn sm ghost" data-act="msg" data-id="${esc(code)}" data-p="${esc(p?.id || '')}">Mensaje de cobro</button></div>
     ${ps.length ? `<div class="tbl-wrap"><table><thead><tr><th>Período</th><th class="r">Clases</th><th class="r">Monto</th><th class="r">Abonado</th><th class="r">Saldo</th><th>Estado</th></tr></thead><tbody>
       ${ps.map(x => `<tr class="click" data-act="editar-plan" data-id="${esc(code)}" data-p="${esc(x.id)}" title="Editar este plan"><td class="num">${fmtDY(x.inicio)} → ${fmtDY(x.fin)}${x.id === p?.id ? ' <span class="pill info">actual</span>' : ''}${(x.pagos || []).length ? `<span class="sub">${x.pagos.map(y => `${fmtD(y.fecha)} · ${mClp(y.monto)}${y.medio ? ' · ' + esc(y.medio) : ''}`).join(' / ')}</span>` : ''}</td><td class="r num">${x.clases || '—'}</td><td class="r num">${mClp(x.monto)}</td><td class="r num">${mClp(abonado(x))}</td><td class="r num ${saldo(x) ? 'crit' : ''}">${saldo(x) ? mClp(saldo(x)) : '—'}</td><td>${pill(pagoEstado(x))}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
@@ -3926,6 +4022,14 @@ document.addEventListener('click', e => {
     case 'sc-mas': { const k = el.dataset.k; S.ui.scMas = S.ui.scMas || {}; S.ui.scMas[k] = !S.ui.scMas[k]; render(); break; }
     case 'compacto': { try { localStorage.setItem('tl-compacto', vistaCompacta() ? '0' : '1'); } catch (_) {} render(); break; }
     case 'ver-ck': ckModal(); break;
+    case 'su-mes': { const v = el.dataset.v, hm = today().slice(0, 7); S.ui.sueltasMes = v === 'todo' ? '' : v === '0' ? (S.ui.sueltasMes || hm) : mesMas(S.ui.sueltasMes || hm, Number(v)); render(); break; }
+    case 'su-nueva': sueltaNuevaModal(); break;
+    case 'su-editar': sueltaModal(id); break;
+    case 'su-pago': sueltaPagoModal(id); break;
+    case 'su-plan': planModal(id, null, 'nuevo'); break;
+    case 'su-copiar': sueltaCopiar(id); break;
+    case 'su-off': { const su = clone(S.alumnos.get(id).suelta); saveSuelta(id, Object.assign(su, {activa: false, hasta: today()})); closeModal(); toast('Ya no es clase suelta. Sus fechas y pagos quedan guardados.'); break; }
+    case 'su-pago-del': { const su = clone(S.alumnos.get(id).suelta), x = su.pagos[Number(el.dataset.i)]; if (!x || !confirm(`¿Borrar el pago de ${clp(x.monto)} del ${fmtDY(x.fecha)}?`)) break; su.pagos.splice(Number(el.dataset.i), 1); saveSuelta(id, su); sueltaModal(id); break; }
     case 'pg-vista': S.ui.pagosVista = el.dataset.v; if (el.dataset.v === 'finanzas') cargarGastos(); render(); break;
     case 'fin-mes': { const n = mesMas(S.ui.finMes || today().slice(0, 7), Number(el.dataset.v)); if (n <= today().slice(0, 7)) S.ui.finMes = n; render(); break; }
     case 'fin-nuevo': gastoModal(); break;
@@ -4006,6 +4110,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'a-q') { S.ui.alumnosQ = t.value; render(); }
   else if (t.id === 'p-q') { S.ui.pagosQ = t.value; S.ui.pagosFoco = null; render(); }
   else if (t.id === 'w-q') { S.ui.wkQ = t.value; render(); }
+  else if (t.id === 'su-q') { S.ui.sueltasQ = t.value; render(); }
   else if (t.id === 'as-q') { const q = norm(t.value); document.querySelectorAll('#as-list [data-n]').forEach(b => b.hidden = !b.dataset.n.includes(q)); }
 });
 document.addEventListener('change', e => {
